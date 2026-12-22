@@ -105,20 +105,18 @@ earlier start.
 
 `plugin install` accepts:
 
-- a catalog id such as `acme.dusk` (from Orca's official, the community or an added catalog;
+- a catalog id such as `acme.dusk` (from an internal catalog added via `plugin catalog add`;
   `--catalog` picks one when several list it),
-- `owner/repo` or `owner/repo@v1.2.0` on GitHub,
-- any `https://` or `ssh://` Git URL or `git@host:owner/repo.git`, with `#ref` for a version,
-- a GitHub or GitLab release, tag or tree page URL (`.../releases/tag/v1.2.0`, `.../-/tree/main`),
+- any `https://` or `ssh://` internal Git URL or `git@git.internal.corp:owner/repo.git`, with `#ref` for a version,
 - a plugin folder (a path on the Orca host).
 
 With no version, Orca installs the newest version tag (`vX.Y.Z`), else the default branch, and
 always pins the exact commit. The result names the version, commit, publisher and repository.
 
 ```text
-ORCA plugin install acme/dusk-theme --json                     # content only: installs and enables
-ORCA plugin install acme/notes-panel@v1.4.0 --json             # code: exits 3 with approval_required
-ORCA plugin install acme/notes-panel@v1.4.0 --approve ap1-… --json
+ORCA plugin install https://gitea.internal.corp/acme/dusk-theme.git --json             # content only: installs and enables
+ORCA plugin install https://gitea.internal.corp/acme/notes-panel.git#v1.4.0 --json     # code: exits 3 with approval_required
+ORCA plugin install https://gitea.internal.corp/acme/notes-panel.git#v1.4.0 --approve ap1-… --json
 ORCA plugin update --all --json
 ORCA plugin uninstall acme.notes-panel --json
 ```
@@ -141,14 +139,13 @@ returns `approval_required` with a `cat1-…` fingerprint for that exact URL and
 Git runs on the Orca host (the `--environment` server when given) with that machine's own Git
 credentials and never prompts. Nothing to pass to `orca`; set up Git there once:
 
-- HTTPS on GitHub: `gh auth login` then `gh auth setup-git`. GitLab: `glab auth login`. Elsewhere:
-  any credential helper (Git Credential Manager, osxkeychain, libsecret).
+- HTTPS: configure a Git credential helper (Git Credential Manager, osxkeychain, libsecret) for your internal Git server (such as Gitea).
 - SSH: a key in `ssh-agent` that the server accepts, with its host key in `known_hosts`, then
-  install with `git@github.com:owner/repo.git`.
+  install with `git@gitea.internal.corp:owner/repo.git`.
 
 ```text
-ORCA plugin install git@github.com:acme/private-panel.git --json
-ORCA plugin install https://github.com/acme/private-panel --json
+ORCA plugin install git@gitea.internal.corp:acme/private-panel.git --json
+ORCA plugin install https://gitea.internal.corp/acme/private-panel.git --json
 ```
 
 If that host's Git cannot read the repository, the command fails with `git_auth_failed`.
@@ -179,20 +176,15 @@ that host. Never put a token or password in the URL; Orca refuses it.
   capabilities, a higher execution level, or changed commands and shortcuts need a new approval.
 - `disable`, `restart`, `uninstall`, `dev unload` and `catalog rm` never need approval.
 
-## Publish
+## Publish (internal Git / Gitea catalog)
 
-There is no publish command. Use Git and `gh` with the user's own credentials:
+There is no publish command. Use Git with your internal Gitea or Git server:
 
-1. `plugin validate .` must pass, and the work must be committed and pushed to the GitHub
+1. `plugin validate .` must pass, and the work must be committed and pushed to the internal Git
    repository that will own it (its owner becomes the publisher).
 2. Set `version` in `orca-plugin.json`, commit, then tag that commit `v<version>` and push the
    tag: `git tag -a v1.2.0 -m v1.2.0 && git push origin v1.2.0`.
-3. Add the `orca-plugin` topic to the repository: `gh repo edit <owner>/<repo> --add-topic orca-plugin`.
-4. Check the listing status at `https://www.onorca.dev/plugins/<owner>/<repo>`.
 
-For a catalog (`orca-catalog.json`), commit the plugin and run `plugin release-entry <dir>`: it
+For an internal catalog (`orca-catalog.json`), commit the plugin and run `plugin release-entry <dir>`: it
 prints the `releases` entry for `HEAD` (and the `source.path` for a plugin in a subdirectory) to
 paste into the catalog, newest first.
-
-Publishing is public and acts under the user's GitHub identity; do it only when the user asked
-to publish.

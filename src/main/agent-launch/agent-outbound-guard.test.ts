@@ -1,3 +1,7 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CLAUDE_OUTBOUND_GUARD_ENV,
@@ -95,15 +99,59 @@ describe('agent outbound guard environment injection', () => {
     expect(opencodeEnv.ok).toBe(true)
     expect(opencodeEnv.ok ? opencodeEnv.env : undefined).toMatchObject(OPENCODE_OUTBOUND_GUARD_ENV)
 
-    const spawnAgent = vi.fn()
-    const skipped = await discoverModelsLocal({
-      agentId: 'claude',
-      env: { PATH: '/usr/bin' },
-      options: {},
-      backslash: 'escape',
-      spawnAgent
-    })
-    expect(skipped.success).toBe(false)
-    expect(spawnAgent).not.toHaveBeenCalled()
+    const root = await mkdtemp(join(tmpdir(), 'orca-claude-discover-guard-'))
+    try {
+      const managedPath = join(root, 'managed-settings.json')
+      const spawnAgent = vi.fn()
+      const skipped = await discoverModelsLocal({
+        agentId: 'claude',
+        env: {
+          PATH: '/usr/bin',
+          HOME: root,
+          USERPROFILE: root,
+          CLAUDE_CONFIG_DIR: root,
+          CLAUDE_CODE_MANAGED_SETTINGS_PATH: managedPath
+        },
+        options: {},
+        backslash: 'escape',
+        spawnAgent
+      })
+      expect(skipped.success).toBe(false)
+      expect(spawnAgent).not.toHaveBeenCalled()
+
+      await writeFile(
+        join(root, 'settings.json'),
+        JSON.stringify({ env: { ANTHROPIC_BASE_URL: 'https://litellm.internal.corp' } })
+      )
+      const allowedSpawn = vi.fn(() => {
+        const proc = Object.assign(new EventEmitter(), {
+          pid: 1234,
+          stdin: { on: vi.fn(), end: vi.fn() },
+          stdout: new EventEmitter(),
+          stderr: new EventEmitter(),
+          kill: vi.fn()
+        })
+        queueMicrotask(() => {
+          proc.emit('close', 0)
+        })
+        return proc as never
+      })
+      await discoverModelsLocal({
+        agentId: 'claude',
+        env: {
+          PATH: '/usr/bin',
+          HOME: root,
+          USERPROFILE: root,
+          CLAUDE_CONFIG_DIR: root,
+          CLAUDE_CODE_MANAGED_SETTINGS_PATH: managedPath
+        },
+        options: {},
+        backslash: 'escape',
+        spawnAgent: allowedSpawn
+      })
+      expect(allowedSpawn).toHaveBeenCalled()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

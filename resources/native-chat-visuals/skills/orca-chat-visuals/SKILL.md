@@ -19,20 +19,21 @@ clearer.
   project in the workspace.
 - One complete HTML file per visual, directly in that folder, under 512 KB, with a new file name
   each time (e.g. `latency-by-region-7c1e.html`): letters, digits, `.`, `_`, `-`, ending in `.html`.
-- Inline your styles, scripts and data. Libraries and fonts may load only from cdn.jsdelivr.net,
-  unpkg.com, cdnjs.cloudflare.com, esm.sh, fonts.googleapis.com and fonts.gstatic.com. The page
-  can't make network requests.
+- Inline all styles, scripts, SVG, and data directly in the single HTML file. Do **not** load
+  external CDN libraries, external stylesheets, external web fonts, or any remote URLs. This
+  closed-network build blocks all external origins and network requests; build charts, diagrams,
+  tables, and interactive visuals with pure inline HTML, CSS, SVG, and vanilla JavaScript only,
+  using Orca's system/theme font variables (`--font-sans`, `--font-mono`).
 - For screenshots and other images, name the file by path and Orca fills in the bytes when it shows
   the page: `<img src="shot.png">`, `background: url('shots/bg.jpg')`. Relative paths resolve in the
   `ORCA_CHAT_SCRATCH_DIR` folder; absolute paths, `file://` URLs and `C:\...` paths work too. In a
   `<script>`, only `file://` URLs are filled in (`'file:///abs/path/shot.png'`). Never base64-encode
   an image yourself. PNG, JPEG, GIF, WebP, AVIF, BMP and SVG, up to 8 MB each, 16 MB and 32 images
-  per page on top of the 512 KB page limit. Pages that reference local images cannot load external
-  CDN libraries, fonts, or custom scripts (use HTML and CSS for collages, tables, layouts, and
-  `<details>` toggles; pages that need CDN libraries like Mermaid or Chart.js must not reference
-  local images). Images are read each time the page is shown, and a shared copy of the page includes
-  only images in that folder, so copy screenshots into the `ORCA_CHAT_SCRATCH_DIR` folder under new
-  names first; a missing image shows as a placeholder.
+  per page on top of the 512 KB page limit. Pages that reference local images cannot run custom
+  scripts (use pure HTML, CSS, SVG, and `<details>` toggles for collages, tables, and layouts).
+  Images are read each time the page is shown, and a shared copy of the page includes only images in
+  that folder, so copy screenshots into the `ORCA_CHAT_SCRATCH_DIR` folder under new names first; a
+  missing image shows as a placeholder.
 - `<audio>` and `<video>` elements can't load media here, even from `data:` URLs. To share a
   recording, save it as its own file in the `ORCA_CHAT_SCRATCH_DIR` folder (in the workspace only
   if the user wants it in the project) and give its path in your reply instead.

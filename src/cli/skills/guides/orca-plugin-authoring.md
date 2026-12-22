@@ -47,7 +47,7 @@ Use the lowest `execution` profile that covers the request; it decides what the 
 | A status bar item (a worker can update it)                                          | `declarative`; `contributes.statusBarItems`                         | `references/recipes.md`                          |
 | An MCP server for agents Orca launches                                              | `declarative`; `contributes.mcpServers`                             | hand-written; fields in `references/manifest.md` |
 
-Examples are in `examples/plugins/` of github.com/stablyai/orca. Sidebar cards, task sources,
+Examples are in `examples/plugins/` in the repository. Sidebar cards, task sources,
 connections and skills are reserved and not buildable yet: say so instead of faking
 them. A panel cannot type into a terminal; only a worker
 with `terminal:send` can.
@@ -82,10 +82,10 @@ with `terminal:send` can.
 
 1. `ORCA plugin validate <dir> --json` until it exits `0`, and show the user
    `ORCA plugin inspect <dir> --json`: what it contributes and the access it asks for.
-2. Publish only when the user asks; it is public and uses their GitHub identity. Commit and push to
-   the repository that will own it, set `version`, tag `v<version>`, add the `orca-plugin` topic,
-   and for a catalog paste what `ORCA plugin release-entry <dir> --json` prints. The Git and `gh`
-   steps: `ORCA skills get orca-cli --reference references/plugins.md`.
+2. Publish only when the user asks. Commit and push to the internal Git/Gitea repository that will
+   own it, set `version`, tag `v<version>`, and for an internal catalog paste what
+   `ORCA plugin release-entry <dir> --json` prints. The Git steps:
+   `ORCA skills get orca-cli --reference references/plugins.md`.
 
 ## Approval
 

@@ -59,11 +59,10 @@ over SSH once, by hand, before wiring the recipe. The login is interactive, for 
 `ssh -t user@host '<agent> login --device-auth'`, so the user runs it. The host then stays ready
 across workspaces.
 
-Use Git credentials already configured on the SSH host. For GitHub HTTPS repos, verify `gh auth
-status` on that host and run `gh auth setup-git` there if Git has no credential helper. Installed
-`gh` alone is not authentication. SSH URLs use the host's SSH keys; other providers use their own
-credential setup. If credentials are missing, have the user configure them on the host. Do not
-forward a desktop token in the SSH command.
+Use Git credentials already configured on the SSH host. SSH URLs use the host's SSH keys, and
+HTTPS URLs to internal Git/Gitea servers use the host's configured Git credential helper. If
+credentials are missing, have the user configure them on the host. Do not forward a desktop token
+in the SSH command.
 
 Before the first connection, verify the host key using the provider console or another trusted
 channel and record it in the desktop's `known_hosts`. Do not trust an unverified `ssh-keyscan`
@@ -111,10 +110,9 @@ On a persistent host there is usually nothing to tear down, so set `destroy: non
 and resume. Orca still disconnects and reconnects its own SSH relay on sleep, wake, and delete, which
 is separate from these scripts.
 
-If the SSH host is instead an ephemeral, snapshot-capable VM — the user's hypervisor, or a cloud VM
-with image support — keep the base-image model from `references/provider-vercel.md` for
-provisioning, but still emit the `connection.type:"ssh"` block above instead of starting
-`orca serve`.
+If the SSH host is instead an ephemeral, snapshot-capable VM (such as an internal hypervisor with
+image support), keep the base-image model for provisioning, and still emit the
+`connection.type:"ssh"` block above instead of starting `orca serve`.
 
 ## Provisioned root
 

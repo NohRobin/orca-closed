@@ -71,8 +71,6 @@ export const BOT_TEMPLATES_RELEASES: readonly BotTemplate[] = [
     ],
     events: [],
     skills: ['ci-failure-triage'],
-    needsSetup:
-      'GitHub can’t filter failures by branch yet, so the bot looks at every failure in the repo and skips the ones that don’t matter. Each one costs a turn.',
     example: [
       '#4130 typecheck: a renamed export, two call sites missed. Fix is one commit.',
       'Flakiest this week: terminal-resize test, 4 of 30 runs.'

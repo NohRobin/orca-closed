@@ -6,7 +6,7 @@ description: >-
   (monitor, task DAGs, ask/reply, decision gates), or asks to split,
   parallelize or fan out code changes across agents, worktrees or branches;
   use Orca workers for those. Also use when the work needs a different agent
-  (such as Codex from Claude) or its own Orca workspace: "Have Codex (or
+  (such as OpenCode from Claude) or its own Orca workspace: "Have OpenCode (or
   Claude) review this and report back" means an Orca worker of that agent.
   Also use when you are a dispatched worker (a prompt with Task and Dispatch
   IDs: ask, worker_done). Unless the user asks for Orca workers or a named

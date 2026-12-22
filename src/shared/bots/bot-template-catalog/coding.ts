@@ -7,7 +7,7 @@ export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
     name: 'Pull request review',
     line: 'Reviews pull requests you’re asked to review and lists risky changes.',
     firstChat:
-      'Asks which repos to cover, then reviews the open pull requests waiting on your review and posts its findings here, with file and line. It doesn’t comment on GitHub until you say it can.',
+      'Asks which repos to cover, then reviews the open pull requests waiting on your review and posts its findings here, with file and line. It doesn’t comment on Gitea until you say it can.',
     mascot: 'B1',
     watches: 'Pull requests waiting on your review, in the repos you pick',
     does: 'Reviews each one and lists risky changes and missing tests, with file and line.',
@@ -29,7 +29,7 @@ export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
     firstChat:
       'Give it a bug report or an issue link. It starts an agent in a new workspace that writes down how to reproduce it, then reports the cause. It writes a fix only after you agree.',
     mascot: 'H1',
-    watches: 'Bug reports you hand it, and Linear issues assigned to you',
+    watches: 'Bug reports you hand it, and Gitea issues assigned to you',
     does: 'Reproduces the bug in a new workspace, finds where it starts, and proposes a fix.',
     reports: 'Here, when it has a repro and a cause',
     connectors: [],

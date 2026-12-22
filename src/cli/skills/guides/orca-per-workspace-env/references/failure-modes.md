@@ -28,21 +28,20 @@ Streams are redacted and capped at both ends, keeping the start and the failure.
 
 ## Build and clone
 
-- **Build exceeds the plan timeout**, for example Vercel Hobby's 45 minutes. Use enough vCPUs and a
-  timeout that covers the build, or split the work, or move to a higher plan. The same cap limits
-  per-workspace runtime, so surface it to the user.
+- **Build exceeds the provider timeout.** Use enough vCPUs and a timeout that covers the build, or
+  split the work. The same cap limits per-workspace runtime, so surface it to the user.
 - **Build exceeds plan RAM.** Building the headless main only, dropping the renderer, is the single
   biggest fit.
 - **Private-repo clone hangs or fails.** The token is wrong or missing. `GIT_ASKPASS` plus
   `GIT_TERMINAL_PROMPT=0` makes it fail fast instead of prompting.
 - **The `GIT_ASKPASS` helper aborts the clone with `$1: unbound variable`.** The `printf` or heredoc
-  that wrote the helper inside `bash -lc` under `set -u` expanded `$1` and `$GH_TOKEN` at write time
+  that wrote the helper inside `bash -lc` under `set -u` expanded `$1` and `$GIT_TOKEN` at write time
   instead of leaving them for git-runtime. The same mistake writes the real token into the file.
 
 ## Agent auth
 
-- **The agent verifies as "not logged in" despite a good login.** `codex login status` and similar
-  print their success line to stderr, so a check that reads stdout only misses it.
+- **The agent verifies as unconfigured despite valid credentials.** Some agent status commands print
+  their output to stderr, so a check that reads stdout only misses it.
 - **A headless agent login hangs.** Plain OAuth `login` started a loopback callback server on a port
   the host browser cannot reach.
 - **Agent auth did not persist.** Confirm `snapshotId` points at the authenticated snapshot rather

@@ -55,16 +55,16 @@ snapshot (step 5), and `create` boots from the authenticated snapshot they produ
    - **Connection mode:** an Orca server or SSH, as above. Settle it first.
    - **Checkout ownership:** do not ask by default. Only when the user requires the environment to
      create the exact final checkout, confirm `provisioned-root` and direct SSH; otherwise omit it.
-   - **Provider:** Vercel Sandbox, Fly, Modal, an existing SSH host, and so on. For a non-obvious
-     provider, also ask scope, project, region, and plan limits. Then read that provider's CLI or
-     SDK docs, or `<cli> --help`, before scaffolding: you need its exact create, exec, snapshot, and
-     remove verbs. If a provider advertises `ssh`, check whether it exposes a real dialable SSH
-     target (host, port, user, key or proxy command) or only a provider-mediated interactive shell.
-     Orca's SSH mode needs the former.
-   - **Coding-agent CLI and account:** which agent runs in the environment (`codex`, `claude`, and
-     so on) and that the user has an account for it. It is logged in during step 6.
-   - **Git auth:** the token source for cloning a private repo (`GH_TOKEN`, `GITHUB_TOKEN`, or
-     `gh auth token`).
+   - **Provider:** an internal VM hypervisor, an existing SSH host, or a local Docker container.
+     Read that provider's CLI or SDK docs, or `<cli> --help`, before scaffolding: you need its exact
+     create, exec, snapshot, and remove verbs. If a provider advertises `ssh`, check whether it
+     exposes a real dialable SSH target (host, port, user, key or proxy command) or only a
+     provider-mediated interactive shell. Orca's SSH mode needs the former.
+   - **Coding-agent CLI and configuration:** which agent runs in the environment (`claude` or
+     `opencode`) and how it reaches the internal AI gateway (for example `ANTHROPIC_BASE_URL` or
+     `~/.config/opencode/opencode.json`).
+   - **Git auth:** the internal Git token or SSH key for cloning a private repo (`ORCA_GITEA_TOKEN`
+     or another internal Git credential helper).
 3. **Check prerequisites** (section 2) and confirm the items above are in place before any paid
    step.
 4. **Scaffold the scripts and state file**, filling in the provider's real commands, and make them
@@ -85,16 +85,14 @@ snapshot (step 5), and `create` boots from the authenticated snapshot they produ
 These are the user's responsibility. Verify what you can, ask for the rest, invent nothing, and
 say which items you verified and which the user asserted.
 
-- **Cloud account and plan** that allows sandboxes or VMs. Ask.
-- **Provider CLI installed and authenticated** — detect with `command -v <cli>` and check auth (for
-  example `vercel whoami`). If it is missing, point at the provider's docs; do not log them in.
-- **Scope, project, and region** the environments live under. Ask; this flows into every script via
+- **Provider CLI installed and configured** — detect with `command -v <cli>` and check access. If
+  it is missing, point at the provider's docs; do not log them in.
+- **Scope, project, and target** the environments live under. Ask; this flows into every script via
   state.
-- **Plan, timeout, and RAM caps.** Record them. Vercel's Hobby plan, for example, caps sandbox
-  timeout at 45 minutes, which limits both the base build and the per-workspace runtime.
-- **Git token for private repos** (`GH_TOKEN`, `GITHUB_TOKEN`, or the provider's git auth, falling
-  back to `gh auth token`).
-- **Coding-agent CLI choice** and an account for it.
+- **Timeout and RAM caps.** Record them, since they limit both the base build and the per-workspace
+  runtime.
+- **Git credentials for private repos** (internal Git token or SSH key).
+- **Coding-agent CLI choice** (`claude` or `opencode`) and its internal gateway configuration.
 
 ## 3. Base snapshot
 
@@ -129,22 +127,17 @@ The base snapshot has the agent CLI installed but not logged in, and per-workspa
 ephemeral. Authenticate once and bake it into a second snapshot layer.
 
 1. Boot an environment from the base `snapshotId` in state.
-2. Run the agent's login interactively. **On a headless machine this must be the device-auth flow**
-   (for example `codex login --device-auth`), never plain `codex login`: the default OAuth login
-   starts a loopback callback server on a port the host browser cannot reach, so it hangs.
-   Device-auth prints a URL and code the user opens on the host.
-3. Verify the login and refuse to snapshot an unauthenticated machine. **Prefer the status command's
-   exit code**, because most agent CLIs exit non-zero when unauthenticated. If you match text
-   instead, agent status often goes to stderr, so fold stderr first (`... 2>&1 | grep …`) and match
-   the agent's exact success line. Never `grep -qi 'logged in'`, which also matches "not logged in"
-   and would commit an unauthenticated image.
-4. Re-snapshot, parse the new id, overwrite `snapshotId` in state with the authenticated image, and
-   record `authSourceSnapshotId`. Remove the auth environment.
+2. Configure the agent CLI inside the environment (for example internal gateway env vars or
+   settings). Avoid interactive loopback OAuth flows on headless machines, because a loopback
+   callback server on a port the host browser cannot reach will hang.
+3. Verify the agent CLI configuration before snapshotting. **Prefer a status or version command's
+   exit code** and fold stderr (`... 2>&1`) when inspecting output.
+4. Re-snapshot, parse the new id, overwrite `snapshotId` in state with the configured image, and
+   record `authSourceSnapshotId`. Remove the temporary environment.
 
-Authenticate inside the runtime and snapshot that layer. Do not bind-mount or copy a host agent
-home such as `~/.codex`: its sqlite state, hook approvals, caches, and host-specific config break
-in the runtime. If the agent's credentials are short-lived, tell the user the snapshot needs
-periodic re-auth.
+Configure inside the runtime and snapshot that layer. Do not bind-mount or copy a host agent
+home directory: its sqlite state, hook approvals, caches, and host-specific config can break
+in the runtime.
 
 You cannot drive step 2. You have no TTY for `docker exec -it` or `ssh -t`, so the user runs the
 login in their own terminal and tells you when it finished. Verify and re-snapshot after that.
@@ -160,13 +153,13 @@ shares one pairing identity.
 ## 5. Credentials
 
 - Never commit secrets or put them in `userData`, recipe JSON, comments, docs, or the state file.
-- **Git token:** read it from `GH_TOKEN` or `GITHUB_TOKEN`, falling back to `gh auth token`. Pass it
-  to the environment only via the provider's ephemeral `--env`. Inside the environment, use a
-  `GIT_ASKPASS` helper with `x-access-token` rather than the token in the clone URL, plus
+- **Git token:** read it from an internal Git token variable (such as `GIT_TOKEN` or
+  `ORCA_GITEA_TOKEN`). Pass it to the environment only via the provider's ephemeral `--env`. Inside
+  the environment, use a `GIT_ASKPASS` helper rather than putting the token in the clone URL, plus
   `GIT_TERMINAL_PROMPT=0` so a missing token fails fast instead of hanging. When you write that
   helper from inside `bash -lc` under `set -u`, escape the positional argument and the token as
-  `\$1` and `\$GH_TOKEN` so they land literally and resolve at git-runtime: an unescaped `$1` aborts
-  with "unbound variable", and a literal `$GH_TOKEN` keeps the real token out of the written file.
+  `\$1` and `\$GIT_TOKEN` so they land literally and resolve at git-runtime: an unescaped `$1` aborts
+  with "unbound variable", and a literal `$GIT_TOKEN` keeps the real token out of the written file.
   `rm -f` the helper after the clone or fetch.
 - **Provider auth:** rely on the provider CLI's logged-in session, not checked-in keys.
 - **Agent auth:** lives in the authenticated snapshot from section 4, never in a file you write.
@@ -211,9 +204,9 @@ environment are always bash.
 #!/usr/bin/env bash
 set -euo pipefail
 # resolve base_name/repo_url/repo_ref/project_root/port/scope/project/timeout (env→state→fallback)
-# resolve gh token: GH_TOKEN | GITHUB_TOKEN | `gh auth token`
+# resolve git token from environment (e.g. GIT_TOKEN / ORCA_GITEA_TOKEN)
 # 1. provision an environment (timeout/vcpus/published port/snapshot retention); trap: remove on error
-# 2. remote exec (long timeout): install pkgs + gh + corepack/pnpm + agent CLI;
+# 2. remote exec (long timeout): install pkgs + corepack/pnpm + agent CLI;
 #    clone with GIT_ASKPASS(token); write headless main-only build config;
 #    dev setup; pnpm install; build CLI; build headless electron main; smoke-check tools
 # 3. snapshot stopped environment; parse snapshot id (fail if unparseable)
@@ -309,7 +302,7 @@ and provider CLIs need their own credential or config variables. A malformed `pa
 and limits the scripts to the basic variables until it is fixed.
 
 ```yaml
-passEnv: [GH_TOKEN, GITHUB_TOKEN, 'CLOUDSDK_*']
+passEnv: [GIT_TOKEN, ORCA_GITEA_TOKEN, 'ANTHROPIC_*']
 ```
 
 A timed-out `create` may still have started a VM, so make `create` idempotent per
@@ -406,7 +399,6 @@ rejected too, keep these rules, use the command's `--help`, and do not guess fla
 
 | Action gate                                                                               | Bundled reference               |
 | ----------------------------------------------------------------------------------------- | ------------------------------- |
-| Writing the base-snapshot, auth, or create script for a snapshot-capable cloud provider   | `references/provider-vercel.md` |
 | The recipe connects over SSH instead of starting `orca serve`, including provisioned root | `references/ssh-host.md`        |
 | The environment is a local Docker container reached over SSH                              | `references/docker-ssh.md`      |
 | The user's desktop is Windows and you are scaffolding local-side scripts                  | `references/windows-scripts.md` |

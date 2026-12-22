@@ -83,7 +83,7 @@ export async function runClaudeListing(
         request.signal
       )
     : []
-  await assertClaudeListingAllowed(env, request.signal)
+  await assertClaudeListingAllowed(env, request.signal, request.accountHomePath)
   const run = (args: readonly string[]) => {
     request.signal?.throwIfAborted()
     if (request.isCurrent && !request.isCurrent()) {
@@ -204,7 +204,7 @@ export function createClaudeModelCatalogProbe(
       ): Promise<AgentModelCatalogSuccess> => {
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
-        await assertClaudeListingAllowed(env, signal)
+        await assertClaudeListingAllowed(env, signal, configDir)
         const outcome = await runClaudeBackgroundAttempts({
           agentId: 'claude',
           run: (strictMcp) => {

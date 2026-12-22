@@ -9,7 +9,7 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     firstChat:
       'Writes what changed, what’s blocked and what needs a decision for the projects you pick.',
     mascot: 'G1',
-    watches: 'Linear projects and GitHub repos',
+    watches: 'Gitea repos and Orca workspaces',
     does: 'Writes what changed, what’s blocked and what needs a decision.',
     reports: 'Here, Fridays at 3 PM',
     connectors: [],
@@ -65,9 +65,9 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     name: 'Spec drafting',
     line: 'Turns a discussion into a short spec you can share.',
     firstChat:
-      'Give it a Slack thread or a doc. It drafts a one-page spec and asks about anything left open.',
+      'Give it notes or a doc. It drafts a one-page spec and asks about anything left open.',
     mascot: 'T1',
-    watches: 'Slack threads and docs you hand it',
+    watches: 'Notes and docs you hand it',
     does: 'Drafts a one-page spec: problem, decision, scope, open questions.',
     reports: 'Here, when you ask',
     connectors: [],
@@ -76,7 +76,7 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     skills: ['spec-format'],
     example: [
       'Draft: “Bot sharing v2”. 3 decisions, 2 open questions.',
-      'Saved to your Drive as a doc.'
+      'Saved to a Markdown file in your workspace.'
     ]
   },
   {
@@ -87,7 +87,7 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     firstChat:
       'Lists issues untouched for 60 days, likely duplicates and issues with no owner, for a team you pick.',
     mascot: 'P3',
-    watches: 'Linear issues for the team you pick',
+    watches: 'Gitea issues for the repos you pick',
     does: 'Lists stale issues, likely duplicates and issues with no owner.',
     reports: 'Here, on the 1st of each month',
     connectors: [],
@@ -98,7 +98,7 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
         what: 'Cleanup list',
         rrule: '0 9 1 * *',
         prompt:
-          'List the team’s Linear issues untouched for 60 days, likely duplicates (using the issue-triage skill) and issues with no owner. Change nothing until my owner says so.'
+          'List the repo’s Gitea issues untouched for 60 days, likely duplicates (using the issue-triage skill) and issues with no owner. Change nothing until my owner says so.'
       }
     ],
     events: [],

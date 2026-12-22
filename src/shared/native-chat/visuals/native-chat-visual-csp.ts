@@ -1,7 +1,7 @@
 /** Content Security Policies for inline native-chat visuals.
- * Allow pinned-CDN scripts/styles/fonts/images only when no local host images are present; block fetch/sockets/frames/forms.
- * Pages with host-resolved local images strip every external CDN origin and restrict scripts to the host's own
- * per-document bootstrap nonce so author scripts, javascript: URLs, and nested srcdoc frames cannot execute. */
+ * No external CDN origins are permitted; visuals must use inline HTML/CSS/SVG/JS and data:/blob: media only.
+ * Pages with host-resolved local images also restrict scripts to the host's own per-document bootstrap nonce
+ * so author scripts, javascript: URLs, and nested srcdoc frames cannot execute. */
 
 export const NATIVE_CHAT_VISUAL_CDN_ORIGINS = [] as const
 

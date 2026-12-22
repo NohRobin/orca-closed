@@ -3,7 +3,7 @@ name: orca-cli
 description: >-
   Operate Orca-managed worktrees, folder contexts, terminals, repos, automations, worktree
   comments, and Orca's embedded browser through the `orca` CLI. Use when the user says
-  "$orca-cli", "Orca worktree", "child worktree", "spawn codex/claude in a worktree",
+  "$orca-cli", "Orca worktree", "child worktree", "spawn claude/opencode in a worktree",
   "read/wait/send Orca terminal", "handoff" / "handover" / "give this to another agent",
   "ask/tell/message another agent" (including an agent on a paired Orca server), or
   "Orca browser". Also use for opening, testing, screenshotting, or checking how a local or
@@ -38,15 +38,15 @@ For local work in the caller’s project, omit `--repo` and `--project`. Pass on
 Independent new-worktree handoff:
 
 ```text
-ORCA worktree create --name <task-name> --no-parent --agent codex --prompt "<task brief>" --json
+ORCA worktree create --name <task-name> --no-parent --agent claude --prompt "<task brief>" --json
 ```
 
 Use `--no-parent` and omit `--base-branch` for independent top-level handoffs unless the user explicitly asks for stacked work, "branch from current", or a specific base. Put any current-branch context in the prompt.
 
-For a requested model or effort, such as `gpt-6-astra high`, add `--model` and `--effort` to the same command:
+For a requested model or effort, add `--model` and `--effort` to the same command:
 
 ```text
-ORCA worktree create --name <task-name> --no-parent --agent codex --model gpt-6-astra --effort high --prompt "<task brief>" --json
+ORCA worktree create --name <task-name> --no-parent --agent claude --model <model-id> --effort high --prompt "<task brief>" --json
 ```
 
 Read what started from `result.launch`: `outcome.kind` is `structured` (a chat) or `terminal`, `outcome.handle` is the agent handle, `receipt.detail` says why, and `prompt.outcome` says whether the brief arrived. An Orca host older than this returns the terminal handle in `result.agentTerminalHandle` and refuses `--model`/`--effort`.
@@ -54,7 +54,7 @@ Read what started from `result.launch`: `outcome.kind` is `structured` (a chat) 
 For a fresh agent in a worktree that already exists, use `agent launch`, which takes the same `--prompt`, `--model` and `--effort`:
 
 ```text
-ORCA agent launch --agent codex --worktree id:<repoId>::<worktreePath> --prompt "<task brief>" --json
+ORCA agent launch --agent claude --worktree id:<repoId>::<worktreePath> --prompt "<task brief>" --json
 ```
 
 Handoff to an agent that is already running:
@@ -75,7 +75,7 @@ If a launch reply is lost, use the returned `operationId` to re-issue the exact 
 
 Every agent, chat or terminal, has an Orca session ID (`orca_session_id:<id>`; what Copy Orca Session ID copies). Use it to find, read and message agents:
 
-- `ORCA agent list --json` lists agents in this host's workspaces, with `orcaSessionId`, `kind` (chat or terminal), state, workspace and last reply. A terminal agent has no ID until it first reports to Orca. Agents on other hosts are not listed; the output names those hosts and the `--environment` to use. A finished terminal agent stays listed as done while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca (for Codex, on its next turn). `agent read <id>` still reads it in all these cases.
+- `ORCA agent list --json` lists agents in this host's workspaces, with `orcaSessionId`, `kind` (chat or terminal), state, workspace and last reply. A terminal agent has no ID until it first reports to Orca. Agents on other hosts are not listed; the output names those hosts and the `--environment` to use. A finished terminal agent stays listed as done while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca. `agent read <id>` still reads it in all these cases.
 - `ORCA agent show <id> --json` shows where one agent is (none if closed, two if resumed in two panes). A listed sleeping terminal agent shows its last state and where it wakes when its workspace is reopened.
 - `ORCA agent read <id> --json` reads what the agent said: a chat's history or a terminal agent's transcript, never its screen. It needs no running agent and never starts one. `state` describes the latest turn in this read's own history: `working` means that history shows an unfinished turn and the reply may not be there yet; a missing `state` means unknown, never done. A terminal agent that exited mid-turn may keep reading `working`; check `ORCA agent show`. `agent list`/`show` report the last state known to Orca, which may differ. A terminal agent is readable while Orca knows its transcript (open, or asleep in a workspace; on Windows, a sleeping WSL agent only once its tab is reopened).
 - `ORCA agent send <id> "<text>" --json` sends a message to a chat agent on the host it runs on (add `--environment <host>` for one on a paired host). A busy chat queues it behind its current turn; `--now` steers the running turn instead. "Accepted" means the chat took the message, not that the agent read or answered it. Terminal agents are refused; message them with `orchestration send` to their terminal handle. If the reply is lost, rerun the exact command with `--retry-request <requestId>`: it only replays that send and never sends twice, and refuses once the host no longer keeps its receipt (normally up to about 30 days, same host and caller only).
@@ -87,7 +87,7 @@ A chat keeps its ID across `/clear`; a terminal agent gets a new one, and its ol
 
 Send another agent a message with Orca mail, never by typing into its terminal:
 
-Write multiline text to a file with your file tool, then pass that file: --body-file, --spec-file, git commit -F, gh ... --body-file.
+Write multiline text to a file with your file tool, then pass that file: --body-file, --spec-file, git commit -F, ORCA gitea ... --body-file.
 Never use heredocs (<<) or here-strings (<<<); they can hang the shell.
 If send, reply or worker-start fails, do only what the CLI prints and keep that file unchanged. Never retry on your own or with a new ID.
 
@@ -122,7 +122,7 @@ Same-project creation:
 
 ```text
 ORCA worktree create --name related-task --parent-worktree active --json
-ORCA worktree create --name child-task --parent-worktree active --agent codex --prompt "hi" --json
+ORCA worktree create --name child-task --parent-worktree active --agent claude --prompt "hi" --json
 ORCA worktree create --name independent-task --no-parent --json
 ORCA worktree create --name review-task --parent-worktree active --pr 123 --json
 ```
@@ -203,7 +203,7 @@ Lineage rules:
 Agent/setup flags:
 
 ```text
-ORCA worktree create --name task --parent-worktree active --agent codex --prompt "hi" --json
+ORCA worktree create --name task --parent-worktree active --agent opencode --prompt "hi" --json
 ORCA worktree create --name task --parent-worktree active --agent claude --setup run --json
 ORCA worktree create --name task --parent-worktree active --setup skip --json
 ```
@@ -215,23 +215,22 @@ ORCA worktree create --name task --parent-worktree active --setup skip --json
 - `--run-hooks` is a legacy alias for `--setup run` that also reveals the new worktree; use `--setup run` instead.
 - `--activate` and `--run-hooks` switch the user's view to the new worktree, so pass them only when the user asked to switch to it. `--agent` alone stays in the background.
 - Let Orca choose setup terminal placement from repo settings, including tab vs split behavior.
-- `worktree create` makes a new checkout. For a fresh agent in the **current** checkout, use `ORCA agent launch --agent codex --json`.
+- `worktree create` makes a new checkout. For a fresh agent in the **current** checkout, use `ORCA agent launch --agent claude --json`.
 
 ## Review and issue references
 
 ```text
 ORCA reference list --worktree name:api --json
-ORCA reference add https://github.com/acme/api/pull/5123 https://linear.app/acme/issue/STA-1234 --worktree name:api --json
-ORCA reference add ENG-123 --reference-site <jira-site-id> --worktree name:api --json
-ORCA reference remove https://github.com/acme/api/pull/5123 --worktree name:api --json
+ORCA reference add https://gitea.internal.corp/acme/api/pulls/5123 --worktree name:api --json
+ORCA reference remove https://gitea.internal.corp/acme/api/pulls/5123 --worktree name:api --json
 ORCA reference remove --key <key-from-list> --worktree name:api --json
-ORCA worktree create --name fix --parent-worktree active --reference https://github.com/acme/api/pull/5123 --reference https://linear.app/acme/issue/STA-1234 --json
-ORCA reference find STA-1234 --json
+ORCA worktree create --name fix --parent-worktree active --reference https://gitea.internal.corp/acme/api/pulls/5123 --json
+ORCA reference find https://gitea.internal.corp/acme/api/pulls/5123 --json
 ```
 
-- Add/remove require explicit `--worktree`, including `current` or a folder selector. Add and create accept full URLs or bare Jira keys. Keys resolve on the selected execution-host Jira site; use `--reference-site <id>` from `ORCA jira connection` to choose one. Other providers require full URLs, which need no Jira authentication. Every input must validate and each Jira key must resolve before writing. `remove --key` also accepts opaque keys from list for URL-less entries. Source-unknown legacy links cannot match exact URLs; stored native issue keys remain searchable. Duplicate adds and absent removals do nothing; unrelated links and selection survive concurrent edits. Unsupported older hosts refuse writes.
-- Repeat create `--reference` to seed links before setup/agent startup. Do not combine it with legacy `--pr`, `--issue`, `--linear-issue`, `--gitlab-issue`, or `--gitlab-mr` flags. Legacy `worktree set --pr` still appends/selects; `linkedItems` remains the worktree output field.
-- Find accepts a full URL or native issue key such as `STA-1234`; no bare numbers or custom shorthand. It searches stored links across sources, not conversation text (`ORCA search`). Narrow with `--worktree` or `--repo`; optionally `--include-archived`, `--limit` (default 50 workspaces). Check `truncated` before assuming complete coverage. Remote selectors refer to the execution host; never use local `current` for a paired host.
+- Add/remove require explicit `--worktree`, including `current` or a folder selector. Add and create accept full HTTP(S) URLs. `remove --key` also accepts opaque keys from list for URL-less entries. Duplicate adds and absent removals do nothing; unrelated links and selection survive concurrent edits. Unsupported older hosts refuse writes.
+- Repeat create `--reference` to seed links before setup/agent startup. Do not combine it with legacy `--pr` or `--issue` flags. Legacy `worktree set --pr` still appends/selects; `linkedItems` remains the worktree output field.
+- Find accepts a full URL; no bare numbers or custom shorthand. It searches stored links across sources, not conversation text (`ORCA search`). Narrow with `--worktree` or `--repo`; optionally `--include-archived`, `--limit` (default 50 workspaces). Check `truncated` before assuming complete coverage. Remote selectors refer to the execution host; never use local `current` for a paired host.
 - Find returns all known agents in each matching workspace. `linked: true` requires recorded reference/session evidence; `linked: false` means ownership is unknown. Check `liveness` (`live`, `unverifiable`, `exited`) and choose the intended agent; never infer ownership merely from workspace membership.
 - Message the agent with `orchestration send` to the returned `mailbox` (`dispatch:<id>` / `orca_session_id:<id>`) when there is one, otherwise to its exact `terminal` handle. A `dispatch:<id>` mailbox means the agent is a supervised worker. A `run:<id>` targets a coordinator. Find does not send, and adding links from a shell records no agent ownership.
 
@@ -298,7 +297,7 @@ Terminal rules:
 - `terminal list --json` omits `visualLayouts` to keep the common agent payload bounded. Add `--include-visual-layouts` only when tab and pane topology is required.
 - A chat tab has no terminal handle, so `terminal rename` cannot rename it. Use `ORCA chat rename --session <sessionId> --name "New Name" --json` with the `sessionId` `agent launch` printed; inside a chat, omit `--session` to rename that chat.
 - `terminal create --title` and `terminal rename` set the tab title, which `terminal list` reports under `visualLayouts`. `terminal set-pane-title` sets one pane's title, reported as `terminals[].paneTitle`. `terminals[].title` may be the tab title or the running program's own title, which agents repaint constantly, so never match on it to re-find a terminal.
-- `terminals[].agentIdentity`, when present, is only the agent type (e.g. `codex`), not a session identity, so two Codex panes share it. To find a specific agent's terminal, join `worktree ps --json` `agents[].paneKey` (`<tabId>:<leafId>`) to the `tabId` and `leafId` of a `terminal list` row to get its handle.
+- `terminals[].agentIdentity`, when present, is only the agent type (e.g. `claude`), not a session identity, so two Claude panes share it. To find a specific agent's terminal, join `worktree ps --json` `agents[].paneKey` (`<tabId>:<leafId>`) to the `tabId` and `leafId` of a `terminal list` row to get its handle.
 - `terminal switch` asks an Orca window to show a terminal, so run it only when the user asked to switch. Commands that act on one terminal take `--terminal <handle>`, so they never need a switch.
 - `terminal switch --environment <name>` asks that server's window first, then this machine's desktop app if the server succeeds without confirming; `navigated: false` means neither confirmed it.
 - Use `terminal read` before `terminal send` unless the next input is obvious.
@@ -313,46 +312,9 @@ Terminal rules:
 - An older host reports a legacy `old-host` fallback for an ordinary send and refuses `--wait-submit` or `--retry-request` before input, because it cannot provide durable replay.
 - For structured coordination, invoke the `orchestration` skill; it uses `orca orchestration ...` commands for messages, task DAGs, dispatches, inbox/reply flows, and coordinator loops. A receiving agent can run `orca orchestration check --peek --format --json` to render its unread mail in agent-readable form; this checks the caller's inbox and does not remotely deliver input to another terminal.
 - Start a fresh agent with `agent launch` in the current worktree, or `worktree create --agent` for a separate checkout (see Starting agents).
-- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Codex, Gemini, Antigravity, OMP, Pi, and Grok; always pass `--timeout-ms`.
+- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code and OpenCode; always pass `--timeout-ms`.
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction vertical` splits left/right. `--direction horizontal` splits top/bottom.
-
-<!-- host-capability: artifact-publishing -->
-
-## Artifacts
-
-Artifacts publish HTML or Markdown files as public links through the signed-in Orca account.
-Use them only when the user explicitly asks to publish through Orca. A generic request for a
-public link, page, or URL does not select Orca, and a provider the user names always wins.
-
-**Only a human can turn publishing on or off.** `share` and `update` need the device-wide
-setting under Settings → Artifacts ("Allow publishing public artifact links"), which is on
-for new profiles; there is no CLI or RPC way to grant it. `list`, `unshare`, and `delete` are never gated, so old links
-stay auditable and revocable.
-
-A denied share fails with `artifact_sharing_disabled` before any upload. Do not retry. Tell
-the user publishing is off; mention the setting only if they asked for Orca by name, and
-otherwise deliver the file as your Orca session rules say, locally, or through the provider they
-chose.
-
-On a headless Orca server, artifact commands fail with `sharing_unavailable_on_host`: no
-Orca cloud sign-in exists there. Do not retry or ask the user to change settings; deliver the
-file as your Orca session rules say, or tell them to share from the Orca desktop app.
-
-The `artifacts` commands are in `references/artifacts.md`. Load it before publishing.
-
-<!-- /host-capability -->
-
-<!-- host-capability: skill-publishing -->
-
-## Skill Sharing
-
-Publish installed skills only when the user explicitly asks to share skills through Orca,
-and only the skills they named: a skill folder can hold scripts, configuration, or
-credentials. The commands and their permission are in `references/skill-sharing.md`. Load
-it before publishing.
-
-<!-- /host-capability -->
 
 ## Built-In Browser
 
@@ -379,7 +341,7 @@ Common commands:
 ```text
 ORCA search "exact sentence an agent said" --json
 ORCA search "resolveTerminalPath" --scope conversation --json
-ORCA search "blank restore" --agent codex --since 2026-09-01T00:00:00Z --json
+ORCA search "blank restore" --agent claude --since 2026-09-01T00:00:00Z --json
 ORCA search "blank restore" --path /abs/worktree --sort newest --limit 50 --json
 ORCA search "blank restore" --cursor <cursor> --json
 ORCA search "blank restore" --environment <environmentId> --json
@@ -406,10 +368,7 @@ This guide covers worktrees, terminals, and handoffs on its own. At a gate below
 | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | Driving Orca's embedded browser: navigation, snapshots, refs, tabs, concurrent pages, or `browser_*` recoveries              | `references/browser.md`          |
 | Creating, editing, running, or inspecting scheduled automations                                                              | `references/automations.md`      |
-| Running as a bot: which command reaches Slack, Linear or GitHub, finds a place, starts an automation or hands over a webhook | `references/bots.md`             |
-| Using a card when a chart, structured table or visual comparison clarifies a Slack message                                   | `references/slack-cards.md`      |
-| Running as a bot that uses or sets up an app through Composio, or starts on its events                                       | `references/composio.md`         |
-| Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery                               | `references/google-setup.md`     |
+| Running as a bot: Gitea CLI, MCP tools, items, automations, webhooks, and workspace take-over                                | `references/bots.md`             |
 | Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan     | `references/bot-import.md`       |
 | Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog                 | `references/plugins.md`          |
 | Mobile emulator taps, gestures, typing, buttons, camera, or permissions                                                      | invoke the `orca-emulator` skill |

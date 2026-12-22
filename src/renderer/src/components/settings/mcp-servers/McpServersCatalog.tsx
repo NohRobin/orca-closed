@@ -171,7 +171,11 @@ export function McpServersCatalog({
     inView.filter((entry) => entry.category === category)
   )
   const rows = ordered.map(entryRow)
-  if (view === 'all' && matchesAppQuery(query, customName, customLine) && query.trim() !== '') {
+  if (
+    view === 'all' &&
+    matchesAppQuery(query, customName, customLine) &&
+    (query.trim() !== '' || entries.length === 0)
+  ) {
     rows.push(customRow)
   }
   return section(

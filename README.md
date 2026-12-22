@@ -36,7 +36,8 @@
    - `claude`·`opencode` 실행 경로 전반에 비필수 트래픽·텔레메트리·자동업데이트 차단 환경변수 6종을 기본 주입합니다([`agent-outbound-guard-env.ts`](src/shared/agent-launch/environment/agent-outbound-guard-env.ts)).
      - Claude Code: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `DISABLE_TELEMETRY=1`, `DISABLE_ERROR_REPORTING=1`, `DISABLE_AUTOUPDATER=1`
      - OpenCode: `OPENCODE_DISABLE_AUTOUPDATE=1`, `OPENCODE_DISABLE_MODELS_FETCH=1`
-   - `ANTHROPIC_BASE_URL`이 미설정된 상태에서는 유휴 Claude CLI 워밍업을 건너뜁니다.
+   - `ANTHROPIC_BASE_URL`이 OS 환경변수와 Claude `settings.json`(`CLAUDE_CONFIG_DIR/settings.json`, `~/.claude/settings.json`, Windows `%USERPROFILE%\.claude\settings.json`) 및 `managed-settings.json` 모두에 미설정된 상태에서는 유휴 Claude CLI 워밍업·모델/커맨드 카탈로그 조회를 건너뜁니다.
+   - 번들 스킬(`orca-cli`, `orchestration`, `orca-chat-visuals` 등), 정적 MCP 서버 카탈로그, 봇 프롬프트/템플릿에서도 외부 CDN·외부 SaaS 프리셋·제거된 커넥터 및 에이전트 안내를 정리했습니다. 인라인 차트/시각화(`orca-chat-visuals`)는 순수 인라인 HTML·CSS·SVG·JS만 사용하도록 제한합니다.
    - 에어갭 프록시 스니퍼, Chromium NetLog, `lsof` 3중 실측 기준 외부 인터넷 호출 **0건**을 검증했습니다.
 
 ---
@@ -79,6 +80,8 @@ export ANTHROPIC_SMALL_FAST_MODEL="<FAST_MODEL_ID>"
 [Environment]::SetEnvironmentVariable("ANTHROPIC_SMALL_FAST_MODEL", "<FAST_MODEL_ID>", "User")
 ```
 
+> OS 환경변수 대신 Claude Code 설정 파일(`~/.claude/settings.json`, Windows `%USERPROFILE%\.claude\settings.json`, `CLAUDE_CONFIG_DIR/settings.json`) 또는 `managed-settings.json`의 `"env": { "ANTHROPIC_BASE_URL": "https://litellm.internal.corp" }`에 지정한 경우도 Orca가 자동으로 인식합니다.
+>
 > Orca가 `claude`를 실행할 때 비필수 외부 트래픽 차단 변수 4종을 자동 주입하지만, 별도 터미널에서 단독 실행하는 경우에도 동일한 변수를 함께 설정해 두는 것을 권장합니다.
 
 #### OpenCode 설정 (`~/.config/opencode/opencode.json`)

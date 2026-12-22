@@ -1,10 +1,8 @@
 import { StringDecoder } from 'node:string_decoder'
 import { isMissingProviderExecutable } from '../../provider-process/provider-executable-missing'
 import { mergeCommandEnvironment } from '../../../shared/shell/launch/command-environment'
-import {
-  hasAnthropicBaseUrl,
-  withAgentOutboundGuardEnv
-} from '../../../shared/agent-launch/environment/agent-outbound-guard-env'
+import { withAgentOutboundGuardEnv } from '../../../shared/agent-launch/environment/agent-outbound-guard-env'
+import { hasConfiguredAnthropicBaseUrl } from '../../claude/configuration/claude-anthropic-base-url'
 import type { CommandTemplateBackslash } from '../../../shared/source-control/ai/generation/commit-message-prompt'
 import {
   getAgentModelProbeSpec,
@@ -97,7 +95,7 @@ export async function discoverModelsLocal(
   if (
     input.agentId === 'claude' &&
     !input.options.wslDistro &&
-    !hasAnthropicBaseUrl(env ?? process.env, process.platform)
+    !(await hasConfiguredAnthropicBaseUrl(env ?? process.env, { platform: process.platform }))
   ) {
     return {
       success: false,

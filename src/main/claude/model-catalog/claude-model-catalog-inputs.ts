@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { hasAnthropicBaseUrl } from '../../../shared/agent-launch/environment/agent-outbound-guard-env'
+import { hasConfiguredAnthropicBaseUrl } from '../configuration/claude-anthropic-base-url'
 import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
 import { AgentModelCatalogListingStoppedError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
 import { agentModelCatalogInputStamp } from '../../native-chat/agent-model-catalog/agent-model-catalog-input-stamp'
@@ -7,9 +7,10 @@ import { agentModelCatalogInputStamp } from '../../native-chat/agent-model-catal
 /** Skip background Claude listings without ANTHROPIC_BASE_URL or while login renewal is due. */
 export async function assertClaudeListingAllowed(
   env: NodeJS.ProcessEnv,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  configDir?: string
 ): Promise<void> {
-  if (!hasAnthropicBaseUrl(env, process.platform)) {
+  if (!(await hasConfiguredAnthropicBaseUrl(env, { platform: process.platform, configDir }))) {
     throw new AgentModelCatalogListingStoppedError(
       'Claude catalog probe skipped without ANTHROPIC_BASE_URL'
     )

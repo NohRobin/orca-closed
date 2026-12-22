@@ -118,9 +118,16 @@ it('skips Claude model and command catalog probes when ANTHROPIC_BASE_URL is uns
     const runListing = vi.fn(async () => '')
     const home = agentSessionAccountHome({ accountHomeVariable: 'CLAUDE_CONFIG_DIR' }, root)
 
+    const managedPath = join(root, 'managed-settings.json')
     const envCases: Record<string, string>[] = [
-      { PATH: root },
-      { PATH: root, ANTHROPIC_BASE_URL: '   ' }
+      { PATH: root, HOME: root, USERPROFILE: root, CLAUDE_CODE_MANAGED_SETTINGS_PATH: managedPath },
+      {
+        PATH: root,
+        HOME: root,
+        USERPROFILE: root,
+        CLAUDE_CODE_MANAGED_SETTINGS_PATH: managedPath,
+        ANTHROPIC_BASE_URL: '   '
+      }
     ]
     for (const inheritedEnv of envCases) {
       const deps = {
@@ -141,6 +148,46 @@ it('skips Claude model and command catalog probes when ANTHROPIC_BASE_URL is uns
     }
 
     expect(runListing).not.toHaveBeenCalled()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('runs Claude catalog probes when ANTHROPIC_BASE_URL is configured only in settings.json', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'orca-claude-settings-baseurl-probe-'))
+  try {
+    const executable = join(root, process.platform === 'win32' ? 'claude.cmd' : 'claude')
+    await writeFile(executable, '', { mode: 0o755 })
+    await writeFile(
+      join(root, 'settings.json'),
+      JSON.stringify({ env: { ANTHROPIC_BASE_URL: 'https://litellm.internal.corp' } })
+    )
+    const modelReply = JSON.stringify({
+      type: 'control_response',
+      response: {
+        request_id: 'orca-model-discovery',
+        subtype: 'success',
+        response: { models: [{ value: 'internal-model', displayName: 'Internal Model' }] }
+      }
+    })
+    const runListing = vi.fn(async () => `${modelReply}\n`)
+    const deps = {
+      resolveInheritedEnv: async () => ({
+        PATH: root,
+        HOME: root,
+        USERPROFILE: root,
+        CLAUDE_CODE_MANAGED_SETTINGS_PATH: join(root, 'managed-settings.json')
+      }),
+      resolveCommand: () => ({ command: executable, prefixArgs: [] }),
+      resolveAuthPolicy: () => ({ account: 'system' as const }),
+      runListing
+    }
+    const home = agentSessionAccountHome({ accountHomeVariable: 'CLAUDE_CONFIG_DIR' }, root)
+    const probe = createClaudeModelCatalogProbe(deps)
+    const result = await probe(home, { cwd: root })
+
+    expect(result.models.map((model) => model.id)).toContain('internal-model')
+    expect(runListing).toHaveBeenCalledTimes(1)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
