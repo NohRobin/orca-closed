@@ -155,8 +155,8 @@ jobs:
             gh release create "$TAG" "${files[@]}" \
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
-              --title "Orca Closed-Network ${TAG}" \
-              --notes "Closed-network Windows x64 NSIS installer built from commit \`${{ github.sha }}\` (Orca ${VERSION}, unsigned)."
+              --title "Orca 폐쇄망 배포판 ${TAG}" \
+              --notes "폐쇄망(에어갭) 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION}, 커밋 \`${{ github.sha }}\`, 미서명)"
           fi
 
           gh release view "$TAG" --repo "${{ github.repository }}" --json url,tagName,assets --jq '{url, tagName, assets: [.assets[] | {name, size}]}'
