@@ -3100,7 +3100,6 @@
     "showStatusBar": "Statusleiste anzeigen",
     "showTasksButton": "Schaltfläche „Aufgaben“ anzeigen",
     "showAutomationsButton": "Schaltfläche „Automatisierungen“ anzeigen",
-    "showMobileButton": "Schaltfläche „Orca Mobile“ anzeigen",
     "showTitlebarAppName": "App-Namen in der Titelleiste anzeigen",
     "view": "Ansicht",
     "reload": "Neu laden",
@@ -6931,7 +6930,6 @@
           "80611a8b10": "Suchen",
           "0c3395fd32": "Worktrees und Browser-Tabs durchsuchen",
           "c86d83b5c3": "Neu",
-          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automatisierungen",
           "fee535205b": "Aufgaben",
           "d599269755": "Aus der Seitenleiste ausblenden",
@@ -8221,7 +8219,6 @@
         "AppearancePane": {
           "b707773a0d": "Beim Schließen des Fensters läuft Orca im Infobereich weiter. Unter Linux minimiert Orca sich, wenn kein Infobereich erkannt wird.",
           "0cd9b8228f": "Erscheint im Dock und im Fensterwechsler.",
-          "61d842eca0": "Orca Mobile bleibt im Werkzeugkasten verfügbar, wenn es in der Seitenleiste ausgeblendet ist.",
           "dc29f3cc0d": "Seitenleiste",
           "ef89200c1f": "außerhalb eines Terminal-Bereichs.",
           "fd89b5487c": "Hell",
@@ -8255,7 +8252,6 @@
           "3a5d06686d": "Statusleiste",
           "7be0027489": "Schaltfläche „Automatisierungen“ anzeigen",
           "8063dd3b6b": "App-Name in der Titelleiste",
-          "d2b4ddbea0": "Schaltfläche „Orca Mobile“ anzeigen",
           "657a7230a2": "Oberflächenschrift",
           "95a5581f66": "Beim Schließen in den Infobereich minimieren",
           "e90c5d745a": "Fenster und Seitenleiste"
@@ -8977,7 +8973,6 @@
           "2aacdb0517": "Coding-Agenten bei Kontextübergaben, Worktree-Übergaben und der Arbeit von Unteragenten koordinieren.",
           "nestedWorkerDepthTitle": "Verschachtelungslimit für Worker",
           "nestedWorkerDepthDescription": "Anzahl erlaubter Worker-Ebenen festlegen. Bei 1 kann nur der Koordinator Worker starten.",
-          "7bc082f4de": "Installationsbefehl kopieren",
           "workerAutoReleaseTitle": "Abgeschlossene Worker automatisch schließen",
           "workerAutoReleaseDescription": "Terminal oder Chat des Workers 2 Minuten nach dessen Abschluss schließen, sofern du nicht „Offen halten“ wählst. Weitere Arbeit setzt den Timer zurück.",
           "workerAutoReleaseKeywordClose": "schließen",
@@ -10107,7 +10102,6 @@
             "5bff6a2ef0": "Seitenleiste",
             "5e5b8878bf": "Telefon",
             "74618577c7": "mobil",
-            "682293cadf": "Die Orca Mobile-Schaltfläche oben in der linken Seitenleiste anzeigen.",
             "4c920ab2d1": "Zeitplan",
             "58f4e22fa2": "Automatisierung",
             "b186f3cefb": "Automatisierungen",
@@ -10242,7 +10236,6 @@
             },
             "37e6b58b0e": "Zoom der Benutzeroberfläche",
             "931c53cd16": "Claude-Nutzung",
-            "1b404ee6ad": "Schaltfläche „Orca Mobile“ anzeigen",
             "d408ece868": "Beim Schließen in den Infobereich minimieren",
             "20e7d30150": "OpenCode Go-Nutzung",
             "7f5d534f81": "Schaltfläche „Automatisierungen“ anzeigen",
@@ -12868,15 +12861,6 @@
           "updateServer": "Orca auf dem Server aktualisieren, um dessen Skills zu installieren.",
           "connectHost": "Mit diesem SSH-Host verbinden, um dessen Skills zu installieren."
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "Der Installationsbefehl konnte nicht kopiert werden.",
-          "f08d45293d": "Befehl kopieren",
-          "b99f375eb2": "Diesen Befehl in einem Terminal ausführen, um den Orchestrierungs-Skill für die Agenten zu installieren.",
-          "35550f3b3b": "Abschließen",
-          "2914abcfa2": "Orchestrierungs-Skill installieren",
-          "1bdce1911e": "Installationsbefehl für den Orchestrierungs-Skill kopieren",
-          "239bf9132b": "Installationsbefehl kopiert."
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "Für {{value0}} installieren",
           "installForMore": "Für {{value0}} weitere Agenten installieren",
@@ -15022,9 +15006,6 @@
           "ba58547306": "Zurück",
           "111d3f8d92": "Später einrichten"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "Terminal wird gestartet…"
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "Es dauert nicht lange!",
           "e4726b2d50": "Einrichtung überspringen?"
@@ -15093,11 +15074,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Zum Ausführen des Befehls Enter drücken und npx bei Nachfrage bestätigen. Die Einrichtung ist auch später in den Einstellungen möglich.",
-          "47fc6cc6dc": "Befehl zur Skill-Einrichtung",
-          "c767ab7061": "Skill-Einrichtung"
         }
       },
       "new": {
@@ -15813,15 +15789,6 @@
           "CliSkillSetupPanel": {
             "title": "Skill-Einrichtung",
             "description": "Orca CLI und Orchestrierungs-Skills für Agenten installieren."
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "Skill-Befehl konnte nicht kopiert werden.",
-            "1953e90447": "Enter drücken, um den Orchestrierungs-Skill der Orca CLI für Agenten zu installieren.",
-            "84e9576dac": "Skill-Einrichtung",
-            "43b60ec5c3": "Terminal zur Installation der Orca CLI und des Orchestrierungs-Skills",
-            "5c3aee22c0": "Befehl kopieren",
-            "5eca672aac": "Skill-Installationsbefehl kopieren",
-            "b8ad063571": "Skill-Installationsbefehl kopiert."
           },
           "feature": {
             "tip": {

@@ -3100,7 +3100,6 @@
     "showStatusBar": "顯示狀態列",
     "showTasksButton": "顯示任務按鈕",
     "showAutomationsButton": "顯示自動化按鈕",
-    "showMobileButton": "顯示 Orca Mobile 按鈕",
     "showTitlebarAppName": "顯示標題列應用程式名稱",
     "view": "檢視",
     "reload": "重新載入",
@@ -6934,7 +6933,6 @@
           "80611a8b10": "搜尋",
           "0c3395fd32": "搜尋工作樹和瀏覽器分頁",
           "c86d83b5c3": "新功能",
-          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "自動化",
           "fee535205b": "任務",
           "d599269755": "從側邊欄隱藏",
@@ -8224,7 +8222,6 @@
         "AppearancePane": {
           "b707773a0d": "關閉視窗後，Orca 會繼續在系統匣中執行。Linux 若未偵測到系統匣，則會將 Orca 最小化。",
           "0cd9b8228f": "顯示於 Dock 與視窗切換器。",
-          "61d842eca0": "從側邊欄隱藏後，Orca Mobile 仍會保留在工具箱中。",
           "dc29f3cc0d": "側邊欄",
           "ef89200c1f": "當不在終端機窗格中時。",
           "fd89b5487c": "淺色",
@@ -8258,7 +8255,6 @@
           "3a5d06686d": "狀態列",
           "7be0027489": "顯示自動化按鈕",
           "8063dd3b6b": "標題列中的應用程式名稱",
-          "d2b4ddbea0": "顯示 Orca Mobile 按鈕",
           "657a7230a2": "介面字型",
           "95a5581f66": "關閉時最小化到系統匣",
           "e90c5d745a": "視窗和側邊欄"
@@ -8980,7 +8976,6 @@
           "2aacdb0517": "協調程式設計代理程式進行交接、工作樹移交和子代理程式作業。",
           "nestedWorkerDepthTitle": "工作者巢狀層數上限",
           "nestedWorkerDepthDescription": "設定工作者可執行的層數。設為 1 時，只有協調者能啟動工作者。",
-          "7bc082f4de": "複製安裝命令",
           "workerAutoReleaseTitle": "自動關閉已完成的工作代理程式",
           "workerAutoReleaseDescription": "工作者完成 2 分鐘後，關閉它的終端機或聊天，除非你選擇「保持開啟」。若有更多工作，則重新計時。",
           "workerAutoReleaseKeywordClose": "關閉",
@@ -10110,7 +10105,6 @@
             "5bff6a2ef0": "側邊欄",
             "5e5b8878bf": "手機",
             "74618577c7": "行動版",
-            "682293cadf": "在左側邊欄頂部顯示 Orca Mobile 按鈕。",
             "4c920ab2d1": "排程",
             "58f4e22fa2": "自動化",
             "b186f3cefb": "自動化",
@@ -10245,7 +10239,6 @@
             },
             "37e6b58b0e": "使用者介面縮放",
             "931c53cd16": "Claude 用量",
-            "1b404ee6ad": "顯示 Orca Mobile 按鈕",
             "d408ece868": "關閉時最小化到系統匣",
             "20e7d30150": "OpenCode Go 用量",
             "7f5d534f81": "顯示自動化按鈕",
@@ -12871,15 +12864,6 @@
           "updateServer": "請更新伺服器上的 Orca，以安裝其技能。",
           "connectHost": "請連線至此 SSH 主機，以安裝其技能。"
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "無法複製安裝命令。",
-          "f08d45293d": "複製命令",
-          "b99f375eb2": "在終端機中執行此命令來為你的代理程式安裝編排技能。",
-          "35550f3b3b": "完成",
-          "2914abcfa2": "安裝編排技能",
-          "1bdce1911e": "複製編排技能安裝命令",
-          "239bf9132b": "已複製安裝命令。"
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "為 {{value0}} 安裝",
           "installForMore": "為另外 {{value0}} 個代理程式安裝",
@@ -15025,9 +15009,6 @@
           "ba58547306": "返回",
           "111d3f8d92": "稍後設定"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "啟動終端機..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "不會花很長時間的！",
           "e4726b2d50": "跳過入門引導？"
@@ -15096,11 +15077,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "按 Enter 執行命令並在詢問時確認 npx。你也可以稍後在「設定」中進行設定。",
-          "47fc6cc6dc": "技能設定命令",
-          "c767ab7061": "技能設定"
         }
       },
       "new": {
@@ -15816,15 +15792,6 @@
           "CliSkillSetupPanel": {
             "title": "技能設定",
             "description": "為代理程式安裝 Orca CLI 和編排技能。"
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "複製技能命令失敗。",
-            "1953e90447": "按 Enter 為你的代理程式安裝 Orca CLI 編排技能。",
-            "84e9576dac": "技能設定",
-            "43b60ec5c3": "Orca CLI 和編排技能安裝終端機",
-            "5c3aee22c0": "複製命令",
-            "5eca672aac": "複製技能安裝命令",
-            "b8ad063571": "已複製技能安裝命令。"
           },
           "feature": {
             "tip": {

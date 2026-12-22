@@ -3119,7 +3119,6 @@
     "showStatusBar": "Show Status Bar",
     "showTasksButton": "Show Tasks Button",
     "showAutomationsButton": "Show Automations Button",
-    "showMobileButton": "Show Orca Mobile Button",
     "showTitlebarAppName": "Show Titlebar App Name",
     "view": "View",
     "reload": "Reload",
@@ -6959,7 +6958,6 @@
           "80611a8b10": "Search",
           "0c3395fd32": "Search worktrees and browser tabs",
           "c86d83b5c3": "New",
-          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automations",
           "fee535205b": "Tasks",
           "d599269755": "Hide from sidebar",
@@ -8250,7 +8248,6 @@
         "AppearancePane": {
           "b707773a0d": "Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.",
           "0cd9b8228f": "Appears in the Dock and window switcher.",
-          "61d842eca0": "Orca Mobile stays in Toolbox when hidden from the sidebar.",
           "dc29f3cc0d": "Sidebar",
           "ef89200c1f": "when not in a terminal pane.",
           "fd89b5487c": "Light",
@@ -8284,7 +8281,6 @@
           "3a5d06686d": "Status bar",
           "7be0027489": "Show Automations button",
           "8063dd3b6b": "App name in title bar",
-          "d2b4ddbea0": "Show Orca Mobile button",
           "657a7230a2": "Interface font",
           "95a5581f66": "Minimize to tray on close",
           "e90c5d745a": "Window & sidebar"
@@ -9017,7 +9013,6 @@
           "coordinatorApprovalsDescriptionOnHost": "Coordinators can approve requests from workers on {{host}} with a reason. You can still allow or deny them. The first answer counts.",
           "coordinatorApprovalsKeywordApprove": "approve",
           "coordinatorApprovalsKeywordPermission": "permission",
-          "7bc082f4de": "Copy install command",
           "8a94078d05": "Agent orchestration"
         },
         "OrchestrationSetupCard": {
@@ -10140,7 +10135,6 @@
             "5bff6a2ef0": "sidebar",
             "5e5b8878bf": "phone",
             "74618577c7": "mobile",
-            "682293cadf": "Show the Orca Mobile button at the top of the left sidebar.",
             "4c920ab2d1": "schedule",
             "58f4e22fa2": "automation",
             "b186f3cefb": "automations",
@@ -10275,7 +10269,6 @@
             },
             "37e6b58b0e": "UI zoom",
             "931c53cd16": "Claude usage",
-            "1b404ee6ad": "Show Orca Mobile button",
             "d408ece868": "Minimize to tray on close",
             "20e7d30150": "OpenCode Go usage",
             "7f5d534f81": "Show Automations button",
@@ -12901,15 +12894,6 @@
           "updateServer": "Update Orca on the server to install its skills.",
           "connectHost": "Connect to this SSH host to install its skills."
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "Failed to copy install command.",
-          "f08d45293d": "Copy command",
-          "b99f375eb2": "Run this command in a terminal to install the orchestration skill for your agents.",
-          "35550f3b3b": "Done",
-          "2914abcfa2": "Install orchestration skill",
-          "1bdce1911e": "Copy orchestration skill install command",
-          "239bf9132b": "Copied install command."
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "Install for {{value0}}",
           "installForMore": "Install for {{value0}} more agents",
@@ -15055,9 +15039,6 @@
           "ba58547306": "Back",
           "111d3f8d92": "Set up later"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "Starting terminal..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "It won't take long!",
           "e4726b2d50": "Skip onboarding?"
@@ -15126,11 +15107,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Press Enter to run the command and confirm npx if asked. You can also set this up later in Settings.",
-          "47fc6cc6dc": "Skill setup command",
-          "c767ab7061": "Skill setup"
         }
       },
       "new": {
@@ -15850,15 +15826,6 @@
           "CliSkillSetupPanel": {
             "title": "Skill setup",
             "description": "Install the Orca CLI and orchestration skills for your agents."
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "Failed to copy skill command.",
-            "1953e90447": "Press Enter to install the Orca CLI orchestration skill for your agents.",
-            "84e9576dac": "Skill setup",
-            "43b60ec5c3": "Orca CLI and orchestration skill install terminal",
-            "5c3aee22c0": "Copy command",
-            "5eca672aac": "Copy skill install command",
-            "b8ad063571": "Copied the skill install command."
           },
           "feature": {
             "tip": {

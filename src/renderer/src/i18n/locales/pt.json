@@ -1224,7 +1224,6 @@
     "showStatusBar": "Mostrar Barra de Status",
     "showTasksButton": "Mostrar Botão de Tarefas",
     "showAutomationsButton": "Mostrar Botão de Automações",
-    "showMobileButton": "Mostrar Botão do Orca Mobile",
     "showTitlebarAppName": "Mostrar Nome do App na Barra de Título",
     "view": "Exibir",
     "reload": "Recarregar",
@@ -5486,9 +5485,6 @@
           "ba58547306": "Voltar",
           "111d3f8d92": "Configurar mais tarde"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "Iniciando terminal..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "Não vai demorar!",
           "e4726b2d50": "Pular a introdução?"
@@ -5557,11 +5553,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Pressione Enter para executar o comando e confirme o npx se solicitado. Você também pode configurar isso depois em Configurações.",
-          "47fc6cc6dc": "Comando de configuração de skill",
-          "c767ab7061": "Configuração de skill"
         }
       },
       "status": {
@@ -6778,7 +6769,6 @@
             "5bff6a2ef0": "barra lateral",
             "5e5b8878bf": "celular",
             "74618577c7": "mobile",
-            "682293cadf": "Mostra o botão do Orca Mobile no topo da barra lateral esquerda.",
             "4c920ab2d1": "agendar",
             "58f4e22fa2": "automação",
             "b186f3cefb": "automações",
@@ -6906,7 +6896,6 @@
             "meta": "meta",
             "37e6b58b0e": "Zoom da Interface",
             "931c53cd16": "Uso do Claude",
-            "1b404ee6ad": "Mostrar Botão do Orca Mobile",
             "d408ece868": "Minimizar para a Bandeja ao Fechar",
             "20e7d30150": "Uso do OpenCode Go",
             "7f5d534f81": "Mostrar botão Automações",
@@ -7967,7 +7956,6 @@
         "AppearancePane": {
           "b707773a0d": "Feche a janela para manter o Orca na bandeja. No Linux sem bandeja detectada, o Orca minimiza.",
           "0cd9b8228f": "Aparece no Dock e no alternador de janelas.",
-          "61d842eca0": "O Orca Mobile fica na Caixa de Ferramentas quando oculto na barra lateral.",
           "dc29f3cc0d": "Barra Lateral",
           "ef89200c1f": "quando não estiver em um painel de terminal.",
           "fd89b5487c": "Claro",
@@ -8001,7 +7989,6 @@
           "3a5d06686d": "Barra de Status",
           "7be0027489": "Mostrar botão Automações",
           "8063dd3b6b": "Nome do app na barra de título",
-          "d2b4ddbea0": "Mostrar Botão do Orca Mobile",
           "657a7230a2": "Fonte da interface",
           "95a5581f66": "Minimizar para a Bandeja ao Fechar",
           "e90c5d745a": "Janela e Barra Lateral"
@@ -9987,7 +9974,6 @@
           "2aacdb0517": "Coordene agentes de código em transferências, transferências de worktree e trabalho de agentes filhos.",
           "nestedWorkerDepthTitle": "Limite de níveis de workers",
           "nestedWorkerDepthDescription": "Defina quantos níveis de workers podem executar. Com 1, apenas o coordenador pode iniciar workers.",
-          "7bc082f4de": "Copiar comando de instalação",
           "workerAutoReleaseTitle": "Fechar automaticamente workers concluídos",
           "workerAutoReleaseDescription": "Feche o terminal ou chat do worker 2 minutos após ele terminar, a menos que você escolha Manter aberto. Mais trabalho reinicia o tempo.",
           "workerAutoReleaseKeywordClose": "fechar",
@@ -11053,15 +11039,6 @@
         "BundledSkillInstallStatus": {
           "updateServer": "Atualize o Orca no servidor para instalar as skills dele.",
           "connectHost": "Conecte-se a este host SSH para instalar as skills dele."
-        },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "Falha ao copiar o comando de instalação.",
-          "f08d45293d": "Copiar comando",
-          "b99f375eb2": "Execute este comando em um terminal para instalar a skill de orquestração para seus agentes.",
-          "35550f3b3b": "Concluído",
-          "2914abcfa2": "Instalar skill de orquestração",
-          "1bdce1911e": "Copiar comando de instalação da skill de orquestração",
-          "239bf9132b": "Comando de instalação copiado."
         },
         "bundledSkillSetupCopy": {
           "installForAgent": "Instalar para {{value0}}",
@@ -13748,7 +13725,6 @@
           "80611a8b10": "Buscar",
           "0c3395fd32": "Buscar worktrees e abas do navegador",
           "c86d83b5c3": "Novo",
-          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Automações",
           "fee535205b": "Tarefas",
           "d599269755": "Ocultar da barra lateral",
@@ -16838,15 +16814,6 @@
           "CliSkillSetupPanel": {
             "title": "Configuração de skills",
             "description": "Instale as skills da CLI do Orca e de orquestração para seus agentes."
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "Falha ao copiar o comando da skill.",
-            "1953e90447": "Pressione Enter para instalar a skill de orquestração da CLI do Orca para seus agentes.",
-            "84e9576dac": "Configuração da skill",
-            "43b60ec5c3": "Terminal de instalação da CLI do Orca e da skill de orquestração",
-            "5c3aee22c0": "Copiar comando",
-            "5eca672aac": "Copiar comando de instalação da skill",
-            "b8ad063571": "Comando de instalação da skill copiado."
           },
           "feature": {
             "tip": {

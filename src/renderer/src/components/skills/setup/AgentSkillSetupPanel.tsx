@@ -1,10 +1,6 @@
 import { skillPlanHasDetails } from '@/lib/skills/presentation/skill-freshness-display-status'
 import { SkillSetupRow } from './SkillSetupRow'
 import { bundledSkillSetupActionLabel } from './bundled-skill-setup-copy'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
-import { buildAgentFeatureSkillInstallCommand } from '@/lib/skills/installation/agent-feature-install-commands'
-import { buildSkillCommandForRuntime } from '../../../lib/skills/runtime/skill-runtime-command'
-import { WslAgentSkillSetupPanel } from './WslAgentSkillSetupPanel'
 import { useCallback } from 'react'
 import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { IntegrationStatusPill } from '../../integrations/presentation/integration-status-pill'
@@ -28,7 +24,7 @@ import { useBundledSkillInstallAction } from '@/hooks/skills/installation/use-bu
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 
-function BundledAgentSkillSetupPanel({
+export function AgentSkillSetupPanel({
   title,
   description,
   skillNames,
@@ -74,11 +70,11 @@ function BundledAgentSkillSetupPanel({
   const installing = state.kind === 'installing'
   const activeSkillNames = installed ? (installedSkillNames ?? skillNames) : skillNames
   const action = useBundledSkillInstallAction(activeSkillNames, {
-    enabled: true,
+    enabled: ready,
     refreshKey: state.kind,
     target
   })
-  const effectivelyInstalled = installed || action.kind === 'none'
+  const effectivelyInstalled = installed || (ready && action.kind === 'none')
   const unsupported = action.kind === 'unsupported' ? action.reason : undefined
   const failed =
     !unsupported && (bundledSkillInstallNeedsAttention(state) || action.kind === 'attention')
@@ -88,6 +84,20 @@ function BundledAgentSkillSetupPanel({
   const plan = 'plan' in action ? action.plan : undefined
   const freshnessPill = unsupported ? (
     <SkillUnsupportedStatusPill reason={unsupported} />
+  ) : !ready ? (
+    loading && !installed ? (
+      <IntegrationStatusPill tone="neutral">
+        {t('auto.components.settings.AgentSkillSetupPanel.68a468752e', 'Checking...')}
+      </IntegrationStatusPill>
+    ) : installed ? (
+      <IntegrationStatusPill tone="connected">
+        {t('auto.components.settings.AgentSkillSetupPanel.9fcebceb2a', 'Installed')}
+      </IntegrationStatusPill>
+    ) : (
+      <IntegrationStatusPill tone="attention">
+        {t('auto.components.settings.AgentSkillSetupPanel.5289300939', 'Not installed')}
+      </IntegrationStatusPill>
+    )
   ) : action.kind === 'loading' || action.kind === 'unknown' ? (
     <IntegrationStatusPill tone={action.kind === 'loading' ? 'neutral' : 'attention'}>
       {action.kind === 'loading'
@@ -119,7 +129,8 @@ function BundledAgentSkillSetupPanel({
 
   const actionRow = (
     <div className={cn('flex flex-wrap items-center gap-2', isRow ? 'shrink-0' : 'mt-3')}>
-      {action.kind !== 'none' &&
+      {ready &&
+      action.kind !== 'none' &&
       action.kind !== 'unknown' &&
       !unsupported &&
       (!installed || (showInstallWhenInstalled && installedButton)) &&
@@ -198,9 +209,10 @@ function BundledAgentSkillSetupPanel({
         className={className}
       >
         {unsupported ||
-        action.kind === 'unknown' ||
-        action.kind === 'loading' ||
-        skillPlanHasDetails(plan ?? null, freshnessSkillName ?? activeSkillNames[0]) ? (
+        (ready &&
+          (action.kind === 'unknown' ||
+            action.kind === 'loading' ||
+            skillPlanHasDetails(plan ?? null, freshnessSkillName ?? activeSkillNames[0]))) ? (
           <div className="mt-1">{freshnessPill}</div>
         ) : null}
         <BundledSkillInstallStatus
@@ -305,45 +317,4 @@ function BundledAgentSkillSetupPanel({
       </div>
     </div>
   )
-}
-
-export function AgentSkillSetupPanel(props: AgentSkillSetupPanelProps): React.JSX.Element {
-  const activeRuntime = useActiveProjectSkillRuntime()
-  const runtime =
-    props.terminalRuntime ?? (props.target === undefined ? activeRuntime.agentRuntime : undefined)
-  // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-  if (runtime?.runtime === 'wsl') {
-    return (
-      <WslAgentSkillSetupPanel
-        {...props}
-        leading={
-          typeof props.leading === 'function' ? props.leading(props.installed) : props.leading
-        }
-        footer={typeof props.footer === 'function' ? props.footer(undefined) : props.footer}
-        command={buildSkillCommandForRuntime(
-          buildAgentFeatureSkillInstallCommand(props.skillNames),
-          runtime
-        )}
-        installedCommand={
-          props.installedSkillNames
-            ? buildSkillCommandForRuntime(
-                buildAgentFeatureSkillInstallCommand(props.installedSkillNames),
-                runtime
-              )
-            : undefined
-        }
-        terminalTitle={props.title}
-        terminalAriaLabel={props.title}
-        terminalWorktreeId={`wsl-agent-skill-setup-${props.skillNames.join('-')}`}
-        terminalRuntime={runtime}
-        terminalShellOverride="powershell.exe"
-        installDisabled={
-          props.installDisabled ||
-          (props.terminalRuntime === undefined && Boolean(activeRuntime.installDisabledReason))
-        }
-        onBeforeOpenTerminal={props.onBeforeInstall}
-      />
-    )
-  }
-  return <BundledAgentSkillSetupPanel {...props} />
 }

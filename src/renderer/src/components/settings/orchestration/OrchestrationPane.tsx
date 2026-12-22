@@ -1,8 +1,5 @@
 import type { BundledSkillPlan } from '../../../../../shared/skills/bundled/bundled-skill-plan'
-import { useCallback, useState } from 'react'
-import { OrchestrationSkillPromptDialog } from './OrchestrationSkillPromptDialog'
-import { buildSkillCommandForRuntime } from '../../../lib/skills/runtime/skill-runtime-command'
-import { ORCHESTRATION_SKILL_INSTALL_COMMAND } from '@/lib/skills/installation/agent-feature-install-commands'
+import { useCallback } from 'react'
 import { ArrowRightLeft, GitBranch, ListChecks, Workflow, type LucideIcon } from 'lucide-react'
 import { ORCHESTRATION_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import type { SkillUsageExample } from '@/lib/skills/examples/skill-usage-example'
@@ -51,7 +48,6 @@ export function OrchestrationPane({
   updateSettings
 }: OrchestrationPaneProps): React.JSX.Element {
   const t = useTranslate()
-  const [skillPromptOpen, setSkillPromptOpen] = useState(false)
   const searchQuery = useAppStoreKey('settingsSearchQuery')
   const showLocalRuntimeSettings = !isPairedWebClientWindow()
   const searchEntries = getOrchestrationPaneSearchEntries({
@@ -127,21 +123,6 @@ export function OrchestrationPane({
             onBeforeInstall={() => {
               useAppStore.getState().recordFeatureInteraction('agent-orchestration-setup')
             }}
-            // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-            actionHint={
-              activeSkillRuntime.agentRuntime?.runtime === 'wsl' && !orchestrationSkillDetected ? (
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                  onClick={() => setSkillPromptOpen(true)}
-                >
-                  {t(
-                    'auto.components.settings.OrchestrationPane.7bc082f4de',
-                    'Copy install command'
-                  )}
-                </button>
-              ) : undefined
-            }
             footer={renderCoverage}
             onRecheck={refreshOrchestrationSkill}
             freshnessSkillName={
@@ -158,17 +139,6 @@ export function OrchestrationPane({
         ) : null}
       </SettingsGroup>
 
-      {/* COMPAT(wsl-bridge): removed when WSL runs as an orcad host. */}
-      {activeSkillRuntime.agentRuntime?.runtime === 'wsl' ? (
-        <OrchestrationSkillPromptDialog
-          command={buildSkillCommandForRuntime(
-            ORCHESTRATION_SKILL_INSTALL_COMMAND,
-            activeSkillRuntime.agentRuntime
-          )}
-          open={skillPromptOpen}
-          onOpenChange={setSkillPromptOpen}
-        />
-      ) : null}
       <SkillUsageExamplesSection
         heading={t('auto.components.settings.OrchestrationPane.ae79504732', 'How to use it')}
         description={t(

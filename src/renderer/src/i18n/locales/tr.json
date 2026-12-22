@@ -3096,7 +3096,6 @@
     "showStatusBar": "Durum Çubuğunu Göster",
     "showTasksButton": "Görevler Düğmesini Göster",
     "showAutomationsButton": "Otomasyonlar Düğmesini Göster",
-    "showMobileButton": "Orca Mobil Düğmesini Göster",
     "showTitlebarAppName": "Başlık Çubuğunda Uygulama Adını Göster",
     "view": "Görünüm",
     "reload": "Yenile",
@@ -6925,7 +6924,6 @@
           "80611a8b10": "Ara",
           "0c3395fd32": "Worktree'lerde ve tarayıcı sekmelerinde ara",
           "c86d83b5c3": "Yeni",
-          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "Otomasyonlar",
           "fee535205b": "Görevler",
           "d599269755": "Kenar çubuğundan gizle",
@@ -8223,7 +8221,6 @@
         "AppearancePane": {
           "b707773a0d": "Pencereyi kapattığınızda Orca tepside çalışmaya devam eder. Linux'ta tepsi algılanmazsa Orca küçültülür.",
           "0cd9b8228f": "Dock'ta ve pencere değiştiricide görünür.",
-          "61d842eca0": "Orca Mobile, kenar çubuğundan gizlendiğinde Araç kutusunda kalır.",
           "dc29f3cc0d": "Kenar Çubuğu",
           "ef89200c1f": "bir terminal bölmesinde değilken.",
           "fd89b5487c": "Açık",
@@ -8257,7 +8254,6 @@
           "3a5d06686d": "Durum Çubuğu",
           "7be0027489": "Otomasyonlar düğmesini göster",
           "8063dd3b6b": "Başlık çubuğunda uygulama adı",
-          "d2b4ddbea0": "Orca Mobile Düğmesini Göster",
           "657a7230a2": "Arayüz yazı tipi",
           "95a5581f66": "Kapatınca Tepsiye Küçült",
           "e90c5d745a": "Pencere ve Kenar Çubuğu"
@@ -8979,7 +8975,6 @@
           "2aacdb0517": "Devirler, worktree teslimleri ve alt ajan işleri arasında kodlama ajanlarını koordine edin.",
           "nestedWorkerDepthTitle": "İşçi iç içe geçme sınırı",
           "nestedWorkerDepthDescription": "Kaç düzey işçi çalışabileceğini belirleyin. 1 olduğunda yalnızca koordinatör işçi başlatabilir.",
-          "7bc082f4de": "Kurulum komutunu kopyala",
           "workerAutoReleaseTitle": "Tamamlanan çalışanları otomatik kapat",
           "workerAutoReleaseDescription": "Açık tut seçeneğini seçmezseniz işçinin terminalini veya sohbetini tamamlandıktan 2 dakika sonra kapatın. Yeni iş süreyi sıfırlar.",
           "workerAutoReleaseKeywordClose": "kapat",
@@ -10109,7 +10104,6 @@
             "5bff6a2ef0": "kenar çubuğu",
             "5e5b8878bf": "telefon",
             "74618577c7": "mobil",
-            "682293cadf": "Sol kenar çubuğunun üstünde Orca Mobile düğmesini gösterin.",
             "4c920ab2d1": "zamanlama",
             "58f4e22fa2": "otomasyon",
             "b186f3cefb": "otomasyonlar",
@@ -10236,7 +10230,6 @@
             "matchTerminal": "Terminalle Eşleştir",
             "37e6b58b0e": "UI Yakınlaştırma",
             "931c53cd16": "Claude Kullanımı",
-            "1b404ee6ad": "Orca Mobile Düğmesini Göster",
             "d408ece868": "Kapatınca Sistem Tepsisine Küçült",
             "20e7d30150": "OpenCode Go Kullanımı",
             "7f5d534f81": "Otomasyonlar düğmesini göster",
@@ -12870,15 +12863,6 @@
           "updateServer": "Becerilerini yüklemek için sunucudaki Orca'yı güncelleyin.",
           "connectHost": "Becerilerini yüklemek için bu SSH sunucusuna bağlanın."
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "Kurulum komutu kopyalanamadı.",
-          "f08d45293d": "Komutu kopyala",
-          "b99f375eb2": "Ajanlarınız için orkestrasyon becerisini yüklemek üzere bu komutu bir terminalde çalıştırın.",
-          "35550f3b3b": "Tamam",
-          "2914abcfa2": "Orkestrasyon becerisini yükle",
-          "1bdce1911e": "Orkestrasyon becerisinin kurulum komutunu kopyala",
-          "239bf9132b": "Kurulum komutu kopyalandı."
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "{{value0}} için yükle",
           "installForMore": "{{value0}} ek ajan için yükle",
@@ -15019,9 +15003,6 @@
           "ba58547306": "Geri",
           "111d3f8d92": "Daha sonra ayarla"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "Terminal başlatılıyor..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "Uzun sürmeyecek!",
           "e4726b2d50": "Onboarding atlansın mı?"
@@ -15090,11 +15071,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Komutu çalıştırmak için Enter'a basın ve sorulursa npx'i onaylayın. Bunu Ayarlar'da daha sonra da kurabilirsiniz.",
-          "47fc6cc6dc": "Beceri kurulum komutu",
-          "c767ab7061": "Beceri kurulumu"
         }
       },
       "new": {
@@ -15810,15 +15786,6 @@
           "CliSkillSetupPanel": {
             "title": "Beceri kurulumu",
             "description": "Ajanlarınız için Orca CLI'yi ve orkestrasyon becerilerini kurun."
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "Beceri komutu kopyalanamadı.",
-            "1953e90447": "Ajanlarınız için Orca CLI orkestrasyon becerisini kurmak üzere Enter'a basın.",
-            "84e9576dac": "Beceri kurulumu",
-            "43b60ec5c3": "Orca CLI ve orkestrasyon becerisi kurulum terminali",
-            "5c3aee22c0": "Komutu kopyala",
-            "5eca672aac": "Beceri kurulum komutunu kopyala",
-            "b8ad063571": "Beceri kurulum komutu kopyalandı."
           },
           "feature": {
             "tip": {

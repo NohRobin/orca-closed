@@ -70,8 +70,7 @@ export function mergeAppRailSettings(
     'showAutomationsButton',
     'showArtifactsButton',
     'showSkillsButton',
-    'showPluginsButton',
-    'showMobileButton'
+    'showPluginsButton'
   ] as const) {
     if (before[key] !== settings[key]) {
       continue

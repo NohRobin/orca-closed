@@ -11,7 +11,7 @@ it('preserves a newer off/on edit while reconciling untouched preview choices', 
   const store = createUIStore()
   const state = store.getState()
   state.setAppRailIntroStage('preview')
-  state.updateAppRailPreferences({ showMobileButton: true, showTasksButton: true })
+  state.updateAppRailPreferences({ showSkillsButton: true, showTasksButton: true })
   const preview = store.getState().appRailPreview
   if (!preview) {
     throw new Error('Expected an active preview')
@@ -19,13 +19,13 @@ it('preserves a newer off/on edit while reconciling untouched preview choices', 
   const pending = trackAppRailSettingsWrite(
     store.setState,
     preview,
-    { showMobileButton: false, showTasksButton: false },
+    { showSkillsButton: false, showTasksButton: false },
     Promise.resolve()
   )
-  state.updateAppRailPreferences({ showMobileButton: false })
-  state.updateAppRailPreferences({ showMobileButton: true })
+  state.updateAppRailPreferences({ showSkillsButton: false })
+  state.updateAppRailPreferences({ showSkillsButton: true })
   await pending
-  expect(store.getState().appRailPreview?.preferences).toEqual({ showMobileButton: true })
+  expect(store.getState().appRailPreview?.preferences).toEqual({ showSkillsButton: true })
 })
 
 it('docks the preview without overwriting saved auto-hide unless the user changes it', () => {

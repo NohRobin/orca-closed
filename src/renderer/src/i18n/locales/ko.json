@@ -2055,7 +2055,6 @@
     "showStatusBar": "상태 표시줄 표시",
     "showTasksButton": "작업 버튼 표시",
     "showAutomationsButton": "자동화 버튼 표시",
-    "showMobileButton": "Orca 모바일 버튼 표시",
     "showTitlebarAppName": "제목 표시줄 앱 이름 표시",
     "view": "보기",
     "reload": "새로고침",
@@ -5844,7 +5843,6 @@
           "80611a8b10": "검색",
           "0c3395fd32": "워크트리 및 브라우저 탭 검색",
           "c86d83b5c3": "신규",
-          "1b5c41caee": "Orca 모바일",
           "f323383e9a": "자동화",
           "fee535205b": "작업",
           "d599269755": "사이드바에서 숨기기",
@@ -7155,7 +7153,6 @@
         "AppearancePane": {
           "b707773a0d": "창을 닫아도 Orca는 트레이에서 계속 실행됩니다. Linux에서 트레이가 감지되지 않으면 최소화됩니다.",
           "0cd9b8228f": "Dock 및 창 전환기에 표시됩니다.",
-          "61d842eca0": "사이드바에서 숨겨도 Orca Mobile은 도구 상자에 유지됩니다.",
           "dc29f3cc0d": "사이드바",
           "ef89200c1f": "터미널 창에 없을 때.",
           "fd89b5487c": "라이트",
@@ -7189,7 +7186,6 @@
           "3a5d06686d": "상태 표시줄",
           "7be0027489": "자동화 버튼 표시",
           "8063dd3b6b": "제목 표시줄에 앱 이름 표시",
-          "d2b4ddbea0": "Orca 모바일 버튼 표시",
           "657a7230a2": "인터페이스 글꼴",
           "95a5581f66": "닫을 때 트레이로 최소화",
           "e90c5d745a": "창 및 사이드바"
@@ -7874,7 +7870,6 @@
           "2aacdb0517": "핸드오프, 워크트리 핸드오버, 하위 에이전트 작업 전반에 걸쳐 코딩 에이전트를 조율합니다.",
           "nestedWorkerDepthTitle": "워커 중첩 제한",
           "nestedWorkerDepthDescription": "워커가 실행될 수 있는 단계 수를 설정합니다. 1이면 코디네이터만 워커를 시작할 수 있습니다.",
-          "7bc082f4de": "설치 명령 복사",
           "workerAutoReleaseTitle": "완료된 워커 자동 닫기",
           "workerAutoReleaseDescription": "열어 두기를 선택하지 않으면 워커 완료 2분 후 해당 터미널 또는 채팅을 닫습니다. 작업이 추가되면 타이머가 초기화됩니다.",
           "workerAutoReleaseKeywordClose": "닫기",
@@ -8995,7 +8990,6 @@
             "5bff6a2ef0": "사이드바",
             "5e5b8878bf": "핸드폰",
             "74618577c7": "모바일",
-            "682293cadf": "왼쪽 사이드바 상단에 Orca Mobile 버튼을 표시합니다.",
             "4c920ab2d1": "일정",
             "58f4e22fa2": "오토메이션",
             "b186f3cefb": "자동화",
@@ -9131,7 +9125,6 @@
             },
             "37e6b58b0e": "UI 확대/축소",
             "931c53cd16": "Claude 사용량",
-            "1b404ee6ad": "Orca 모바일 버튼 표시",
             "d408ece868": "닫을 때 트레이로 최소화",
             "20e7d30150": "OpenCode Go 사용량",
             "7f5d534f81": "자동화 버튼 표시",
@@ -11880,15 +11873,6 @@
           "updateServer": "스킬을 설치하려면 서버의 Orca를 업데이트하세요.",
           "connectHost": "이 SSH 호스트에 연결하면 스킬을 설치할 수 있습니다."
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "설치 명령을 복사하지 못했습니다.",
-          "f08d45293d": "명령 복사",
-          "b99f375eb2": "에이전트용 오케스트레이션 스킬을 설치하려면 터미널에서 이 명령을 실행하세요.",
-          "35550f3b3b": "완료",
-          "2914abcfa2": "오케스트레이션 스킬 설치",
-          "1bdce1911e": "오케스트레이션 스킬 설치 명령 복사",
-          "239bf9132b": "설치 명령을 복사했습니다."
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "{{value0}}에 설치",
           "installForMore": "추가 에이전트 {{value0}}개에 설치",
@@ -13975,9 +13959,6 @@
           "ba58547306": "뒤로",
           "111d3f8d92": "나중에 설정"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "터미널 시작 중..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "오래 걸리지 않습니다!",
           "e4726b2d50": "온보딩을 건너뛰시겠습니까?"
@@ -14046,11 +14027,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "Enter를 눌러 명령을 실행하고 요청 시 npx를 확인합니다. 나중에 설정에서 설정할 수도 있습니다.",
-          "47fc6cc6dc": "스킬 설정 명령",
-          "c767ab7061": "스킬 설정"
         }
       },
       "new": {
@@ -14767,15 +14743,6 @@
           "CliSkillSetupPanel": {
             "title": "스킬 설정",
             "description": "에이전트용 Orca CLI 및 오케스트레이션 스킬을 설치합니다."
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "스킬 명령 복사에 실패했습니다.",
-            "1953e90447": "Enter를 눌러 에이전트용 Orca CLI 오케스트레이션 스킬을 설치하세요.",
-            "84e9576dac": "스킬 설정",
-            "43b60ec5c3": "Orca CLI 및 오케스트레이션 스킬 설치 터미널",
-            "5c3aee22c0": "명령 복사",
-            "5eca672aac": "스킬 설치 명령 복사",
-            "b8ad063571": "스킬 설치 명령을 복사했습니다."
           },
           "feature": {
             "tip": {

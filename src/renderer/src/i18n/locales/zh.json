@@ -2052,7 +2052,6 @@
     "showStatusBar": "显示状态栏",
     "showTasksButton": "显示任务按钮",
     "showAutomationsButton": "显示自动化按钮",
-    "showMobileButton": "显示 Orca Mobile 按钮",
     "showTitlebarAppName": "显示标题栏应用名称",
     "view": "查看",
     "reload": "重新加载",
@@ -5831,7 +5830,6 @@
           "80611a8b10": "搜索",
           "0c3395fd32": "搜索工作树和浏览器标签页",
           "c86d83b5c3": "新功能",
-          "1b5c41caee": "Orca 手机端",
           "f323383e9a": "自动化",
           "fee535205b": "任务",
           "d599269755": "从侧边栏隐藏",
@@ -7145,7 +7143,6 @@
         },
         "AppearancePane": {
           "0cd9b8228f": "显示在程序坞和窗口切换器中。",
-          "61d842eca0": "从侧边栏隐藏后，Orca Mobile 仍保留在工具箱中。",
           "dc29f3cc0d": "侧边栏",
           "ef89200c1f": "当不在终端窗格中时",
           "fd89b5487c": "浅色",
@@ -7180,7 +7177,6 @@
           "3a5d06686d": "状态栏",
           "7be0027489": "显示自动化按钮",
           "8063dd3b6b": "在标题栏显示应用名称",
-          "d2b4ddbea0": "显示 Orca 手机端按钮",
           "657a7230a2": "界面字体",
           "95a5581f66": "关闭时最小化到托盘",
           "e90c5d745a": "窗口和侧边栏"
@@ -7863,7 +7859,6 @@
           "2aacdb0517": "跨切换、工作树切换和子智能体工作协调编码智能体",
           "nestedWorkerDepthTitle": "工作者嵌套层数上限",
           "nestedWorkerDepthDescription": "设置工作者可运行的层数。设为 1 时，只有协调者可以启动工作者。",
-          "7bc082f4de": "复制安装命令",
           "workerAutoReleaseTitle": "自动关闭已完成的工作者",
           "workerAutoReleaseDescription": "工作者完成任务 2 分钟后关闭其终端或聊天，除非你选择“保持打开”。有新工作时会重新计时。",
           "workerAutoReleaseKeywordClose": "关闭",
@@ -8982,7 +8977,6 @@
             "5bff6a2ef0": "侧边栏",
             "5e5b8878bf": "手机",
             "74618577c7": "移动端",
-            "682293cadf": "在左侧边栏顶部显示 Orca 手机端按钮",
             "4c920ab2d1": "日程",
             "58f4e22fa2": "自动化",
             "b186f3cefb": "自动化",
@@ -9110,7 +9104,6 @@
             "matchTerminal": "匹配终端",
             "37e6b58b0e": "用户界面缩放",
             "931c53cd16": "Claude 使用情况",
-            "1b404ee6ad": "显示 Orca 手机端按钮",
             "d408ece868": "关闭时最小化到托盘",
             "20e7d30150": "OpenCode Go 使用情况",
             "7f5d534f81": "显示自动化按钮",
@@ -11867,15 +11860,6 @@
           "updateServer": "请更新服务器上的 Orca 以安装其技能",
           "connectHost": "请连接此 SSH 主机，才能安装其技能"
         },
-        "OrchestrationSkillPromptDialog": {
-          "d3dc559225": "无法复制安装命令",
-          "f08d45293d": "复制命令",
-          "b99f375eb2": "在终端中运行此命令来为你的智能体安装编排技能",
-          "35550f3b3b": "完成",
-          "2914abcfa2": "安装编排技能",
-          "1bdce1911e": "复制编排技能安装命令",
-          "239bf9132b": "复制安装命令"
-        },
         "bundledSkillSetupCopy": {
           "installForAgent": "为 {{value0}} 安装",
           "installForMore": "为另外 {{value0}} 个智能体安装",
@@ -13960,9 +13944,6 @@
           "ba58547306": "返回",
           "111d3f8d92": "稍后设置"
         },
-        "OnboardingInlineCommandTerminal": {
-          "4123609efd": "启动终端..."
-        },
         "OnboardingSkipConfirmationDialog": {
           "9f47f345a4": "不会花很长时间的！",
           "e4726b2d50": "跳过入门引导？"
@@ -14031,11 +14012,6 @@
               }
             }
           }
-        },
-        "FeatureSetupInlineTerminal": {
-          "789b59936e": "按 Enter 运行命令并在询问时确认 npx，你也可以稍后在“设置”中进行设置",
-          "47fc6cc6dc": "技能设置命令",
-          "c767ab7061": "技能设置"
         }
       },
       "new": {
@@ -14751,15 +14727,6 @@
           "CliSkillSetupPanel": {
             "title": "技能设置",
             "description": "为你的智能体安装 Orca CLI 和编排技能"
-          },
-          "CliSkillSetupTerminal": {
-            "6ff813fc1d": "复制技能命令失败",
-            "1953e90447": "按 Enter 为你的智能体安装 Orca CLI 编排技能",
-            "84e9576dac": "技能设置",
-            "43b60ec5c3": "Orca CLI 和编排技能安装终端",
-            "5c3aee22c0": "复制命令",
-            "5eca672aac": "复制技能安装命令",
-            "b8ad063571": "复制技能安装命令"
           },
           "feature": {
             "tip": {

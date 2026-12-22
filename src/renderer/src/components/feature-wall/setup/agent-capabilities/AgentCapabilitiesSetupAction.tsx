@@ -4,9 +4,6 @@ import {
 } from '@/hooks/skills/installation/use-bundled-skill-install-action'
 import { bundledSkillSetupActionLabel } from '../../../skills/setup/bundled-skill-setup-copy'
 import { useOnboardingSkillRuntime } from '@/hooks/skills/runtime/use-onboarding-skill-runtime'
-import { FeatureSetupInlineTerminal } from '../../../onboarding/FeatureSetupInlineTerminal'
-import { copyWslCapabilitySkillCommand } from './copy-wsl-capability-skill-command'
-import type { OnboardingFeatureSetupRuntimeContext } from '../../../onboarding/onboarding-feature-setup-runtime'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -87,18 +84,12 @@ function AgentCapabilitiesSetupForRuntime(
   const [setupBusyLabel, setSetupBusyLabel] = useState<string | null>(null)
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const activeRuntime = props.runtime
-  const [wslSetup, setWslSetup] = useState<{
-    command: string
-    runtime: OnboardingFeatureSetupRuntimeContext
-    selection: OnboardingFeatureSetupSelection
-  } | null>(null)
-  const legacyWsl = activeRuntime.agentRuntime?.runtime === 'wsl'
   const skillInstall = useBundledSkillInstall({ target: activeRuntime.bundledSkillTarget })
   const installSkills = skillInstall.install
   const installAction = useBundledSkillInstallAction(
     onboardingFeatureSetupSkillNames(featureSetup),
     {
-      enabled: !legacyWsl && hasSelectedOnboardingFeatureSetup(featureSetup),
+      enabled: skillInstall.ready && hasSelectedOnboardingFeatureSetup(featureSetup),
       target: activeRuntime.bundledSkillTarget,
       refreshKey: skillInstall.state.kind
     }
@@ -156,18 +147,6 @@ function AgentCapabilitiesSetupForRuntime(
           { description: firstWarning.message }
         )
       }
-      // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-      if (legacyWsl) {
-        const command = await copyWslCapabilitySkillCommand(
-          result.skillNames,
-          activeRuntime.agentRuntime
-        )
-        if (command === null) {
-          return
-        }
-        setWslSetup({ command, runtime: activeRuntime, selection: featureSetup })
-        return
-      }
       const installState = await installSkills(
         result.skillNames,
         installAction.kind === 'replace' ? installAction.paths : undefined
@@ -196,43 +175,22 @@ function AgentCapabilitiesSetupForRuntime(
     } finally {
       setSetupBusyLabel(null)
     }
-  }, [
-    activeRuntime,
-    featureSetup,
-    installSkills,
-    installAction,
-    legacyWsl,
-    recordFeatureInteraction,
-    setupBusyLabel
-  ])
+  }, [featureSetup, installSkills, installAction, recordFeatureInteraction, setupBusyLabel])
 
   return (
     <div className="space-y-5">
-      {/* COMPAT(wsl-bridge): removed when WSL runs as an orcad host. */}
-      {wslSetup ? (
-        <FeatureSetupInlineTerminal
-          command={wslSetup.command}
-          runtimeContext={wslSetup.runtime}
-          selection={wslSetup.selection}
-        />
-      ) : (
-        <AgentCapabilitySetupControls
-          featureSetup={featureSetup}
-          onFeatureSetupChange={handleFeatureSetupChange}
-          installAction={legacyWsl ? undefined : installAction}
-          skillInstall={
-            legacyWsl
-              ? { ...skillInstall, ready: !activeRuntime.installDisabledReason }
-              : skillInstall
-          }
-          setupBusyLabel={setupBusyLabel}
-          onStartFeatureSetup={() => void handleStartFeatureSetup()}
-          allReady={isAgentCapabilityReadinessComplete(readiness)}
-          installStatus={installStatus}
-          computerUseBlocked={computerUseBlocked}
-          browserUseBlocked={browserUseBlocked}
-        />
-      )}
+      <AgentCapabilitySetupControls
+        featureSetup={featureSetup}
+        onFeatureSetupChange={handleFeatureSetupChange}
+        installAction={skillInstall.ready ? installAction : undefined}
+        skillInstall={skillInstall}
+        setupBusyLabel={setupBusyLabel}
+        onStartFeatureSetup={() => void handleStartFeatureSetup()}
+        allReady={isAgentCapabilityReadinessComplete(readiness)}
+        installStatus={installStatus}
+        computerUseBlocked={computerUseBlocked}
+        browserUseBlocked={browserUseBlocked}
+      />
     </div>
   )
 }
