@@ -1,0 +1,70 @@
+import React from 'react'
+import { CaseSensitive, GitBranch, GitBranchPlus } from 'lucide-react'
+
+import { Trans } from 'react-i18next'
+import { i18n } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
+import { branchRefLabel } from '../../../../../shared/git/refs/branch-ref-label'
+
+import type {
+  RowEntry,
+  SmartWorkspaceNameSelection
+} from '../name-field/smart-workspace-name-field-model'
+
+export function RowIcon({ row }: { row: RowEntry }): React.JSX.Element {
+  if (row.kind === 'use-name') {
+    return <CaseSensitive className="size-3.5 shrink-0 text-muted-foreground" />
+  }
+  if (row.kind === 'create-branch') {
+    return <GitBranchPlus className="size-3.5 shrink-0 text-muted-foreground" />
+  }
+  return <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
+}
+export function SelectionIcon({
+  kind
+}: {
+  kind: SmartWorkspaceNameSelection['kind']
+}): React.JSX.Element {
+  const Icon = kind === 'branch' ? GitBranch : CaseSensitive
+  return <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+}
+export function RowLabel({ row }: { row: RowEntry }): React.JSX.Element {
+  const t = useTranslate()
+  if (row.kind === 'use-name') {
+    return (
+      <span className="min-w-0 truncate">
+        <Trans
+          i18n={i18n}
+          defaults={t(
+            'auto.components.new.workspace.SmartWorkspaceNameField.useAsWorkspaceName',
+            'Use <name>"{{name}}"</name> as workspace name'
+          )}
+          values={{ name: row.name }}
+          components={{ name: <span className="font-medium text-foreground" /> }}
+        />
+      </span>
+    )
+  }
+  if (row.kind === 'create-branch') {
+    return (
+      <span className="min-w-0 truncate">
+        <Trans
+          i18n={i18n}
+          defaults={t(
+            'auto.components.new.workspace.SmartWorkspaceNameField.createNewBranchNamed',
+            'Create new branch <name>{{name}}</name>'
+          )}
+          values={{ name: row.name }}
+          components={{
+            name: <span className="font-mono text-2xs font-medium text-foreground" />
+          }}
+        />
+      </span>
+    )
+  }
+  return (
+    <span className="min-w-0 truncate font-mono text-2xs">
+      {row.label ?? branchRefLabel(row.refName)}
+    </span>
+  )
+}

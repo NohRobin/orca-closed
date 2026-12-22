@@ -1,0 +1,8 @@
+// An app's one line in the Add list, in the UI language, keyed by its id; the catalogs keep the English.
+import type { BotMcpApp } from './bot-mcp-apps'
+
+type Translate = (key: string, fallback: string, values?: Record<string, unknown>) => string
+
+export function botMcpAppLine(app: Pick<BotMcpApp, 'id' | 'line'>, t: Translate): string {
+  return t(`bots.apps.line.${app.id}`, app.line)
+}

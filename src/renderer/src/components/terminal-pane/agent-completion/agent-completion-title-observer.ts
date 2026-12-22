@@ -1,0 +1,101 @@
+import { isPiMaintenance } from '../../../../../shared/agent-status/title/terminal-title-agent-type'
+import { detectAgentStatusFromTitle } from '../../../../../shared/agent-status/title/agent-title-status'
+import type { AgentStatus } from '../../../../../shared/agent-status/title/agent-title-core'
+import { titleHasExplicitAgentIdentity } from '../titles/title-agent-identity'
+type TitleObserverOptions = {
+  getLastStatus: () => AgentStatus | null
+  setLastStatus: (status: AgentStatus | null) => void
+  hasAgentEvidence: () => boolean
+  establishAgentEvidence: () => void
+  recordPaneActivity: () => void
+  recordTitleWorking: (title: string) => boolean
+  holdTitleCompletionPending: (title: string) => void
+  hasPendingTitle: () => boolean
+  dropPendingTitle: () => void
+  claimTitleCompletion: (title: string) => boolean
+  dispatchTitleCompletion: (title: string) => void
+}
+
+export function createAgentCompletionTitleObserver({
+  getLastStatus,
+  setLastStatus,
+  hasAgentEvidence,
+  establishAgentEvidence,
+  recordPaneActivity,
+  recordTitleWorking,
+  holdTitleCompletionPending,
+  hasPendingTitle,
+  dropPendingTitle,
+  claimTitleCompletion,
+  dispatchTitleCompletion
+}: TitleObserverOptions) {
+  function titleCompletionAgentIdentity(title: string): string | null {
+    const normalized = title.toLowerCase()
+    if (/\bclaude\b/.test(normalized)) {
+      return 'claude'
+    }
+    if (/\bopencode\b/.test(normalized)) {
+      return 'opencode'
+    }
+    return null
+  }
+
+  function dispatchTitle(title: string): void {
+    if (claimTitleCompletion(title)) {
+      dispatchTitleCompletion(title)
+    }
+  }
+
+  function observeTitle(title: string): void {
+    recordPaneActivity()
+    if (isPiMaintenance(title)) {
+      return
+    }
+    const status = detectAgentStatusFromTitle(title)
+    const explicitIdentity = titleHasExplicitAgentIdentity(title)
+    const hadPendingTitle = hasPendingTitle()
+    if (explicitIdentity) {
+      establishAgentEvidence()
+    }
+
+    if (status === 'working') {
+      // Why: a rejected working title is a post-hook-completion replay; leave lastStatus untouched so it can't open a completion branch.
+      if (!recordTitleWorking(title)) {
+        return
+      }
+    } else if (getLastStatus() === 'working') {
+      if (status === null && !titleHasExplicitAgentIdentity(title)) {
+        holdTitleCompletionPending(title)
+        setLastStatus(status)
+        return
+      }
+      if (hasAgentEvidence()) {
+        dispatchTitle(title)
+      } else {
+        holdTitleCompletionPending(title)
+      }
+    } else if (hadPendingTitle && status !== null && explicitIdentity) {
+      dropPendingTitle()
+      dispatchTitle(title)
+    }
+    setLastStatus(status)
+  }
+
+  function observeClassifiedTitleCompletion(title: string): void {
+    if (titleHasExplicitAgentIdentity(title)) {
+      establishAgentEvidence()
+    }
+    if (hasAgentEvidence()) {
+      dispatchTitle(title)
+    } else {
+      holdTitleCompletionPending(title)
+    }
+  }
+
+  return {
+    dispatchTitle,
+    observeTitle,
+    observeClassifiedTitleCompletion,
+    titleCompletionAgentIdentity
+  }
+}

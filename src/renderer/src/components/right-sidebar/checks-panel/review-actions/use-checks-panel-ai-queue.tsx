@@ -1,0 +1,215 @@
+import { useSavedSourceControlActionStart } from '../../source-control/ai/use-saved-source-control-action-start'
+import { captureSourceControlActionSelection } from '../../../../../../shared/source-control/ai/source-control-ai-operation-policy'
+import {
+  checksPanelReviewStableKey,
+  clearPendingPRCommentAiAck,
+  setPendingPRCommentAiAck
+} from '../comments/pr-comments-ai-launch-ack'
+import type { ChecksAgentComposerState } from '../panel/panel-state-types'
+import type { ChecksPanelAiAcknowledgementState } from './use-checks-panel-ai-acknowledgement'
+import { toast } from 'sonner'
+import { buildResolvePullRequestConflictsPrompt } from '../../../../../../shared/source-control/recovery/source-control-conflict-prompts'
+import { buildPRCommentsResolutionPrompt } from '@/lib/source-control/review/presentation/pr-comments-resolution-prompt'
+import type { PRCommentGroup } from '@/lib/source-control/review/presentation/pr-comment-groups'
+import { useTranslate } from '@/i18n/use-translate'
+
+import type { ChecksPanelContextState } from '../review-state/use-checks-panel-context-state'
+import type { ChecksPanelControllerState } from '../panel/use-checks-panel-controller-state'
+import type { ChecksPanelCommentResolutionState } from '../comments/use-checks-panel-comment-resolution'
+import type { ChecksPanelReviewState } from '../review-state/use-checks-panel-review-state'
+import type { ChecksPanelComposerState } from './use-checks-panel-composer-state'
+
+type ChecksPanelAiQueueInput = Pick<
+  ChecksPanelContextState,
+  'activeConflictReview' | 'activeReview' | 'pr' | 'prNumber'
+> &
+  Pick<
+    ChecksPanelControllerState,
+    | 'activeConnectionId'
+    | 'activeSourceControlLaunchPlatform'
+    | 'settings'
+    | 'asyncResultKeyRef'
+    | 'activeWorktree'
+    | 'activeWorktreeId'
+    | 'activeWorktreePath'
+    | 'claimedCommentResolutionRef'
+    | 'commentResolutionAckBusyRef'
+    | 'commentResolutionLaunchAcceptedRef'
+    | 'pendingCommentResolutionRef'
+    | 'repo'
+    | 'setAgentComposerState'
+  > &
+  Pick<ChecksPanelCommentResolutionState, 'resolveCommentsWithAIDisabledReason'> &
+  Pick<ChecksPanelReviewState, 'sourceControlAiActionsVisible'> &
+  Pick<ChecksPanelComposerState, 'stateRequestKey'> &
+  Pick<ChecksPanelAiAcknowledgementState, 'commentLaunchCallbacks'>
+
+export function useChecksPanelAiQueue(model: ChecksPanelAiQueueInput) {
+  const t = useTranslate()
+  const {
+    activeConflictReview,
+    activeReview,
+    activeWorktreeId,
+    activeWorktreePath,
+    claimedCommentResolutionRef,
+    commentResolutionAckBusyRef,
+    commentResolutionLaunchAcceptedRef,
+    pendingCommentResolutionRef,
+    repo,
+    resolveCommentsWithAIDisabledReason,
+    setAgentComposerState,
+    sourceControlAiActionsVisible,
+    stateRequestKey
+  } = model
+  const savedStart = useSavedSourceControlActionStart()
+  const openOrStart = (composer: ChecksAgentComposerState): void => {
+    void savedStart.start(() => {
+      const selection = captureSourceControlActionSelection({
+        settings: model.settings,
+        repo,
+        actionId: composer.actionId
+      })
+      const resolution = composer.commentResolution
+      pendingCommentResolutionRef.current = resolution ?? null
+      claimedCommentResolutionRef.current = null
+      commentResolutionLaunchAcceptedRef.current = false
+      if (resolution) {
+        setPendingPRCommentAiAck(resolution)
+      } else {
+        clearPendingPRCommentAiAck()
+      }
+      const callbacks = resolution
+        ? model.commentLaunchCallbacks(resolution)
+        : {
+            onLaunched: () =>
+              toast.success(
+                t(
+                  'auto.components.right.sidebar.ChecksPanel.a0181a8d76',
+                  'Started an AI agent for the conflicts.'
+                )
+              )
+          }
+      const launchContext = {
+        initialSelection: selection,
+        worktreeId: activeWorktreeId,
+        groupId: activeWorktreeId,
+        connectionId: model.activeConnectionId,
+        repoId: repo?.id,
+        launchPlatform: model.activeSourceControlLaunchPlatform,
+        ...callbacks
+      }
+      return {
+        ...launchContext,
+        selection,
+        basePrompt: composer.prompt,
+        settings: model.settings,
+        repo,
+        actionId: composer.actionId,
+        launchSource: composer.launchSource,
+        promptDelivery: 'submit-after-ready',
+        onClose: () => {},
+        onFallback: () => {
+          if (
+            checksPanelReviewStableKey(model.asyncResultKeyRef.current) ===
+            checksPanelReviewStableKey(stateRequestKey)
+          ) {
+            setAgentComposerState({ ...composer, launchContext })
+          } else if (resolution) {
+            if (pendingCommentResolutionRef.current === resolution) {
+              pendingCommentResolutionRef.current = null
+            }
+            clearPendingPRCommentAiAck(resolution)
+          }
+        }
+      }
+    })
+  }
+  // Why: hosted-review conflicts come from the host mergeability check (no local MERGE_HEAD), so the prompt reproduces the merge locally.
+  const handleResolveConflictsWithAI = async (): Promise<void> => {
+    if (!sourceControlAiActionsVisible || !activeWorktreeId || !activeConflictReview) {
+      return
+    }
+    const conflictFiles = activeConflictReview.conflictSummary?.files ?? []
+    openOrStart({
+      actionId: 'resolveConflicts',
+      title: t(
+        'auto.components.right.sidebar.ChecksPanel.4ede779461',
+        'Resolve Review Conflicts With AI'
+      ),
+      description: t(
+        'auto.components.right.sidebar.ChecksPanel.abf59262fb',
+        'Review and edit the full command input before starting an agent.'
+      ),
+      prompt: buildResolvePullRequestConflictsPrompt({
+        reviewKind: 'PR',
+        baseRef: activeConflictReview.conflictSummary?.baseRef,
+        entries: conflictFiles.map((path) => ({ path })),
+        worktreePath: activeWorktreePath ?? null
+      }),
+      launchSource: 'conflict_resolution'
+    })
+  }
+
+  const handleResolveCommentsWithAI = (selectedGroups: PRCommentGroup[]): void => {
+    if (
+      !sourceControlAiActionsVisible ||
+      !activeWorktreeId ||
+      !activeReview ||
+      !repo ||
+      resolveCommentsWithAIDisabledReason
+    ) {
+      return
+    }
+    // Why: re-entering while a launch/ack is still landing would resolve the same threads twice.
+    if (commentResolutionAckBusyRef.current) {
+      return
+    }
+    if (selectedGroups.length === 0) {
+      toast.message(
+        t(
+          'auto.components.right.sidebar.ChecksPanel.f316a8ca2b',
+          'No unresolved comments selected.'
+        )
+      )
+      return
+    }
+    const commentResolution = {
+      reviewContextKey: stateRequestKey,
+      provider: activeReview.provider,
+      selectedGroups: [...selectedGroups]
+    }
+    openOrStart({
+      actionId: 'resolveComments',
+      title: t(
+        'auto.components.right.sidebar.ChecksPanel.d00ebdc402',
+        'Resolve {{value0}} Comments With AI',
+        { value0: 'PR' }
+      ),
+      description: t(
+        'auto.components.right.sidebar.ChecksPanel.abf59262fb',
+        'Review and edit the full command input before starting an agent.'
+      ),
+      prompt: buildPRCommentsResolutionPrompt({
+        reviewKind: 'PR',
+        reviewNumber: activeReview.number,
+        reviewTitle: activeReview.title,
+        reviewUrl: activeReview.url,
+        groups: selectedGroups,
+        worktreePath: activeWorktreePath
+      }),
+      launchSource: 'task_page',
+      commentResolution
+    })
+  }
+
+  return {
+    handleResolveConflictsWithAI,
+    handleResolveCommentsWithAI,
+    resolveCommentsWithAIDisabledReason: savedStart.isStarting
+      ? 'Still finishing the previous comment launch.'
+      : resolveCommentsWithAIDisabledReason,
+    isResolvingConflictsWithAI: savedStart.isStarting
+  }
+}
+
+export type ChecksPanelAiQueueState = ReturnType<typeof useChecksPanelAiQueue>

@@ -1,0 +1,70 @@
+import type {
+  ForeignSqliteReaderRequest,
+  ForeignSqliteReaderResponse
+} from './foreign-sqlite-reader-protocol'
+import { readBrowserHistorySqlite } from './readers/browser-history'
+import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
+import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
+import { readOpenCodeGoStoredCredential } from './readers/opencode-go-credential'
+
+/** Structured-clone requests may carry unknown kinds despite the static type. */
+export function handleForeignSqliteReaderRequest(
+  request: ForeignSqliteReaderRequest
+): ForeignSqliteReaderResponse | Promise<ForeignSqliteReaderResponse> {
+  // Destructuring here preserves request narrowing through kind and exhaustiveness at never.
+  const { id, kind } = request
+  try {
+    switch (kind) {
+      case 'openCodeBinderSessions':
+        return {
+          id,
+          ok: true,
+          value: readOpenCodeBinderSessions(request.dbPath, request.cursor)
+        }
+      case 'openCodePromptFailure':
+        return { id, ok: true, value: readOpenCodePromptFailure(request) }
+      case 'openCodeGoCredential':
+        return {
+          id,
+          ok: true,
+          value: readOpenCodeGoStoredCredential(request.dbPath)
+        }
+      case 'browserSiteCookieSource':
+        // Lazy: keeps cookie-source detection and public-suffix data out of the worker's static closure.
+        return import('./readers/browser-site-cookie-source')
+          .then(({ readBrowserSiteCookieSource }) =>
+            readBrowserSiteCookieSource(request.site, request.nowMs)
+          )
+          .then(
+            (source): ForeignSqliteReaderResponse => ({ id, ok: true, value: { source } }),
+            (err: unknown): ForeignSqliteReaderResponse => ({
+              id,
+              ok: false,
+              error: err instanceof Error ? err.message : String(err)
+            })
+          )
+      case 'browserHistory':
+        return {
+          id,
+          ok: true,
+          value: readBrowserHistorySqlite(request.dbPath, request.format)
+        }
+    }
+    return unknownKind(id, kind)
+  } catch (err) {
+    return {
+      id,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err)
+    }
+  }
+}
+
+// never makes new unhandled request kinds a compile error.
+function unknownKind(id: number, kind: never): ForeignSqliteReaderResponse {
+  return {
+    id,
+    ok: false,
+    error: `Unknown foreign SQLite reader kind: ${String(kind)}`
+  }
+}

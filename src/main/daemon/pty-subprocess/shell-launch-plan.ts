@@ -1,0 +1,180 @@
+import { win32 as pathWin32 } from 'node:path'
+import {
+  isWindowsGitBashShellPath,
+  resolveWindowsGitBashShellPath
+} from '../../pty/shell-startup/git-bash'
+import { addOrcaWslInteropEnv } from '../../pty/shell-startup/wsl-orca-env'
+import { seedStartupPromptSuppressionEnv } from '../../pty/shell-startup/shell-startup-prompt-suppression-env'
+import {
+  resolveSafePtyDefaultCwd,
+  assertSafeAgentStartupCwd
+} from '../../providers/working-directory/default-cwd'
+import { resolveWindowsPowerShellLaunch } from '../../providers/shell-launch/windows/powershell-executable'
+import {
+  buildWindowsPowerShellSpawnAttempts,
+  type WindowsShellSpawnAttempt
+} from '../../providers/shell-launch/windows/shell-fallback-chain'
+import { resolveWindowsShellLaunchArgs } from '../../providers/shell-launch/windows/shell-args'
+import { resolveUnixShellPath } from '../../providers/local-pty/local-pty-executable-spawn'
+import { selectShellStartupFeatures } from '../../pty/shell-startup/shell-startup-features'
+import { addTerminalHandleToWslEnv, addWslEnvKeys } from '../../../shared/shell/wsl/wsl-env'
+import {
+  recognizeAgentProcessFromCommandLine,
+  type RecognizedAgentProcess
+} from '../../../shared/agent-status/process/agent-process-recognition'
+import {
+  CLAUDE_INJECTED_CONFIG_DIR_ENV,
+  CLAUDE_PROFILE_POINTER_ENV
+} from '../../../shared/agent-accounts/claude/claude-profile-routing'
+import { isWindowsGitBashShell } from '../../../shared/shell/launch/windows-terminal-shell'
+import {
+  addWslShellReadyFeatureEnv,
+  getShellLaunchConfig,
+  resolvePtyShellPath
+} from '../shell-readiness/shell-ready'
+import { resolveWslSessionContext } from './wsl-session-context'
+import { finalizeDaemonPtyEnvironment, rescrubDaemonPtyEnvironment } from './spawn-environment'
+import type { PtySubprocessOptions } from './pty-subprocess'
+
+export type PtyShellLaunchPlan = {
+  shellPath: string
+  shellArgs: string[]
+  spawnCwd: string
+  validationCwd: string
+  startupCommandDeliveredInShellArgs: boolean
+  windowsFallbackAttempts: WindowsShellSpawnAttempt[]
+  startupAgentRecognition: RecognizedAgentProcess | null
+}
+
+export function createPtyShellLaunchPlan(
+  opts: PtySubprocessOptions,
+  env: Record<string, string>
+): PtyShellLaunchPlan {
+  const resolvedWslContext = resolveWslSessionContext(opts)
+  let shellPath = resolvedWslContext ? 'wsl.exe' : opts.shellOverride || resolvePtyShellPath(env)
+  let shellArgs: string[]
+  let startupCommandDeliveredInShellArgs = false
+  let windowsFallbackAttempts: WindowsShellSpawnAttempt[] = []
+  const startupAgentRecognition = recognizeAgentProcessFromCommandLine(opts.command)
+  const requestedCwd = opts.cwd || resolveSafePtyDefaultCwd()
+  if (opts.command && startupAgentRecognition) {
+    assertSafeAgentStartupCwd(requestedCwd, opts.command, {
+      allowExplicitWindowsDriveRoot: Boolean(opts.cwd?.trim())
+    })
+  }
+  let spawnCwd = requestedCwd
+  let validationCwd = spawnCwd
+
+  if (process.platform === 'win32') {
+    const resolvedGitBashPath = resolveWindowsGitBashShellPath(shellPath)
+    const shouldResolvePowerShellFamily =
+      opts.terminalWindowsPowerShellImplementation !== undefined ||
+      pathWin32.basename(shellPath) === shellPath
+    if (resolvedGitBashPath) {
+      shellPath = resolvedGitBashPath
+    } else if (isWindowsGitBashShell(shellPath)) {
+      shellPath = 'powershell.exe'
+    } else {
+      shellPath = shouldResolvePowerShellFamily
+        ? (resolveWindowsPowerShellLaunch(shellPath, opts.terminalWindowsPowerShellImplementation, {
+            env
+          }) ?? shellPath)
+        : shellPath
+    }
+    windowsFallbackAttempts = buildWindowsPowerShellSpawnAttempts({
+      shellPath,
+      cwd: spawnCwd,
+      defaultCwd: resolveSafePtyDefaultCwd(),
+      wslContext: resolvedWslContext,
+      startupCommand: opts.command,
+      resolveOptions: { env }
+    })
+    const primaryAttempt = windowsFallbackAttempts[0]
+    if (primaryAttempt) {
+      shellPath = primaryAttempt.shellPath
+      shellArgs = primaryAttempt.shellArgs
+      spawnCwd = primaryAttempt.effectiveCwd
+      validationCwd = primaryAttempt.validationCwd
+      startupCommandDeliveredInShellArgs = primaryAttempt.startupCommandDeliveredInShellArgs
+    } else {
+      const resolved = resolveWindowsShellLaunchArgs(
+        shellPath,
+        spawnCwd,
+        resolveSafePtyDefaultCwd(),
+        resolvedWslContext,
+        opts.command
+      )
+      shellArgs = resolved.shellArgs
+      spawnCwd = resolved.effectiveCwd
+      validationCwd = resolved.validationCwd
+      startupCommandDeliveredInShellArgs = resolved.startupCommandDeliveredInShellArgs === true
+    }
+    if (isWindowsGitBashShellPath(shellPath)) {
+      env.CHERE_INVOKING ??= '1'
+    }
+    if (pathWin32.basename(shellPath).toLowerCase() === 'wsl.exe') {
+      if (env.CLAUDE_CONFIG_DIR) {
+        addWslEnvKeys(env, ['CLAUDE_CONFIG_DIR'])
+      }
+      if (env[CLAUDE_PROFILE_POINTER_ENV]) {
+        addWslEnvKeys(env, [CLAUDE_PROFILE_POINTER_ENV, CLAUDE_INJECTED_CONFIG_DIR_ENV])
+      }
+      if (opts.env?.KITTY_WINDOW_ID !== undefined && env.KITTY_WINDOW_ID !== undefined) {
+        addWslEnvKeys(env, ['KITTY_WINDOW_ID/u'])
+      }
+    }
+    if (pathWin32.basename(shellPath).toLowerCase() === 'wsl.exe') {
+      addOrcaWslInteropEnv(env)
+      addWslShellReadyFeatureEnv(env, Boolean(opts.command))
+    }
+    addTerminalHandleToWslEnv(env)
+  } else {
+    rescrubDaemonPtyEnvironment(env, opts)
+    const preferredShellPath = shellPath
+    shellPath = resolveUnixShellPath(shellPath)
+    if (shellPath !== preferredShellPath) {
+      env.SHELL = shellPath
+      console.warn(
+        `[daemon/pty] Preferred shell "${preferredShellPath}" is unavailable, fell back to "${shellPath}"`
+      )
+    }
+    const waitsForShellReady = Boolean(opts.command)
+    delete env.ORCA_SHELL_FEATURES
+    const userShellArgs = !opts.command && !opts.launchAgent ? opts.terminalShellArgs : undefined
+    const shellLaunch = getShellLaunchConfig(
+      shellPath,
+      selectShellStartupFeatures({
+        shellPath,
+        env,
+        hasStartupCommand: Boolean(opts.command),
+        waitsForShellReady,
+        emitsStartupIdentity: waitsForShellReady
+      }),
+      {
+        hasStartupCommand: Boolean(opts.command),
+        inheritedXdgDataDirs: env.XDG_DATA_DIRS,
+        inheritedZdotdir: env.ZDOTDIR,
+        shellArgs: userShellArgs
+      }
+    )
+    Object.assign(env, shellLaunch.env)
+    shellArgs = userShellArgs ?? shellLaunch.args ?? ['-l']
+  }
+
+  seedStartupPromptSuppressionEnv(env, {
+    hasStartupCommand: Boolean(opts.command),
+    shellPath,
+    envToDelete: opts.envToDelete
+  })
+  finalizeDaemonPtyEnvironment(env, opts.env, opts.envToDelete)
+
+  return {
+    shellPath,
+    shellArgs,
+    spawnCwd,
+    validationCwd,
+    startupCommandDeliveredInShellArgs,
+    windowsFallbackAttempts,
+    startupAgentRecognition
+  }
+}

@@ -1,0 +1,22 @@
+import { haveSameDisabledTuiAgents } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import type { AgentLaunchProfileSettings } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
+import type { AgentStatusHooksSettings } from '../../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+import type { RuntimeClientSettingsUpdate } from './runtime-client-settings-shape'
+
+type HookReconcileSettings = AgentLaunchProfileSettings & NonNullable<AgentStatusHooksSettings>
+
+/** Whether a settings.update must reinstall the managed hooks. */
+export function settingsUpdateHookReconcile(
+  before: HookReconcileSettings,
+  after: HookReconcileSettings,
+  updates: RuntimeClientSettingsUpdate
+): boolean {
+  return (
+    // An explicit enable while already enabled is a repair request (`orca agent hooks on`), so a wiped hook config reinstalls.
+    updates.agentStatusHooksEnabled === true ||
+    (typeof updates.agentStatusHooksEnabled === 'boolean' &&
+      (before.agentStatusHooksEnabled !== false) !== updates.agentStatusHooksEnabled) ||
+    (updates.disabledTuiAgents !== undefined &&
+      !haveSameDisabledTuiAgents(before.disabledTuiAgents, after.disabledTuiAgents))
+  )
+}

@@ -1,0 +1,5 @@
+export const TASK_SOURCE_CONTEXT_RUNTIME_CAPABILITY = 'task-source-context.v1' as const
+
+export const TASK_SOURCE_RUNTIME_CAPABILITIES = [
+  TASK_SOURCE_CONTEXT_RUNTIME_CAPABILITY
+] as const

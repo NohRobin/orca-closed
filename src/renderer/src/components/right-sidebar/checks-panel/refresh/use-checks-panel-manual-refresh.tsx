@@ -1,0 +1,265 @@
+import { useCallback } from 'react'
+import { useAppStore } from '@/store/index'
+import { getRuntimeGitStatus } from '@/runtime/source-control/git/runtime-git-status-client'
+import { getRuntimeGitUpstreamStatus } from '@/runtime/source-control/git/runtime-git-sync-client'
+import { resolveWorktreeGitCopyNow } from '@/lib/workspace/ownership/worktree-git-copy'
+import {
+  hasChecksPanelGitStatusBranchChanged,
+  readChecksPanelRefreshGitIdentitySnapshot,
+  shouldCommitChecksPanelGitStatusSnapshot
+} from './checks-panel-git-status-snapshot'
+
+import { recordChecksPanelPRRefreshBreadcrumb } from './checks-panel-pr-refresh-breadcrumb'
+import { getHostedReviewManualRefreshError } from '../../hosted-review/provider-actions/github-refresh-error-copy'
+import {
+  checksPanelManualRefreshProvider,
+  refreshChecksPanelHostedReview,
+  useChecksPanelManualRefreshFailure
+} from './hosted-review-manual-refresh'
+import type { ChecksPanelManualRefreshInput } from './manual-refresh-dependencies'
+import { runWithFinally } from '@/lib/run-with-finally'
+
+// The manual Refresh is a user act: it may start a stopped WSL distro (E9).
+const MANUAL_STATUS_READ = { admissionTier: 'interactive', wakeWslDistro: true } as const
+export function useChecksPanelManualRefresh(model: ChecksPanelManualRefreshInput) {
+  const {
+    activeConnectionId,
+    activeGitLabReview,
+    activeWorktreeId,
+    activeWorktreePath,
+    activeWorktreePushTarget,
+    asyncResultKeyRef,
+    branch,
+    expireGitHubPRRefreshState,
+    fallbackGitHubPRNumber,
+    fetchPRChecks,
+    fetchPRComments,
+    fetchPRForBranch,
+    gitStatusSnapshot,
+    hostedReviewCacheKey,
+    isCurrentAsyncResult,
+    isFolder,
+    linkedPR,
+    ownerCopyHostId,
+    ownerTarget,
+    panelContextKey,
+    panelContextKeyRef,
+    pollIntervalRef,
+    pr,
+    prCacheKey,
+    prNumber,
+    prevChecksRef,
+    refreshInFlightRef,
+    refreshRequestKeyRef,
+    repo,
+    setChecks,
+    setChecksError,
+    setChecksLoading,
+    setComments,
+    setCommentsLoading,
+    setEligibilityRefreshNonce,
+    setGitStatusSnapshot,
+    setIsRefreshing,
+    updateWorktreeGitIdentity
+  } = model
+  const { manualRefreshError, setManualFailure } = useChecksPanelManualRefreshFailure(
+    panelContextKey,
+    hostedReviewCacheKey
+  )
+  const handleRefresh = useCallback(async () => {
+    if (!repo || !branch) {
+      return
+    }
+    if (refreshInFlightRef.current) {
+      return
+    }
+    // Latch before render disables the button so double-clicks cannot duplicate Git subprocesses.
+    refreshInFlightRef.current = true
+    const refreshRequestKey = `${activeWorktreeId ?? ''}::${prCacheKey}::${branch}::${Date.now()}::${Math.random()}`
+    refreshRequestKeyRef.current = refreshRequestKey
+    const isCurrentRequest = (): boolean =>
+      refreshRequestKeyRef.current === refreshRequestKey &&
+      panelContextKeyRef.current === panelContextKey
+    const refreshStartedAt = Date.now()
+    const refreshProvider = checksPanelManualRefreshProvider(model)
+    let refreshOutcome = 'started'
+    setIsRefreshing(true)
+    recordChecksPanelPRRefreshBreadcrumb({
+      event: 'start',
+      provider: refreshProvider,
+      repoId: repo.id,
+      worktreeId: activeWorktreeId,
+      branch,
+      prCacheKey,
+      prNumber: activeGitLabReview?.number ?? prNumber,
+      prState: activeGitLabReview?.state ?? pr?.state,
+      prChecksStatus: pr?.checksStatus,
+      refreshState: prCacheKey ? useAppStore.getState().prRefreshStates[prCacheKey] : null
+    })
+    await runWithFinally(
+      async () => {
+        try {
+          if (activeWorktreeId && activeWorktreePath && !isFolder && ownerTarget) {
+            // Why one resolution: a same-path twin must not get this copy's transport, SSH target or answer.
+            const copy = resolveWorktreeGitCopyNow(activeWorktreeId, ownerCopyHostId)
+            const ownerHostId = copy?.hostId ?? null
+            const snapshotIdentity = readChecksPanelRefreshGitIdentitySnapshot({
+              snapshot: gitStatusSnapshot,
+              contextKey: panelContextKey,
+              currentBranch: branch
+            })
+            if (snapshotIdentity.kind === 'changed') {
+              updateWorktreeGitIdentity(
+                activeWorktreeId,
+                { head: snapshotIdentity.head, branch: snapshotIdentity.branch },
+                ownerHostId
+              )
+              // A discovered terminal branch switch must restart branch-keyed effects rather than refresh old PR data.
+              refreshOutcome = 'branch-changed'
+              return
+            }
+            try {
+              const statusContext = {
+                target: copy?.transport ?? ownerTarget,
+                worktreeId: activeWorktreeId,
+                worktreePath: activeWorktreePath,
+                connectionId: copy ? copy.connectionId : (activeConnectionId ?? undefined)
+              }
+              const status = await getRuntimeGitStatus(statusContext, MANUAL_STATUS_READ)
+              const observedBranch = status.branch ?? (status.head ? null : undefined)
+              updateWorktreeGitIdentity(
+                activeWorktreeId,
+                { head: status.head, branch: observedBranch },
+                ownerHostId
+              )
+              if (
+                observedBranch !== undefined &&
+                hasChecksPanelGitStatusBranchChanged({
+                  observedBranch,
+                  currentBranch: branch
+                })
+              ) {
+                // A discovered terminal branch switch must restart branch-keyed effects rather than refresh old PR data.
+                refreshOutcome = 'branch-changed'
+                return
+              }
+              let freshRemoteStatus = status.upstreamStatus
+              if (activeWorktreePushTarget) {
+                freshRemoteStatus = await getRuntimeGitUpstreamStatus(
+                  statusContext,
+                  activeWorktreePushTarget
+                )
+              } else if (
+                !freshRemoteStatus ||
+                (freshRemoteStatus.ahead > 0 &&
+                  freshRemoteStatus.behind > 0 &&
+                  freshRemoteStatus.behindCommitsArePatchEquivalent === undefined)
+              ) {
+                freshRemoteStatus = await getRuntimeGitUpstreamStatus(statusContext)
+              }
+              if (
+                isCurrentRequest() &&
+                shouldCommitChecksPanelGitStatusSnapshot(
+                  panelContextKeyRef.current,
+                  panelContextKey
+                )
+              ) {
+                // Reuse this click's status read to refresh Publish/Create eligibility.
+                setGitStatusSnapshot({
+                  contextKey: panelContextKey,
+                  hasUncommittedChanges: status.entries.length > 0,
+                  remoteStatus: freshRemoteStatus,
+                  gitIdentity: { head: status.head, branch: observedBranch }
+                })
+              }
+            } catch (error) {
+              console.warn('[ChecksPanel] pre-refresh git identity refresh failed', error)
+            }
+          }
+          refreshOutcome = await refreshChecksPanelHostedReview(
+            model,
+            refreshProvider,
+            isCurrentRequest
+          )
+        } catch {
+          refreshOutcome = 'error'
+          if (isCurrentRequest()) {
+            setManualFailure(getHostedReviewManualRefreshError(refreshProvider))
+          }
+        }
+      },
+      () => {
+        recordChecksPanelPRRefreshBreadcrumb({
+          event: 'done',
+          provider: refreshProvider,
+          repoId: repo.id,
+          worktreeId: activeWorktreeId,
+          branch,
+          prCacheKey,
+          prNumber: activeGitLabReview?.number ?? prNumber,
+          prState: activeGitLabReview?.state ?? pr?.state,
+          prChecksStatus: pr?.checksStatus,
+          refreshState: prCacheKey ? useAppStore.getState().prRefreshStates[prCacheKey] : null,
+          outcome: refreshOutcome,
+          durationMs: Date.now() - refreshStartedAt,
+          currentRequest: isCurrentRequest()
+        })
+        if (isCurrentRequest()) {
+          if (['review', 'no-review', 'pr', 'no-pr'].includes(refreshOutcome)) {
+            setManualFailure(null)
+          }
+          refreshInFlightRef.current = false
+          setIsRefreshing(false)
+          // Rerun eligibility to clear resolved authentication errors even when Git state is unchanged.
+          setEligibilityRefreshNonce((value) => value + 1)
+        }
+      }
+    )
+  }, [
+    model,
+    repo,
+    branch,
+    activeConnectionId,
+    activeWorktreeId,
+    activeWorktreePath,
+    activeWorktreePushTarget,
+    activeGitLabReview,
+    prNumber,
+    pr?.checksStatus,
+    pr?.headSha,
+    pr?.prRepo,
+    pr?.state,
+    prCacheKey,
+    linkedPR,
+    fallbackGitHubPRNumber,
+    isFolder,
+    gitStatusSnapshot,
+    panelContextKey,
+    fetchPRForBranch,
+    fetchPRChecks,
+    fetchPRComments,
+    expireGitHubPRRefreshState,
+    isCurrentAsyncResult,
+    ownerCopyHostId,
+    ownerTarget,
+    updateWorktreeGitIdentity,
+    panelContextKeyRef,
+    asyncResultKeyRef,
+    setCommentsLoading,
+    setEligibilityRefreshNonce,
+    prevChecksRef,
+    setIsRefreshing,
+    setChecksLoading,
+    refreshRequestKeyRef,
+    setChecks,
+    setChecksError,
+    setComments,
+    setGitStatusSnapshot,
+    setManualFailure,
+    pollIntervalRef,
+    refreshInFlightRef
+  ])
+  return { handleRefresh, manualRefreshError }
+}
+
+export type ChecksPanelRefreshState = ReturnType<typeof useChecksPanelManualRefresh>

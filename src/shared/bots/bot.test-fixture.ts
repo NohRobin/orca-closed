@@ -1,0 +1,21 @@
+import type { Bot } from '../bot-types'
+
+export function makeTestBot(overrides: Partial<Bot> = {}): Bot {
+  return {
+    id: 'bot-1',
+    name: 'Reviewer',
+    hostId: 'local',
+    folder: 'reviewer',
+    folderWorkspaceId: 'w1',
+    agent: 'claude',
+    avatar: null,
+    paused: false,
+    permissionMode: 'ask',
+    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+    members: [],
+    chatSessionId: null,
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides
+  }
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
+import type { BotItemLinkView } from '../../../../../shared/bots/bot-items'
+import { botItemWaitingCard } from './bot-item-waiting-card'
+
+const now = Date.UTC(2026, 11, 8, 4)
+const wakeAt = Date.UTC(2026, 11, 8, 4, 24)
+const t = (_key: string, fallback: string, values?: Record<string, unknown>): string =>
+  fallback.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(values?.[key] ?? ''))
+const formatTime = (at: number): string => new Date(at).toISOString().slice(11, 16)
+const link = {
+  kind: 'automation',
+  ref: 'wait',
+  name: 'Usage check',
+  active: true
+} satisfies BotItemLinkView
+
+function waitingItem(links: BotItemLinkView[], note?: string): ReturnType<typeof makeTestBotItem> {
+  return makeTestBotItem(748, {
+    status: 'waiting',
+    links,
+    wait: note ? { text: note, at: now - 60_000 } : null
+  })
+}
+
+describe('botItemWaitingCard', () => {
+  it('labels a reminder and omits the note when it repeats the heading', () => {
+    const item = waitingItem([{ ...link, wakesAt: wakeAt }], 'waiting on reminder!')
+    expect(botItemWaitingCard(item, now, t, formatTime)).toEqual({
+      heading: 'Waiting on reminder · 04:24',
+      note: null
+    })
+    expect(botItemWaitingCard(item, wakeAt, t, formatTime)).toEqual({
+      heading: 'Waiting on reminder',
+      note: null
+    })
+  })
+
+  it('shows the next future wake when an overdue link is still active', () => {
+    const item = waitingItem([
+      { ...link, wakesAt: now - 1 },
+      { ...link, ref: 'reminder', wakesAt: wakeAt }
+    ])
+    expect(botItemWaitingCard(item, now, t, formatTime)).toEqual({
+      heading: 'Waiting on reminder · 04:24',
+      note: null
+    })
+  })
+
+  it('uses the automation name from an older host and skips an unlinked row', () => {
+    expect(botItemWaitingCard(waitingItem([link]), now, t, formatTime)).toEqual({
+      heading: 'Waiting on Usage check',
+      note: null
+    })
+    expect(botItemWaitingCard(waitingItem([], 'Asked by email.'), now, t, formatTime)).toBeNull()
+  })
+})

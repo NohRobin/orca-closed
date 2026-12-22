@@ -1,0 +1,57 @@
+import type {
+  ProviderRateLimits,
+  RateLimitState
+} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
+import type { Translate } from '@/i18n/use-translate'
+import { createPendingProviderSnapshot } from '../composition/status-bar-provider-visibility'
+import {
+  describeUnverifiableOwner,
+  isSetUpHere,
+  mapProviders,
+  ownerPlaceholderSnapshot,
+  type OwnerUsageFailureReason
+} from './owner-usage-rate-limits'
+
+/** One account-owned provider of a WSL distro owner, resolved on its own so a live slot never blanks. */
+export type WslProviderState =
+  | { kind: 'value'; reading: ProviderRateLimits | null }
+  | { kind: 'pending' }
+  | { kind: 'failed'; reason: OwnerUsageFailureReason }
+
+type WslReadProvider = 'claude'
+
+export function wslOwnerRateLimits(
+  local: RateLimitState,
+  distro: string,
+  providers: Record<'claude', WslProviderState>,
+  copy: { ownerLabel: string; notShown: string },
+  t?: Translate
+): RateLimitState {
+  const resolve = (key: WslReadProvider, state: WslProviderState): ProviderRateLimits | null => {
+    if (state.kind === 'value') {
+      return state.reading
+    }
+    if (state.kind === 'pending') {
+      return createPendingProviderSnapshot(key)
+    }
+    return ownerPlaceholderSnapshot(
+      key,
+      describeUnverifiableOwner(copy.ownerLabel, state.reason, t),
+      {
+        unverifiableOwner: true
+      }
+    )
+  }
+  const target = { runtime: 'wsl', wslDistro: distro } as const
+  const notShown = (key: Parameters<typeof isSetUpHere>[1]): ProviderRateLimits | null =>
+    isSetUpHere(local, key)
+      ? ownerPlaceholderSnapshot(key, copy.notShown, { unverifiableOwner: true })
+      : null
+  return createEmptyRateLimitState({
+    // Only fail closed for providers actually set up on this desktop; unconfigured ones stay absent.
+    ...mapProviders(notShown),
+    claude: resolve('claude', providers.claude),
+    claudeTarget: target
+  })
+}

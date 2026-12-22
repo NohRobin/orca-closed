@@ -1,0 +1,128 @@
+// What a teammate's share connection sees through each method that names nothing, and through the reads
+// of the shared bot that show less to them: the one place that decides it, so no handler hides details
+// its own way.
+import { botAccountDisplayName, type BotHomeOf } from '../../../shared/bots/bot-home-of'
+import { getOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
+import type { Bot } from '../../../shared/bot-types'
+import { botRosterFields, type BotRosterEntry } from '../../../shared/bot-roster'
+import type { BotShareScopedMethod } from '../../../shared/bots/bot-share-rpc-methods'
+import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { RpcContext } from '../../runtime/rpc/core'
+import type { HostBotAgentChoices } from '../../runtime/rpc/methods/bots-agent-choices'
+import { botShareListedBots } from './bot-share-access'
+import { botShareReachesSession, botShareScopeOf } from './bot-share-chats'
+import type { BotToolProblem, BotTools } from '../../../shared/bot-tools'
+import type { BotActivityRead } from '../../../shared/bots/bot-activity-schema'
+import { readBotShareActivity } from './bot-share-activity'
+
+type EveryScopedMethod<T extends Record<BotShareScopedMethod, unknown>> = T
+
+function botShareTools(tools: BotTools): BotTools {
+  return {
+    agent: tools.agent,
+    own: tools.own.map((tool) => ({
+      name: tool.name,
+      detail: '',
+      remote: tool.remote,
+      ...(tool.signIn ? { signIn: tool.signIn } : {}),
+      ...(tool.keyMissing ? { keyMissing: tool.keyMissing } : {})
+    })),
+    inherited: tools.inherited.map((tool) => ({
+      name: tool.name,
+      ...(tool.plugin ? { plugin: tool.plugin } : {})
+    })),
+    ...(tools.hostMcpServers !== undefined ? { hostMcpServers: tools.hostMcpServers } : {})
+  }
+}
+
+function botShareToolProblems(
+  problems: Readonly<Record<string, BotToolProblem>>
+): Record<string, BotToolProblem> {
+  return Object.fromEntries(
+    Object.entries(problems).map(([name, problem]) => [
+      name,
+      {
+        kind: problem.kind,
+        ...(problem.reason ? { reason: problem.reason } : {})
+      }
+    ])
+  )
+}
+
+export type BotShareScopedView = EveryScopedMethod<{
+  'bots.list': (bots: readonly Bot[]) => Bot[]
+  'bots.roster': () => BotRosterEntry[]
+  /** The shared agent's chats and work, as its reader's (their own, or the owner's on a view of his). */
+  'bots.chats.own': {
+    botIds: [string]
+    reader: BotHomeOf
+  }
+  /** The agents the owner's + menu offers for a new chat; not those New bot offers. */
+  'bots.agentChoices': (choices: HostBotAgentChoices) => Pick<HostBotAgentChoices, 'newChatAgents'>
+  /** By session id: any chat of the shared agent. */
+  'agentSession.subscribeStatus': (sessionId: string) => boolean
+  /** The protocol and capabilities a teammate's Orca checks; nothing of the owner's computer. */
+  'status.get': (status: RuntimeStatus) => RuntimeStatus
+  /** By bot: the teammate's own Activity, built from their chats alone. */
+  'bots.activity': () => Promise<BotActivityRead>
+  /** By bot: the shared bot's tools by name, never their URL or command line. */
+  'bots.tools.list': (tools: BotTools) => BotTools
+  'bots.tools.problems': (
+    problems: Readonly<Record<string, BotToolProblem>>
+  ) => Record<string, BotToolProblem>
+}>
+
+/** The owner as this host's Orca sign-in names them to a teammate: display name, else email;
+ *  null when signed out or neither is set. */
+export function hostOwnerName(): string | null {
+  const account = getOrcaServerSignIn()?.status()
+  return account?.state === 'signed-in' ? botAccountDisplayName(account) : null
+}
+
+/** The teammate's view, or null for any other caller (who sees the handler's full answer). */
+export function botShareScopedView(
+  context: Pick<RpcContext, 'callerScope' | 'runtime'>
+): BotShareScopedView | null {
+  const scope = botShareScopeOf(context)
+  if (!scope) {
+    return null
+  }
+  const { runtime } = context
+  return {
+    'bots.list': (bots) => botShareListedBots(bots, scope, hostOwnerName()),
+    // Built from the listed bot, so it links nowhere and reads no SOUL.md, chats or other computers.
+    'bots.roster': () =>
+      botShareListedBots(runtime.bots.list(), scope).map((bot) => ({
+        ...botRosterFields(bot),
+        specialty: null
+      })),
+    'bots.chats.own': {
+      botIds: [scope.botId],
+      reader: scope.viewsOwnerList ? 'owner' : { accountId: scope.accountId }
+    },
+    'bots.agentChoices': ({ newChatAgents }) => ({ newChatAgents }),
+    'agentSession.subscribeStatus': (sessionId) =>
+      botShareReachesSession(runtime, scope, sessionId),
+    'status.get': botShareStatus,
+    'bots.activity': () => readBotShareActivity(runtime, scope),
+    'bots.tools.list': botShareTools,
+    'bots.tools.problems': botShareToolProblems
+  }
+}
+
+function botShareStatus(status: RuntimeStatus): RuntimeStatus {
+  return {
+    runtimeId: status.runtimeId,
+    rendererGraphEpoch: status.rendererGraphEpoch,
+    graphStatus: status.graphStatus,
+    authoritativeWindowId: null,
+    liveTabCount: 0,
+    liveLeafCount: 0,
+    runtimeProtocolVersion: status.runtimeProtocolVersion,
+    minCompatibleRuntimeClientVersion: status.minCompatibleRuntimeClientVersion,
+    capabilities: status.capabilities,
+    appVersion: status.appVersion,
+    protocolVersion: status.protocolVersion,
+    minCompatibleMobileVersion: status.minCompatibleMobileVersion
+  }
+}

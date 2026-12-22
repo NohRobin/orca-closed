@@ -1,0 +1,42 @@
+// Whom peer mail's sending turn acts for, as the receiving Orca reads it.
+import * as z from 'zod'
+import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
+import { distinctAskers, type BotRequestAsker } from '../../../../../../shared/bots/bot-acts-for'
+
+// A person is read by their user id; a field or value a newer Orca added or changed is left out, never
+// the person, so their ask is never read as the owner's alone.
+const CarriedPerson = lazyZodSchema(() =>
+  z.object({
+    source: z.literal('orca'),
+    userId: z.string().min(1).max(128),
+    name: z.string().min(1).max(200).optional().catch(undefined),
+    workspaceId: z.string().min(1).max(128).nullable().catch(null),
+    role: z.enum(['owner', 'member']).nullable().catch(null)
+  })
+)
+
+function readAsker(carried: unknown): BotRequestAsker[] {
+  const kind =
+    typeof carried === 'object' && carried !== null && 'kind' in carried ? carried.kind : null
+  if (kind === 'owner' || kind === 'unknown') {
+    return [{ kind }]
+  }
+  const person = CarriedPerson.safeParse(carried).data
+  if (!person) {
+    return []
+  }
+  const { name, ...identity } = person
+  return [
+    {
+      ...identity,
+      kind: 'person',
+      ...(name ? { name } : {})
+    }
+  ]
+}
+
+/** The askers the sender carried. Only an entry with no readable identity is dropped, so the
+ *  request reads as it did before askers were carried. */
+export function readPeerMailAskers(carried: readonly unknown[]): BotRequestAsker[] {
+  return distinctAskers(carried.flatMap(readAsker))
+}

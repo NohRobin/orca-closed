@@ -1,0 +1,47 @@
+import type { HostedReviewInfo } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
+import type { Worktree } from '../../../../../../shared/worktree/types'
+import { getWorktreeCardPrDisplay } from '@/components/sidebar/workspace-card/review/worktree-card-pr-display'
+import type { ParentPrChecksCacheEntry } from './parent-pr-checks-row-types'
+import type { Translate } from '@/i18n/use-translate'
+
+export function canUseParentPrChecksHostedReviewCacheEntry(
+  worktree: Worktree,
+  review: HostedReviewInfo,
+  entry: ParentPrChecksCacheEntry<HostedReviewInfo>,
+  t?: Translate
+): boolean {
+  const linkedReviewNumber = getLinkedReviewNumberForProvider(worktree, review.provider)
+  if (hasLinkedReview(worktree)) {
+    return linkedReviewNumber === review.number
+  }
+  if ((entry.linkedReviewHintKey ?? '') !== '') {
+    return false
+  }
+  const display = getWorktreeCardPrDisplay(
+    review,
+    null,
+    null,
+    null,
+    null,
+    worktree.linkedGiteaPR ?? null,
+    { reviewHintKey: entry.linkedReviewHintKey },
+    t
+  )
+  return display?.provider === review.provider && display.number === review.number
+}
+
+function getLinkedReviewNumberForProvider(
+  worktree: Worktree,
+  provider: HostedReviewInfo['provider']
+): number | null {
+  switch (provider) {
+    case 'gitea':
+      return worktree.linkedGiteaPR ?? null
+    case 'unsupported':
+      return null
+  }
+}
+
+function hasLinkedReview(worktree: Worktree): boolean {
+  return worktree.linkedGiteaPR != null
+}

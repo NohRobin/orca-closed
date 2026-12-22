@@ -1,0 +1,146 @@
+import type { StateCreator } from 'zustand'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import type {
+  OrcaCloudSignInProgress,
+  OrcaProfileAuthStatus,
+  OrcaProfileSummary,
+  SwitchOrcaProfileResult,
+  TransferOrcaProfileProjectArgs,
+  TransferOrcaProfileProjectResult
+} from '../../../../../shared/orca-profiles/orca-profiles'
+import type { AppState } from '../../types'
+
+import type { OrcaProfilesAuthActions } from './orca-profiles-auth-actions'
+
+export type OrcaProfilesSlice = OrcaProfilesAuthActions & {
+  orcaProfiles: OrcaProfileSummary[]
+  activeOrcaProfileId: string | null
+  orcaProfileAuthStatus: OrcaProfileAuthStatus | null
+  orcaProfileAuthStatusError: string | null
+  orcaProfileAuthStatusLoading: boolean
+  orcaProfileSignInProgress: OrcaCloudSignInProgress | null
+  orcaProfilesMultiProfileUi: boolean
+  orcaProfilesLoading: boolean
+  orcaProfileSwitching: boolean
+  fetchOrcaProfiles: () => Promise<void>
+  fetchOrcaProfileAuthStatus: (
+    reason?: 'initial' | 'retry' | 'refresh' | 'mount'
+  ) => Promise<OrcaProfileAuthStatus | null>
+  createLocalOrcaProfile: (name?: string) => Promise<OrcaProfileSummary | null>
+  switchOrcaProfile: (profileId: string) => Promise<SwitchOrcaProfileResult | null>
+  transferOrcaProfileProject: (
+    args: TransferOrcaProfileProjectArgs
+  ) => Promise<TransferOrcaProfileProjectResult | null>
+}
+
+export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfilesSlice> = (
+  set,
+  get
+) => ({
+  orcaProfiles: [],
+  activeOrcaProfileId: null,
+  orcaProfileAuthStatus: null,
+  orcaProfileAuthStatusError: null,
+  orcaProfileAuthStatusLoading: false,
+  orcaProfileSignInProgress: null,
+  orcaProfilesMultiProfileUi: false,
+  orcaProfilesLoading: false,
+  orcaProfileSwitching: false,
+
+  fetchOrcaProfiles: async () => {
+    set({ orcaProfilesLoading: true })
+    try {
+      const state = await window.api.orcaProfiles.list()
+      set({
+        activeOrcaProfileId: state.activeProfileId,
+        orcaProfiles: state.profiles,
+        orcaProfilesMultiProfileUi: state.multiProfileUi
+      })
+    } catch (err) {
+      console.error('Failed to fetch Orca profiles:', err)
+    } finally {
+      set({ orcaProfilesLoading: false })
+    }
+  },
+
+  fetchOrcaProfileAuthStatus: async () => null,
+  createCloudLinkedOrcaProfile: async () => null,
+  connectCurrentOrcaProfile: async () => null,
+  refreshCurrentOrcaProfileAuth: async () => null,
+  signOutCurrentOrcaProfile: async () => null,
+  selectOrcaProfileOrg: async () => null,
+
+  createLocalOrcaProfile: async (name) => {
+    try {
+      const state = await window.api.orcaProfiles.createLocal({ name })
+      set({
+        activeOrcaProfileId: state.activeProfileId,
+        orcaProfiles: state.profiles
+      })
+      return state.profile
+    } catch (err) {
+      console.error('Failed to create Orca profile:', err)
+      toast.error(
+        translate('auto.store.slices.orca.profiles.612f7f6861', 'Failed to create profile'),
+        {
+          description: readIpcErrorDetail(err) ?? String(err)
+        }
+      )
+      return null
+    }
+  },
+
+  switchOrcaProfile: async (profileId) => {
+    if (!profileId || profileId === get().activeOrcaProfileId) {
+      return { status: 'already-active' }
+    }
+    set({ orcaProfileSwitching: true })
+    try {
+      const result = await window.api.orcaProfiles.switchProfile({ profileId })
+      if (result?.status !== 'relaunching' && result?.status !== 'relaunch-failed') {
+        // Only a committed switch locks the switcher; stale already-active answers must unlock it.
+        set({ orcaProfileSwitching: false })
+      }
+      return result
+    } catch (err) {
+      console.error('Failed to switch Orca profile:', err)
+      set({ orcaProfileSwitching: false })
+      toast.error(
+        translate('auto.store.slices.orca.profiles.7d4bc516ee', 'Failed to switch profile'),
+        {
+          description: readIpcErrorDetail(err) ?? String(err)
+        }
+      )
+      return null
+    }
+  },
+
+  transferOrcaProfileProject: async (args) => {
+    try {
+      const result = await window.api.orcaProfiles.transferProject(args)
+      if (result.status === 'duplicate-target') {
+        toast.error(
+          translate(
+            'auto.store.slices.orca.profiles.f518e89aa5',
+            'Project already exists in that profile'
+          )
+        )
+      }
+      if (result.status === 'transferred' && result.appExit) {
+        set({ orcaProfileSwitching: true })
+      }
+      return result
+    } catch (err) {
+      console.error('Failed to transfer Orca profile project:', err)
+      toast.error(
+        translate('auto.store.slices.orca.profiles.f03ae7f27b', 'Failed to transfer project'),
+        {
+          description: readIpcErrorDetail(err) ?? String(err)
+        }
+      )
+      return null
+    }
+  }
+})

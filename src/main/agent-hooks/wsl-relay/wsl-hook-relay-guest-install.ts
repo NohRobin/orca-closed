@@ -1,0 +1,171 @@
+import {
+  WSL_HOOK_FS_METHODS,
+  wslHookRelayEndpointFilePath
+} from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
+import type { WslRelayDistroState } from './wsl-hook-relay-state'
+import type { ManagedHookDetectionSettings } from '../installation/managed-hook-detection-commands'
+import type { installRemoteManagedAgentHooks } from '../installation/remote-managed-hook-installers'
+import { requestGuestOpenCodeOverlayDir } from './wsl-guest-plugin-install'
+import { installWslGuestHooks } from './wsl-hook-fs-adapter'
+import { REINSTALL_MIN_INTERVAL_MS } from './wsl-hook-relay-deps'
+import type { SshChannelMultiplexer } from '../../ssh/protocol/ssh-channel-multiplexer'
+import { openCodePluginSettingsKey } from '../installation/opencode-plugin-settings'
+import type { PluginSources } from '../../../wsl-guest/plugins/installation/plugin-sources'
+
+type GuestInstallDeps = {
+  installHooks: typeof installRemoteManagedAgentHooks
+  managedHookSettings: () => ManagedHookDetectionSettings
+  pluginSources: () => PluginSources
+  warn: (message: string) => void
+}
+
+type GuestInstallState = {
+  distro: string
+  mux?: SshChannelMultiplexer
+  guestHome?: string
+  claudeAgentViewDir?: string
+  claudeConfigDir?: string
+  opencodeOverlayDir?: string
+  opencode2OverlayDir?: string
+  lastInstallAt?: number
+  lastOpenCodeSettings?: string
+  // Failed attempts throttle retries without claiming the guest accepted those settings.
+  lastAttemptOpenCodeSettings?: string
+  lastInstallMux?: SshChannelMultiplexer
+  installation?: Promise<void>
+}
+
+export async function runWslRelayGuestInstall(
+  deps: GuestInstallDeps,
+  state: GuestInstallState,
+  mux: SshChannelMultiplexer,
+  guestHome: string
+): Promise<void> {
+  if (state.installation) {
+    return state.installation
+  }
+  // Publish ownership before an installer can re-enter the ensure path.
+  const installation = Promise.resolve().then(() =>
+    installGuestHooksAndPlugins(deps, state, mux, guestHome)
+  )
+  state.installation = installation
+  try {
+    await installation
+  } finally {
+    if (state.installation === installation) {
+      state.installation = undefined
+    }
+  }
+}
+
+async function installGuestHooksAndPlugins(
+  deps: GuestInstallDeps,
+  state: GuestInstallState,
+  mux: SshChannelMultiplexer,
+  guestHome: string
+): Promise<void> {
+  if (state.mux !== mux || mux.isDisposed()) {
+    return
+  }
+  if (state.lastInstallMux !== mux) {
+    state.lastOpenCodeSettings = undefined
+  }
+  state.lastInstallMux = mux
+  state.lastInstallAt = Date.now()
+  state.lastAttemptOpenCodeSettings = openCodePluginSettingsKey(deps.managedHookSettings())
+  await installWslGuestHooks({
+    mux,
+    guestHome,
+    distro: state.distro,
+    installHooks: deps.installHooks,
+    settings: deps.managedHookSettings(),
+    warn: deps.warn
+  })
+  // Record plugin overlays for PTY environments only while this relay still owns the state.
+  if (state.mux !== mux || mux.isDisposed()) {
+    return
+  }
+  const currentSettings = deps.managedHookSettings()
+  const settings = currentSettings && {
+    ...currentSettings,
+    disabledTuiAgents: currentSettings.disabledTuiAgents?.slice()
+  }
+  const settingsKey = openCodePluginSettingsKey(settings)
+  state.lastAttemptOpenCodeSettings = settingsKey
+  const overlay = await requestGuestOpenCodeOverlayDir(
+    mux,
+    { ...deps, managedHookSettings: () => settings },
+    state.distro
+  )
+  if (state.mux !== mux || mux.isDisposed()) {
+    return
+  }
+  if (overlay.kind !== 'unavailable') {
+    state.lastOpenCodeSettings = settingsKey
+    state.claudeAgentViewDir = overlay.kind === 'dir' ? overlay.claudeDir : undefined
+    state.claudeConfigDir = overlay.kind === 'dir' ? overlay.claudeConfig : undefined
+    state.opencodeOverlayDir = overlay.kind === 'dir' ? overlay.dir : undefined
+    state.opencode2OverlayDir = overlay.kind === 'dir' ? overlay.dir2 : undefined
+  }
+}
+
+export async function maybeRerunWslRelayGuestInstall(
+  deps: GuestInstallDeps,
+  state: GuestInstallState
+): Promise<void> {
+  let waited = false
+  // Every settled pass can expose newer settings or another waiter's task.
+  for (;;) {
+    try {
+      if (state.installation) {
+        waited = true
+        await state.installation
+        continue
+      }
+      const mux = state.mux
+      const guestHome = state.guestHome
+      const settingsKey = openCodePluginSettingsKey(deps.managedHookSettings())
+      if (
+        !mux ||
+        !guestHome ||
+        mux.isDisposed() ||
+        (state.lastInstallMux === mux &&
+          (waited || Date.now() - (state.lastInstallAt ?? 0) < REINSTALL_MIN_INTERVAL_MS) &&
+          (state.lastOpenCodeSettings === settingsKey ||
+            state.lastAttemptOpenCodeSettings === settingsKey))
+      ) {
+        return
+      }
+      waited = true
+      await runWslRelayGuestInstall(deps, state, mux, guestHome)
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err)
+      deps.warn(`[agent-hooks] WSL hook reinstall for '${state.distro}' failed: ${detail}`)
+    }
+  }
+}
+
+export async function installWslRelayGuestFromHome(
+  deps: GuestInstallDeps,
+  state: WslRelayDistroState,
+  mux: SshChannelMultiplexer,
+  instanceKey: string
+): Promise<void> {
+  const homeResult = (await mux.request(WSL_HOOK_FS_METHODS.home)) as {
+    ok?: boolean
+    home?: string
+    portFallback?: boolean
+    boundPort?: number
+  }
+  if (homeResult?.ok !== true || typeof homeResult.home !== 'string') {
+    throw new Error(`relay for '${state.distro}' returned no home dir`)
+  }
+  if (homeResult.portFallback === true) {
+    deps.warn(
+      `[agent-hooks] WSL hook relay (${state.distro}): preferred port occupied in guest; bound ${homeResult.boundPort ?? 'unknown'} (endpoint-file re-coordination)`
+    )
+  }
+  state.guestHome = homeResult.home
+  state.guestEndpointFilePath = wslHookRelayEndpointFilePath(homeResult.home, instanceKey)
+  await runWslRelayGuestInstall(deps, state, mux, homeResult.home)
+}

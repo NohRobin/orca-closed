@@ -1,0 +1,192 @@
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import React, { useCallback } from 'react'
+import type { WorktreeMeta } from '../../../../../../shared/worktree/meta-types'
+import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
+import type { WorkspaceAttachmentMutation } from '../../../../../../shared/workspace-attachments/workspace-attachment-mutation'
+import { getWorkspaceAttachmentKey } from '../../../../../../shared/workspace-attachments/workspace-attachment-normalization'
+import { buildWorkspaceAttachmentEdits } from '../metadata/worktree-attachment-editing'
+import type { WorktreeCardPrDisplay } from '../review/worktree-card-pr-display'
+import {
+  getReadonlyWorkspaceAttachments,
+  getWorkspaceAttachments
+} from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import { toast } from 'sonner'
+
+import { openLinkedUrlInWorkspaceBrowser } from './worktree-card-linked-url-open'
+import './WorktreeCardMeta'
+import { hasWorktreeCardDetails } from '../metadata/WorktreeCardMetaBadges'
+import { usePromptCacheCountdownStartedAt } from '../activity/CacheTimer'
+import { useIsWorktreePickingSendTarget } from '../activity/use-worktree-agent-send-targets'
+import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
+import { useWorktreeAgentRows } from '../activity/useWorktreeAgentRows'
+import type { WorktreeCardSecondaryDetailsInputs } from './worktree-card-secondary-details-inputs'
+import { useWorktreeBot } from '@/components/bots/use-worktree-bot'
+import { selectBotsEnabled } from '@/lib/bots-enabled'
+
+export function useWorktreeCardSecondaryDetails({
+  worktree,
+  statusPrDisplay,
+  showStatus,
+  showPR,
+  showAutomation,
+  showCli,
+  showBot = true,
+  showComment,
+  showPorts,
+  prDisplay,
+  linkedGiteaPR,
+  newCardStyle,
+  newCardStyleV2,
+  compactCards,
+  cardDetails,
+  agentActivityDisplayMode,
+  workspacePorts,
+  updateWorktreeMeta,
+  settings
+}: WorktreeCardSecondaryDetailsInputs) {
+  // Why: unread lives in the left status lane, so the Status toggle owns both the dot/PR slot and unread emphasis.
+  const showUnreadEmphasis = showStatus && worktree.isUnread
+  const hoverIssue = null
+  const hoverLinearIssue = null
+  const hoverJiraIssue = null
+  const hoverReview = prDisplay?.provider === 'gitea' ? prDisplay : null
+  const statusLaneReview = statusPrDisplay?.provider === 'gitea' ? statusPrDisplay : hoverReview
+  const hoverComment = worktree.comment
+  const metaIssue = null
+  const metaLinearIssue = null
+  const metaJiraIssue = null
+  const metaReview = showPR ? hoverReview : null
+  const metaAutomationProvenance = showAutomation ? worktree.automationProvenance : null
+  const metaCliProvenance = showCli ? worktree.cliProvenance : null
+  const showBotOwner = useAppStoreFields(
+    ['settings', 'orcaProfileAuthStatus', 'hideBotCreatedWorkspaces'],
+    ({ settings: currentSettings, orcaProfileAuthStatus, hideBotCreatedWorkspaces }) =>
+      hideBotCreatedWorkspaces === false &&
+      selectBotsEnabled({ settings: currentSettings, orcaProfileAuthStatus })
+  )
+  const metaBot = useWorktreeBot(
+    worktree,
+    showBot && showBotOwner && settings?.botsEnabled !== false
+  )
+  const metaComment = showComment ? hoverComment : null
+  const showInlineAgentList = cardDetails.inlineAgents
+  const inlineAgentRows = useWorktreeAgentRows(
+    worktree.id,
+    newCardStyle || showInlineAgentList,
+    worktree.hostId
+  )
+  const canFoldInV2 =
+    newCardStyleV2 &&
+    showInlineAgentList &&
+    agentActivityDisplayMode === 'compact' &&
+    inlineAgentRows.length > 0
+  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
+    worktree.id,
+    worktree.hostId,
+    canFoldInV2
+  )
+  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFoldInV2)
+  // Why: must match WorktreeCardAgentsGate's fold, which unfolds while picking a send target.
+  const foldedInNewStyle = canFoldInV2 && !pickingSendTarget && !compactRootListExpanded
+  const inlineAgentRowsVisible =
+    showInlineAgentList &&
+    agentActivityDisplayMode === 'compact' &&
+    inlineAgentRows.length > 0 &&
+    !foldedInNewStyle
+  const showAggregateCacheTimer = !compactCards && !inlineAgentRowsVisible
+  const handleOpenGitHubIssueInOrca = (event: React.MouseEvent): void => event.stopPropagation()
+  const handleOpenReviewInOrca = (
+    event: React.MouseEvent,
+    review: WorktreeCardPrDisplay | null = hoverReview
+  ): void => {
+    event.stopPropagation()
+    if (review?.provider === 'gitea' && review.url) {
+      void openLinkedUrlInWorkspaceBrowser(worktree.id, review.url)
+    }
+  }
+  const openLinkedUrlInBrowser = useCallback(
+    (url: string): void => void openLinkedUrlInWorkspaceBrowser(worktree.id, url),
+    [worktree.id]
+  )
+  const handleOpenIssueInBrowser = openLinkedUrlInBrowser
+  const handleOpenReviewInBrowser = openLinkedUrlInBrowser
+  const canUnlinkReview = hoverReview?.provider === 'gitea' && linkedGiteaPR !== null
+  const hasExplicitLinkedReview = canUnlinkReview
+  const handleUnlinkReview = useCallback(
+    async (item?: WorkspaceAttachment) => {
+      let updates: Partial<WorktreeMeta> & WorkspaceAttachmentMutation
+      if (item) {
+        const initial = getWorkspaceAttachments(worktree)
+        const key = getWorkspaceAttachmentKey(item)
+        const draft = initial.filter((entry) => getWorkspaceAttachmentKey(entry) !== key)
+        updates = buildWorkspaceAttachmentEdits({ initial, draft })
+      } else {
+        if (hoverReview?.provider !== 'gitea') {
+          return
+        }
+        updates = { linkedGiteaPR: null }
+      }
+      const result = await updateWorktreeMeta(worktree.id, updates, {
+        executionHostId: worktree.hostId ?? 'local'
+      })
+      if (!result.ok) {
+        toast.error(result.error)
+      }
+    },
+    [hoverReview, updateWorktreeMeta, worktree]
+  )
+  const handleOpenLinearIssueInOrca = handleOpenGitHubIssueInOrca
+  const reviewInStatusLane = newCardStyle && !newCardStyleV2
+  const hasDetailAttachments =
+    !newCardStyleV2 &&
+    getReadonlyWorkspaceAttachments(worktree).some((item) => item.provider === 'gitea')
+  const hasDetails =
+    hasDetailAttachments ||
+    hasWorktreeCardDetails({
+      issue: metaIssue,
+      linearIssue: metaLinearIssue,
+      jiraIssue: metaJiraIssue,
+      review: newCardStyle ? null : metaReview,
+      comment: metaComment,
+      automationProvenance: metaAutomationProvenance,
+      cliProvenance: metaCliProvenance,
+      bot: metaBot
+    })
+  const hasPorts = showPorts && workspacePorts.length > 0
+  const cacheStartedAt = usePromptCacheCountdownStartedAt(worktree.id, showAggregateCacheTimer)
+  // Reuse subscribed card settings to avoid another per-card listener on every store write.
+  const cacheTtlMs = showAggregateCacheTimer ? (settings?.promptCacheTtlMs ?? 0) : 0
+
+  return {
+    showUnreadEmphasis,
+    hoverIssue,
+    hoverLinearIssue,
+    hoverJiraIssue,
+    hoverReview,
+    statusLaneReview,
+    hoverComment,
+    metaIssue,
+    metaLinearIssue,
+    metaJiraIssue,
+    metaReview,
+    metaAutomationProvenance,
+    metaCliProvenance,
+    metaBot,
+    metaComment,
+    showInlineAgentList,
+    inlineAgentRows,
+    handleOpenGitHubIssueInOrca,
+    handleOpenIssueInBrowser,
+    handleOpenReviewInOrca,
+    canUnlinkReview,
+    handleOpenReviewInBrowser,
+    hasExplicitLinkedReview,
+    handleUnlinkReview,
+    handleOpenLinearIssueInOrca,
+    reviewInStatusLane,
+    hasDetails,
+    hasPorts,
+    cacheStartedAt,
+    cacheTtlMs
+  }
+}

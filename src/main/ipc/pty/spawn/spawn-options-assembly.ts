@@ -1,0 +1,299 @@
+import type { PtyLaunchTarget } from '../host-env/wsl-terminal-spawn'
+import { withClaudeAgentViewPlugin } from '../../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view-launch'
+import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
+import {
+  resolveAvailableWindowsTerminalShell,
+  resolveLocalWindowsAgentStartupShell
+} from '../../../../shared/shell/launch/windows-terminal-shell'
+import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
+import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
+import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
+import { getStartupTerminalIngressIntent } from '../host-env/terminal-startup-color-query-replies'
+import { promoteAgentTeamsShimPath } from '../host-env/path'
+import { resolveConfiguredTerminalShellArgs } from '../host-env/configured-terminal-shell-args'
+import { ptySizes } from '../delivery/visibility-state'
+import { shouldSeedPreAttachPtySize } from '../delivery/attached-pty-size'
+import { applyTerminalImageEnvironment } from './terminal-image-environment'
+import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
+import { withSpawnTerminalMcpServers } from '../../../mcp-servers/terminal/terminal-mcp-spawn-step'
+import { planClaudeRootLaunch } from '../../../../shared/agent-launch/permissions/claude-root-bypass-launch'
+import { applyAgentOutboundGuardEnv } from '../../../../shared/agent-launch/environment/agent-outbound-guard-env'
+import { getAgentLaunchExecutableName } from '../../../../shared/agent-launch/startup/agent-command-line-intent'
+import { injectTerminalProjectEnv } from './terminal-project-env'
+
+type TrustInput = Parameters<typeof applyAgentWorkspaceTrustToSpawn>[0]
+
+export type PtySpawnLaunchOptionsInput = {
+  args: {
+    cols: number
+    rows: number
+    launchAgent?: unknown
+    command?: string
+    commandDelivery?: PtySpawnOptions['commandDelivery']
+    startupCommandDelivery?: PtySpawnOptions['startupCommandDelivery']
+    worktreeId?: string
+    trustWorktreeId?: string
+    tabId?: unknown
+    connectionId?: string | null
+    shellOverride?: string
+    telemetry?: { agent_kind?: unknown }
+  }
+  env: Record<string, string> | undefined
+  /** Mutated: OpenCode prep may add the keys its launch must drop. */
+  envToDelete: string[]
+  launchCommand: string | undefined
+  cwd: string | undefined
+  /** Window only: the renderer validated cwd; a daemon re-validates it in its own process. */
+  prevalidatedCwd?: string
+  isDaemonHostSpawn: boolean
+  preAdoptedStablePane: boolean
+  isNewSession: boolean
+  launchRuntime: PtyLaunchTarget['runtime']
+  expectedWslDistro: string | null
+  requestedAgentTeamsPath: string | undefined
+  shellOverride: string | undefined
+  gitBashAvailable?: boolean
+  paneKey: string | null | undefined
+  sessionId: string | undefined
+  /** Each lane's own admission rule for which caller intents reach the provider. */
+  spawnIntent: PtySpawnOptions['spawnIntent']
+  /** Host history is sampled before preparation; otherwise read it after OpenCode preparation. */
+  historyIsolationEnabled?: boolean
+  headlessHost?: boolean
+  getSettings?: () => GlobalSettings | undefined
+  store: TrustInput['store']
+  claudeAuth: TrustInput['claudeAuth']
+}
+
+export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptionsInput): Promise<{
+  spawnOptions: PtySpawnOptions
+  env: Record<string, string> | undefined
+  launchCommand: string | undefined
+  /** What the host's MCP server list gave the pane; null when it was left as main leaves it. */
+  terminalMcp: TerminalMcpPaneLaunch | null
+}> {
+  const { args } = input
+  const connectionId = args.connectionId ?? undefined
+  const launchAgent = isTuiAgent(args.launchAgent) ? args.launchAgent : undefined
+  const isLocalHostShell = !connectionId && input.launchRuntime !== 'wsl'
+  const shouldResolveLocalGitBash = isLocalHostShell && input.expectedWslDistro === null
+  const resolveLocalShell = (shell: string | undefined) =>
+    process.platform === 'win32' && input.gitBashAvailable !== undefined
+      ? (resolveAvailableWindowsTerminalShell(shell, input.gitBashAvailable) ?? shell)
+      : resolveEffectiveWindowsTerminalShellAsync(shell)
+  const effectiveShellOverride =
+    shouldResolveLocalGitBash && input.shellOverride !== undefined
+      ? await resolveLocalShell(input.shellOverride)
+      : input.shellOverride
+  const effectiveWindowsShell = shouldResolveLocalGitBash
+    ? (effectiveShellOverride ??
+      (await resolveLocalShell(input.getSettings?.()?.terminalWindowsShell)))
+    : (input.shellOverride ?? input.getSettings?.()?.terminalWindowsShell)
+  const shell = resolveStartupShell(
+    input.launchRuntime === 'wsl' ? 'linux' : process.platform,
+    resolveLocalWindowsAgentStartupShell({
+      platform: process.platform,
+      isRemote: !isLocalHostShell,
+      terminalWindowsShell: effectiveWindowsShell
+    })
+  )
+  const openCodeLaunch = await prepareOpenCodePtyLaunch({
+    command: input.launchCommand,
+    agent: launchAgent,
+    env: input.env,
+    envToDelete: input.envToDelete,
+    cwd: input.cwd,
+    connectionId,
+    isFreshLaunch: !input.preAdoptedStablePane && input.launchCommand !== undefined,
+    shell,
+    ...(input.launchRuntime === 'wsl'
+      ? { wsl: { distro: input.expectedWslDistro ?? undefined } }
+      : {})
+  })
+  const settings = input.getSettings?.()
+  const env = { ...openCodeLaunch.env }
+  const effectiveLaunchAgent =
+    launchAgent ?? getAgentLaunchExecutableName(openCodeLaunch.command ?? input.launchCommand)
+  applyAgentOutboundGuardEnv(env, effectiveLaunchAgent, {
+    inheritedEnv: connectionId ? undefined : process.env,
+    platform: connectionId || input.launchRuntime === 'wsl' ? 'linux' : process.platform
+  })
+  applyTerminalImageEnvironment(
+    env,
+    input.envToDelete,
+    launchAgent,
+    settings?.terminalInlineImages,
+    input.headlessHost
+  )
+  const mcp = await withSpawnTerminalMcpServers(input, {
+    launchAgent,
+    command: openCodeLaunch.command,
+    env,
+    shell,
+    connectionId
+  })
+  const pluginDir = !connectionId ? env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
+  const viewedCommand =
+    pluginDir && mcp.command
+      ? withClaudeAgentViewPlugin(mcp.command, pluginDir, shell)
+      : mcp.command
+  // Claude exits as root on its bypass switch; only a shell on this host shares main's uid.
+  const rootLaunch = planClaudeRootLaunch({
+    command: viewedCommand,
+    agent: launchAgent,
+    shell,
+    isRoot: !connectionId && input.launchRuntime !== 'wsl' && process.getuid?.() === 0,
+    env: [env, process.env]
+  })
+  const launchCommand = rootLaunch?.command ?? viewedCommand
+  promoteAgentTeamsShimPath(env, input.requestedAgentTeamsPath)
+  const spawnOptions: PtySpawnOptions = {
+    cols: args.cols,
+    rows: args.rows,
+    cwd: input.cwd,
+    ...(input.prevalidatedCwd && !input.isDaemonHostSpawn
+      ? { prevalidatedCwd: input.prevalidatedCwd }
+      : {}),
+    env,
+    historyIsolationEnabled:
+      input.historyIsolationEnabled ?? settings?.terminalScopeHistoryByWorktree ?? true,
+    ...(input.isNewSession ? { isNewSession: true } : {}),
+    envToDelete: input.envToDelete
+  }
+  if (launchCommand !== undefined) {
+    spawnOptions.command = launchCommand
+  }
+  if (rootLaunch) {
+    spawnOptions.startupNotice = rootLaunch.notice
+  }
+  if (args.commandDelivery !== undefined) {
+    spawnOptions.commandDelivery = args.commandDelivery
+  }
+  if (args.startupCommandDelivery !== undefined) {
+    spawnOptions.startupCommandDelivery = args.startupCommandDelivery
+  }
+  if (launchAgent) {
+    spawnOptions.launchAgent = launchAgent
+  }
+  if (args.worktreeId !== undefined) {
+    spawnOptions.worktreeId = args.worktreeId
+  }
+  if (input.spawnIntent) {
+    spawnOptions.spawnIntent = input.spawnIntent
+  }
+  const startupIngress = getStartupTerminalIngressIntent(args)
+  if (startupIngress) {
+    spawnOptions.startupIngress = startupIngress
+  }
+  const trustWrite = applyAgentWorkspaceTrustToSpawn({
+    launchAgent: args.launchAgent,
+    worktreeId: args.worktreeId,
+    trustWorktreeId: args.trustWorktreeId,
+    cwd: input.cwd,
+    store: input.store,
+    isFreshLaunch: !input.preAdoptedStablePane && launchCommand !== undefined,
+    settings: input.getSettings?.(),
+    env,
+    claudeAuth: input.claudeAuth,
+    wslDistro: input.expectedWslDistro,
+    connectionId: connectionId ?? null,
+    spawnOptions
+  })
+  if (trustWrite) {
+    await trustWrite
+  }
+  if (input.paneKey) {
+    spawnOptions.paneKey = input.paneKey
+  }
+  if (typeof args.tabId === 'string' && args.tabId.length > 0 && args.tabId.length <= 512) {
+    spawnOptions.tabId = args.tabId
+  }
+  if (input.sessionId !== undefined) {
+    spawnOptions.sessionId = input.sessionId
+  }
+  if (!connectionId) {
+    await injectTerminalProjectEnv({
+      store: input.store,
+      worktreeId: args.worktreeId,
+      spawnOptions,
+      env
+    })
+    // Daemon spawns must honor saved Windows shell preference too.
+    if (effectiveShellOverride !== undefined) {
+      spawnOptions.shellOverride = effectiveShellOverride
+    }
+    spawnOptions.terminalShellArgs = resolveConfiguredTerminalShellArgs({
+      connectionId,
+      requestedShellOverride: args.shellOverride,
+      launchCommand,
+      settings: input.getSettings?.()
+    })
+    if (process.platform === 'win32') {
+      // Preserve the PowerShell implementation choice across both provider paths.
+      spawnOptions.terminalWindowsWslDistro = input.expectedWslDistro
+      spawnOptions.terminalWindowsPowerShellImplementation = input.getSettings
+        ? (input.getSettings()?.terminalWindowsPowerShellImplementation ?? 'auto')
+        : undefined
+    }
+  }
+  return { spawnOptions, env, launchCommand, terminalMcp: mcp.pane }
+}
+
+export type PtySpawnSizeSeed = {
+  cachedBeforeAttach: { cols: number; rows: number } | undefined
+  /** The request was a default or a hidden placeholder, not a measured grid. */
+  startGridUnmeasured: boolean
+  rollback: (options?: { reattachId?: string; exitedBeforeSpawnReply?: boolean }) => void
+}
+
+/** Samples and seeds geometry only when preparation reaches this resource. */
+export function seedPtySpawnSize(input: {
+  sessionId: string | undefined
+  sessionAppId: string | undefined
+  isFreshSessionId: boolean
+  requestIsUnmeasured: boolean
+  startGridUnmeasured: boolean
+  cols: number
+  rows: number
+}): PtySpawnSizeSeed {
+  const key = input.sessionAppId ?? input.sessionId
+  const cachedBeforeAttach = key !== undefined ? ptySizes.get(key) : undefined
+  if (
+    input.sessionId !== undefined &&
+    shouldSeedPreAttachPtySize({
+      isFreshSessionId: input.isFreshSessionId,
+      hasCachedSize: cachedBeforeAttach !== undefined,
+      requestIsUnmeasured: input.requestIsUnmeasured
+    })
+  ) {
+    // Daemon output can precede the reply; the grid must exist before byte zero.
+    ptySizes.set(key!, { cols: input.cols, rows: input.rows })
+  }
+  return {
+    cachedBeforeAttach,
+    startGridUnmeasured: input.startGridUnmeasured,
+    rollback: (options) => {
+      if (input.sessionId === undefined || key === options?.reattachId) {
+        return
+      }
+      if (cachedBeforeAttach && !options?.exitedBeforeSpawnReply) {
+        ptySizes.set(key!, cachedBeforeAttach)
+      } else {
+        ptySizes.delete(key!)
+      }
+    }
+  }
+}
+
+/** Takes the acquired seed so teardown and outer failure cannot restore it twice. */
+export function restoreProvisionalPtySize(
+  state: { provisionalPtySize: PtySpawnSizeSeed | undefined },
+  options?: Parameters<PtySpawnSizeSeed['rollback']>[0]
+): void {
+  const seed = state.provisionalPtySize
+  state.provisionalPtySize = undefined
+  seed?.rollback(options)
+}

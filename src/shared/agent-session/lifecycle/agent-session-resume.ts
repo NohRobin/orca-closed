@@ -1,0 +1,251 @@
+import type { SleepingAgentLaunchConfig } from './resume/sleeping-agent-launch-config'
+import { readAgentEffortLevel } from '../../agent-launch/choices/agent-effort-level'
+import { readClaudePermissionMode } from './resume/provider-session-live-settings'
+import type { AgentHookSource } from '../../agent-hook-listener/transport/agent-hook-relay'
+import type {
+  AgentStatusCacheIdentity,
+  RefusedPaneResume
+} from '../../agent-status/contracts/agent-status-ipc-payload'
+import type { AgentStatusState } from '../../agent-status/contracts/agent-status-types'
+import type { AgentMainAgentStatus } from '../../agent-status/lifecycle/main-agent-status'
+import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
+
+export const RESUMABLE_TUI_AGENTS = [
+  'claude',
+  'opencode',
+  'opencode2',
+] as const satisfies readonly TuiAgent[]
+
+export type ResumableTuiAgent = (typeof RESUMABLE_TUI_AGENTS)[number]
+
+export type AgentProviderSessionKey = 'session_id' | 'conversation_id'
+
+export type AgentProviderSessionMetadata = {
+  key: AgentProviderSessionKey
+  id: string
+  /** Prefer hook-reported transcript paths: recent Claude filenames differ from session_id. Claude/Codex still resume by ID; Pi uses session_file as its --session locator. */
+  transcriptPath?: string
+  /** Folder the agent ran in; resume runs there, not the pane's start folder (#16960). */
+  cwd?: string
+  /** Claude's live effort level; resume replays it because Claude restores only its saved per-model default. */
+  effort?: string
+  /** Claude's live permission mode; a resume with no recorded recipe takes its permission from it. */
+  permissionMode?: string
+}
+
+export type { SleepingAgentLaunchConfig } from './resume/sleeping-agent-launch-config'
+
+export type SleepingAgentSessionRecord = {
+  paneKey: string
+  tabId?: string
+  worktreeId: string
+  agent: ResumableTuiAgent
+  providerSession: AgentProviderSessionMetadata
+  prompt: string
+  state: AgentStatusState
+  capturedAt: number
+  updatedAt: number
+  terminalTitle?: string
+  lastAssistantMessage?: string
+  interrupted?: boolean
+  /** The main agent's own status when captured, copied with `interrupted` by `agentVerdictFields`;
+   *  read the verdict through `agentMainAgentVerdict`. */
+  mainAgent?: AgentMainAgentStatus
+  connectionId?: string | null
+  launchConfig?: SleepingAgentLaunchConfig
+  /** Worktree-sleep/legacy records open fresh tabs on activation. quit/live records belong to restored panes; only their cold-restore path consumes them to avoid duplicating warm sessions (#5232). */
+  origin?: 'worktree-sleep' | 'quit' | 'live'
+  /** Explicit-sleep finished panes resume only when their own tab opens; mobile wake must not mount/respawn every slept tab (#11598). */
+  restoreOnTabOpenOnly?: boolean
+  /** The handle main named this pane by when Agent Sleep stopped it; the pane answers to it again after a restart. */
+  terminalHandle?: string
+}
+
+/** A record of a slept pane (worktree sleep, or a legacy record); 'quit'/'live' resume a running agent. */
+export function isPaneSleepRecord(record: Pick<SleepingAgentSessionRecord, 'origin'>): boolean {
+  return record.origin === undefined || record.origin === 'worktree-sleep'
+}
+
+/** Only host-wake sleep records count: live/quit panes restore themselves, and done or tab-open-only panes wait for their tab. */
+export function hasSleptAgentToWake(
+  records: Record<string, SleepingAgentSessionRecord> | undefined,
+  worktreeId: string
+): boolean {
+  return Object.values(records ?? {}).some(
+    (record) =>
+      record.worktreeId === worktreeId &&
+      isPaneSleepRecord(record) &&
+      record.state !== 'done' &&
+      record.restoreOnTabOpenOnly !== true
+  )
+}
+
+const RESUMABLE_TUI_AGENT_SET: ReadonlySet<string> = new Set(RESUMABLE_TUI_AGENTS)
+const PROVIDER_SESSION_ID_MAX_LENGTH = 512
+
+export function hasUnsafeProviderSessionIdChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) {
+      return true
+    }
+  }
+  return false
+}
+
+function normalizeSessionId(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+  const trimmed = value.trim()
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > PROVIDER_SESSION_ID_MAX_LENGTH ||
+    trimmed.startsWith('-') ||
+    hasUnsafeProviderSessionIdChars(trimmed)
+  ) {
+    return null
+  }
+  return trimmed
+}
+
+function readSessionId(record: Record<string, unknown>, keys: readonly string[]): string | null {
+  for (const key of keys) {
+    const normalized = normalizeSessionId(record[key])
+    if (normalized) {
+      return normalized
+    }
+  }
+  return null
+}
+
+/** Read a hook-reported path; recent Claude transcript filenames cannot be reconstructed from session ID. */
+export function readPathFromKeys(
+  record: Record<string, unknown>,
+  keys: readonly string[]
+): string | undefined {
+  for (const key of keys) {
+    const raw = record[key]
+    if (typeof raw !== 'string') {
+      continue
+    }
+    const trimmed = raw.trim()
+    if (trimmed && !hasUnsafeProviderSessionIdChars(trimmed)) {
+      return trimmed
+    }
+  }
+  return undefined
+}
+
+function withTranscriptPath(
+  metadata: AgentProviderSessionMetadata,
+  payload: Record<string, unknown>,
+  keys: readonly string[] = ['transcript_path', 'transcriptPath']
+): AgentProviderSessionMetadata {
+  const transcriptPath = readPathFromKeys(payload, keys)
+  return transcriptPath ? { ...metadata, transcriptPath } : metadata
+}
+
+export function isResumableTuiAgent(value: unknown): value is ResumableTuiAgent {
+  return typeof value === 'string' && RESUMABLE_TUI_AGENT_SET.has(value)
+}
+
+export function normalizeAgentProviderSession(raw: unknown): AgentProviderSessionMetadata | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null
+  }
+  const record = raw as Record<string, unknown>
+  const id = normalizeSessionId(record.id)
+  if ((record.key !== 'session_id' && record.key !== 'conversation_id') || !id) {
+    return null
+  }
+  // Persisted/relay paths cross trust boundaries too; reject controls as for hook paths.
+  const transcriptPath = readPathFromKeys(record, ['transcriptPath'])
+  const cwd = readPathFromKeys(record, ['cwd'])
+  const effort = readAgentEffortLevel(record.effort)
+  const permissionMode = readClaudePermissionMode(record.permissionMode)
+  return {
+    key: record.key,
+    id,
+    ...(transcriptPath ? { transcriptPath } : {}),
+    ...(cwd ? { cwd } : {}),
+    ...(effort ? { effort } : {}),
+    ...(permissionMode ? { permissionMode } : {})
+  }
+}
+
+export function extractAgentProviderSession(
+  source: AgentHookSource,
+  payload: Record<string, unknown>
+): AgentProviderSessionMetadata | null {
+  switch (source) {
+    case 'claude':
+     {
+      const id = readSessionId(payload, ['session_id'])
+      return id ? withTranscriptPath({ key: 'session_id', id }, payload) : null
+    }
+    case 'opencode':
+    case 'opencode2':
+     {
+      const id = readSessionId(payload, ['sessionID'])
+      return id ? { key: 'session_id', id } : null
+    }
+  }
+}
+
+// Preserve the existing import path.
+
+/** A host home check for this exact saved continuation, not a terminal writer claim. */
+export type SavedResumeDecision = {
+  agent: string
+  providerSession: AgentProviderSessionMetadata
+  verdict: 'admitted' | 'chat-home' | 'chat-writing' | 'unverifiable'
+}
+
+/** Antigravity terminal opened on its current login because the selected account could not be restored. */
+export type AntigravityTerminalAccountNotice = {
+  selectedAccount?: string
+  actualAccount?: string
+  reason: string
+}
+
+/** Effective facts of a terminal launch; a refused shell carries no rejected agent metadata. */
+export type TerminalLaunchResult = {
+  savedResumeDecision?: SavedResumeDecision
+  agentResumeUnavailable?: true
+  agentResumeRefused?: 'chat-home' | 'chat-writing' | 'unverifiable'
+  refusedResume?: RefusedPaneResume
+  launchConfig?: SleepingAgentLaunchConfig
+  launchAgent?: TuiAgent
+  launchToken?: string
+  resumeProviderSession?: AgentProviderSessionMetadata
+  antigravityAccountNotice?: AntigravityTerminalAccountNotice
+}
+
+/** Runtime-only source shared by copies of one saved startup. Never persisted or sent to a host. */
+export type SavedResumeStartupSource = {
+  cancelled: boolean
+  record?: SleepingAgentSessionRecord
+  expectedStatus?: AgentStatusCacheIdentity
+}
+
+/** Forward only effective launch facts through each existing terminal envelope. */
+export function terminalLaunchFacts(result: TerminalLaunchResult): TerminalLaunchResult {
+  return {
+    ...(result.savedResumeDecision ? { savedResumeDecision: result.savedResumeDecision } : {}),
+    ...(result.agentResumeUnavailable
+      ? { agentResumeUnavailable: result.agentResumeUnavailable }
+      : {}),
+    ...(result.agentResumeRefused ? { agentResumeRefused: result.agentResumeRefused } : {}),
+    ...(result.refusedResume ? { refusedResume: result.refusedResume } : {}),
+    ...(result.launchConfig ? { launchConfig: result.launchConfig } : {}),
+    ...(result.launchAgent ? { launchAgent: result.launchAgent } : {}),
+    ...(result.launchToken ? { launchToken: result.launchToken } : {}),
+    ...(result.resumeProviderSession
+      ? { resumeProviderSession: result.resumeProviderSession }
+      : {}),
+    ...(result.antigravityAccountNotice
+      ? { antigravityAccountNotice: result.antigravityAccountNotice }
+      : {})
+  }
+}

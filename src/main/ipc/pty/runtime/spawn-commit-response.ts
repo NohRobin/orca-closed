@@ -1,0 +1,24 @@
+import type { RuntimePtySpawnState } from './spawn-state'
+import type { PaneResumeOutcome } from '../../../../shared/workspace-layout/published-layout/workspace-layout-published'
+
+type RuntimeResumeOutcomeState = Pick<RuntimePtySpawnState, 'args' | 'result'>
+
+/** Whether a fresh start resumed the agent it was asked to; a reattach ran no launch command. */
+export function resumeOutcomeOf(ctx: RuntimeResumeOutcomeState): PaneResumeOutcome | null {
+  if (ctx.result.isReattach) {
+    return null
+  }
+  // Refused saved admission removes the request; the spawned shell still carries its outcome.
+  if (ctx.result.agentResumeUnavailable) {
+    return 'resume-unavailable'
+  }
+  return ctx.args.resumeProviderSession ? 'restored' : null
+}
+
+/** Publish resume outcome before binding so the first frame with the new terminal includes it. */
+export function reportRuntimeResumeOutcome(ctx: RuntimeResumeOutcomeState): void {
+  const outcome = ctx.args.onResumeOutcome ? resumeOutcomeOf(ctx) : null
+  if (outcome) {
+    ctx.args.onResumeOutcome?.(ctx.result.id, outcome)
+  }
+}

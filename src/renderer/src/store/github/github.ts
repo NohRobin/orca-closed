@@ -1,0 +1,76 @@
+import { createStore, type StateCreator } from 'zustand'
+import type { AppState } from '../types'
+import type { GitHubSlice } from './github-slice-contract'
+
+export type { GitHubSlice } from './github-slice-contract'
+
+export const createGitHubSlice: StateCreator<AppState, [], [], GitHubSlice> = (set) => {
+  const reviewVisibility = createStore<{
+    cards: readonly string[]
+    reported: readonly string[]
+  }>(() => ({
+    cards: [],
+    reported: []
+  }))
+
+  return {
+    prCache: {},
+    issueCache: {},
+    checksCache: {},
+    commentsCache: {},
+    reviewThreadResolutionsInFlight: {},
+    prRefreshSequences: {},
+    prRefreshStates: {},
+    prVisibleRefreshGeneration: 0,
+    reviewVisibility,
+    setVisibleReviewCardWorktreeIds: (ids) => {
+      reviewVisibility.setState((prev) => ({ ...prev, cards: [...ids] }))
+    },
+    visibleItemPageReviewWorktreeIds: [],
+    setVisibleItemPageReviewWorktreeIds: (ids) => {
+      set({ visibleItemPageReviewWorktreeIds: [...ids] })
+    },
+    workItemsCache: {},
+    fetchPRForBranch: async () => null,
+    fetchIssue: async () => null,
+    fetchPRChecks: async () => [],
+    fetchPRCheckDetails: async () => null,
+    fetchPRComments: async () => [],
+    readPRComments: async () => null,
+    addPRConversationComment: async () => ({ ok: false, error: 'GitHub integration removed' }),
+    addPRReviewCommentReply: async () => ({ ok: false, error: 'GitHub integration removed' }),
+    setPRCommentReaction: async () => false,
+    resolveReviewThread: async () => false,
+    initGitHubCache: async () => {},
+    refreshAllGitHub: () => {},
+    refreshGitHubForWorktree: () => {},
+    refreshGitHubForWorktreeIfStale: () => {},
+    enqueueGitHubPRRefresh: () => {},
+    reportVisibleGitHubPRRefreshCandidates: async () => {},
+    bumpGitHubPRVisibleRefreshGeneration: () => {
+      set((state) => ({ prVisibleRefreshGeneration: state.prVisibleRefreshGeneration + 1 }))
+    },
+    applyGitHubPRRefreshEvent: () => {},
+    getEffectiveGitHubPRRefreshState: () => undefined,
+    expireGitHubPRRefreshState: () => {},
+    getCachedWorkItems: () => null,
+    getWorkItemsSourcesAndError: () => ({ sources: null, error: null }),
+    getWorkItemsAnySourcesForRepo: () => null,
+    fetchWorkItems: async () => undefined,
+    fetchWorkItemsAcrossRepos: async () => undefined,
+    fetchWorkItemsNextPage: async () => undefined,
+    countWorkItemsAcrossRepos: async () => undefined,
+    prefetchWorkItems: () => {},
+    patchWorkItem: () => {},
+    workItemsInvalidationNonce: 0,
+    setIssueSourcePreference: async () => {},
+    evictGitHubRepoCaches: () => {},
+    projectViewCache: {},
+    fetchProjectViewTable: async () => ({ ok: false }),
+    updateProjectFieldValue: async () => ({ ok: false }),
+    clearProjectFieldValue: async () => ({ ok: false }),
+    patchProjectIssueOrPr: async () => ({ ok: false }),
+    patchProjectRowIssueType: async () => ({ ok: false }),
+    patchProjectRowContent: () => {}
+  }
+}
