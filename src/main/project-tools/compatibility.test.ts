@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -91,13 +92,13 @@ it('rejects a profile that would bind a server outside loopback', async () => {
   await expect(inspect(root)).rejects.toThrow()
 })
 
-// Answers 404 until its `ready` file exists, as a server does before its first compile.
+// Records every HTTP request, which a real project could proxy to a business server.
 const SERVER = `
-const { existsSync } = require('node:fs')
+const { appendFileSync } = require('node:fs')
 const { createServer } = require('node:http')
 const arg = (name) => process.argv[process.argv.indexOf(name) + 1]
-createServer((_, response) => {
-  response.statusCode = existsSync('ready') ? 200 : 404
+createServer((request, response) => {
+  appendFileSync('requests', request.url)
   response.end()
 }).listen(Number(arg('--port')), arg('--host'))
 `
@@ -115,7 +116,7 @@ async function viteProject(start: number) {
 }
 
 // Two npm-launched servers must start and be probed; a cold Windows runner needs more than the default.
-it('gives two workspaces separate localhost ports past an occupied one, ready only on success', async () => {
+it('gives two workspaces separate localhost ports past an occupied one, without sending them a request', async () => {
   // A wildcard listener does not stop a loopback bind on every OS, but the port is still taken.
   const occupied = createServer((_, response) => response.end())
   await new Promise<void>((resolve) => occupied.listen(0, resolve))
@@ -126,18 +127,13 @@ it('gives two workspaces separate localhost ports past an occupied one, ready on
   const [first, second] = await Promise.all([viteProject(start), viteProject(start)])
   const [a, b] = await Promise.all([run(first, ['dev']), run(second, ['dev'])])
   await vi.waitFor(() => {
-    expect(a.runs.dev?.ready).toBe(false)
-    expect(b.runs.dev?.ready).toBe(false)
+    expect(a.runs.dev?.ready).toBe(true)
+    expect(b.runs.dev?.ready).toBe(true)
   }, 20_000)
   const ports = [a.runs.dev!.port!, b.runs.dev!.port!]
   expect(new Set([start, ...ports]).size).toBe(3)
   expect([a.runs.dev!.host, b.runs.dev!.host]).toEqual(['localhost', 'localhost'])
-  await vi.waitFor(async () => {
-    expect((await fetch(`http://localhost:${ports[0]}/`)).status).toBe(404)
-  }, 20_000)
-  expect(a.runs.dev!.ready).toBe(false)
-
-  await writeFile(join(first, 'ready'), '')
-  await vi.waitFor(() => expect(a.runs.dev?.ready).toBe(true), 20_000)
-  expect(b.runs.dev?.ready).toBe(false)
+  await Promise.all([closeProject(first), closeProject(second)])
+  expect(existsSync(join(first, 'requests'))).toBe(false)
+  expect(existsSync(join(second, 'requests'))).toBe(false)
 }, 60_000)

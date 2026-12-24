@@ -17,8 +17,8 @@ async function canListen(port: number, host: string) {
   })
 }
 
-/** A wildcard listener can coexist with our loopback bind, so also check that nothing answers. */
-async function answers(port: number, host: string) {
+/** Opens a TCP connection and sends nothing. */
+export async function isListening(port: number, host: string) {
   return new Promise<boolean>((resolve) => {
     const socket = createConnection({ port, host })
     const settle = (value: boolean) => {
@@ -52,7 +52,8 @@ async function isFree(port: number, addresses: string[]) {
       }
       throw error
     })
-    if (free === false || (free && (await answers(port, address)))) {
+    // A wildcard listener can coexist with our loopback bind, so also check that nothing answers.
+    if (free === false || (free && (await isListening(port, address)))) {
       return false
     }
     usable ||= free === true

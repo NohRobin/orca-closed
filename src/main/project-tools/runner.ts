@@ -1,6 +1,5 @@
 import { spawnProcess } from '@orca/process-host'
 import { access, readFile } from 'node:fs/promises'
-import { get } from 'node:http'
 import { join, delimiter, isAbsolute } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
@@ -12,7 +11,7 @@ import type {
   ProjectSnapshot
 } from '../../shared/project-tools'
 import { catalog } from './catalog'
-import { releasePort, reservePort } from './local-port'
+import { isListening, releasePort, reservePort } from './local-port'
 
 async function firstExisting(paths: string[]) {
   for (const path of paths) {
@@ -147,26 +146,17 @@ function start(session: Session, command: ProjectCommand) {
     })
     const port = run.port
     if (port) {
+      const host = run.host ?? '127.0.0.1'
       let delay = 400
-      const probe = () => {
-        const request = get({ host: run.host, port, path: '/', agent: false }, (response) => {
-          // Vite answers / with a redirect when the project sets a base path.
-          const code = response.statusCode ?? 0
-          run.ready = code >= 200 && code < 400
-          response.destroy()
-        })
-        request.setTimeout(1500, () => request.destroy())
-        request.once('error', () => {
-          run.ready = false
-        })
-        request.once('close', () => {
-          if (run.status === 'running') {
-            delay = Math.min(delay * 2, 5000)
-            timer = setTimeout(probe, delay)
-          }
-        })
+      // Connect only: a project may proxy any HTTP path to a business server.
+      const probe = async () => {
+        run.ready = await isListening(port, host)
+        if (run.status === 'running' && !run.ready) {
+          delay = Math.min(delay * 2, 5000)
+          timer = setTimeout(() => void probe(), delay)
+        }
       }
-      timer = setTimeout(probe, delay)
+      timer = setTimeout(() => void probe(), delay)
     }
   }
   void launch().catch((error) => {
