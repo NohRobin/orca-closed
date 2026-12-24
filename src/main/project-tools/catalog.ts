@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { qualityChecks, type ProjectCommand } from '../../shared/project-tools'
 
 const groups = {
@@ -10,11 +11,16 @@ const groups = {
   다국어: ['i18n', 'i18n:check'],
   검사: ['type-check', 'lint', 'format', 'test:affected', 'e2e', 'report']
 }
-const profileSchema = z
-  .object({
-    groups: z.record(z.string().min(1).max(60), z.array(z.string().regex(/^[a-zA-Z0-9][\w:.-]*$/)))
-  })
-  .strict()
+const profileSchema = lazyZodSchema(() =>
+  z
+    .object({
+      groups: z.record(
+        z.string().min(1).max(60),
+        z.array(z.string().regex(/^[a-zA-Z0-9][\w:.-]*$/))
+      )
+    })
+    .strict()
+)
 async function read(root: string, name: string) {
   const path = join(root, name)
   const file = await lstat(path)

@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer, createConnection } from 'node:net'
@@ -92,7 +92,12 @@ async function invocation(root: string, command: ProjectCommand, port?: number) 
   return { file: node, args: [npm, ...args] }
 }
 
-type Job = { run: ProjectRun; done: Promise<void>; child?: ChildProcess; stopping?: Promise<void> }
+type Job = {
+  run: ProjectRun
+  done: Promise<void>
+  child?: ReturnType<typeof spawnProcess>
+  stopping?: Promise<void>
+}
 type Session = { closing?: boolean; view: ProjectSnapshot; jobs: Map<string, Job> }
 const sessions = new Map<string, Session>()
 function start(session: Session, command: ProjectCommand) {
@@ -108,7 +113,7 @@ function start(session: Session, command: ProjectCommand) {
     run.log = (run.log + stripVTControlCharacters(data)).slice(-24000)
   }
   const finish = (ok: boolean) => {
-    clearInterval(timer)
+    clearTimeout(timer)
     if (run.port) {
       reserved.delete(run.port)
     }
@@ -134,9 +139,10 @@ function start(session: Session, command: ProjectCommand) {
       finish(false)
       return
     }
-    const child = spawn(file, args, {
+    const child = spawnProcess({
+      program: file,
+      args,
       cwd: root,
-      windowsHide: true,
       detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
@@ -148,8 +154,8 @@ function start(session: Session, command: ProjectCommand) {
       }
     })
     job.child = child
-    child.stdout.setEncoding('utf8').on('data', append)
-    child.stderr.setEncoding('utf8').on('data', append)
+    child.stdout?.setEncoding('utf8').on('data', append)
+    child.stderr?.setEncoding('utf8').on('data', append)
     child.on('error', (error) => append(error.message))
     child.once('close', (code, signal) => {
       append(`\n종료: ${String(signal ?? code)}`)
@@ -157,17 +163,25 @@ function start(session: Session, command: ProjectCommand) {
     })
     const port = run.port
     if (port) {
-      timer = setInterval(() => {
+      let delay = 400
+      const probe = () => {
         const socket = createConnection({ host, port })
         socket.setTimeout(500, () => socket.destroy())
-        socket.on('error', () => {
+        socket.once('error', () => {
           run.ready = false
         })
-        socket.on('connect', () => {
+        socket.once('connect', () => {
           run.ready = true
           socket.destroy()
         })
-      }, 800)
+        socket.once('close', () => {
+          if (run.status === 'running') {
+            delay = Math.min(delay * 2, 5000)
+            timer = setTimeout(probe, delay)
+          }
+        })
+      }
+      timer = setTimeout(probe, delay)
     }
   }
   void launch().catch((error) => {

@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetDescription
 } from '@/components/ui/sheet'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import {
@@ -17,6 +18,8 @@ import {
   type ProjectRequest,
   type ProjectSnapshot
 } from '../../../../shared/project-tools'
+
+const loadAgentLauncher = () => import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab')
 
 const labels = { running: '실행 중', passed: '성공', failed: '실패', cancelled: '취소됨' }
 export function DevelopmentButton() {
@@ -91,15 +94,13 @@ function Panel({
       }
     }
     void read('inspect')
-    const timer = setInterval(
-      () => {
-        void read('status')
-      },
-      running ? 800 : 3000
-    )
+    const dispose = installWindowVisibilityInterval({
+      run: () => void read('status'),
+      intervalMs: running ? 800 : 3000
+    })
     return () => {
       disposed = true
-      clearInterval(timer)
+      dispose()
     }
   }, [id, busy, pending, running])
   async function send(req: ProjectRequest) {
@@ -109,13 +110,10 @@ function Panel({
     try {
       const result = await window.api.projectTools?.(req)
       setView(result)
-      return result
     } catch (e) {
       setError(String(e))
-      return undefined
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   async function run(names: string[], approve = false) {
     if (!view) {
@@ -130,8 +128,7 @@ function Panel({
     await send({ worktreeId: id, action: 'run', names, revision: view.revision, approve })
   }
   async function ask(name: string, log: string) {
-    const { launchAgentInNewTabWithOutcome } =
-      await import('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab')
+    const { launchAgentInNewTabWithOutcome } = await loadAgentLauncher()
     const result = launchAgentInNewTabWithOutcome({
       requestId: createNonSecureContextUuid(),
       agent,
