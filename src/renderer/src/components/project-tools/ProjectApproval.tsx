@@ -7,6 +7,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ProjectSnapshot } from '../../../../shared/project-tools'
 
 export function ProjectApproval({
@@ -22,6 +23,7 @@ export function ProjectApproval({
   cancel: () => void
   approve: () => void
 }) {
+  const t = useTranslate()
   return (
     <Dialog
       open={!!pending}
@@ -33,10 +35,13 @@ export function ProjectApproval({
     >
       <DialogContent surface="security" scrollable initialFocus="cancel">
         <DialogHeader>
-          <DialogTitle>프로젝트 스크립트를 신뢰하시겠습니까?</DialogTitle>
+          <DialogTitle>{t('projectTools.trustTitle', 'Trust this project’s scripts?')}</DialogTitle>
           <DialogDescription className="break-all">
-            {view.root} — 스크립트는 사용자 권한으로 파일과 네트워크에 접근할 수 있습니다. 이
-            세션에서 아래 목록을 신뢰하며 선택한 항목만 실행합니다.
+            {t(
+              'projectTools.trustDescription',
+              '{{value0}} — scripts can use files and the network with your permissions. This session trusts the list below and runs only the ones you selected.',
+              { value0: view.root }
+            )}
           </DialogDescription>
         </DialogHeader>
         {view.commands
@@ -44,19 +49,20 @@ export function ProjectApproval({
           .map((c) => (
             <div key={c.name} className="break-all text-sm">
               <strong>
-                {pending?.includes(c.name) ? '실행 · ' : ''}
-                {c.script}
+                {pending.includes(c.name)
+                  ? t('projectTools.willRun', 'Run · {{value0}}', { value0: c.script })
+                  : c.script}
               </strong>
               <pre className="whitespace-pre-wrap">{c.body}</pre>
-              {c.server && '로컬 전용 자동 포트 적용'}
+              {c.server && t('projectTools.localPort', 'Local only, with an automatic port')}
             </div>
           ))}
         <DialogFooter>
           <Button data-dialog-cancel variant="ghost" onClick={() => cancel()}>
-            취소
+            {t('projectTools.cancel', 'Cancel')}
           </Button>
           <Button disabled={busy} onClick={() => approve()}>
-            신뢰하고 실행
+            {t('projectTools.trustRun', 'Trust and run')}
           </Button>
         </DialogFooter>
       </DialogContent>

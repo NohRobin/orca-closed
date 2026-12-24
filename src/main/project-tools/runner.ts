@@ -1,7 +1,6 @@
 import { spawnProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { createServer, createConnection } from 'node:net'
+import { access, readFile } from 'node:fs/promises'
+import { get } from 'node:http'
 import { join, delimiter, isAbsolute } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
@@ -13,41 +12,27 @@ import type {
   ProjectSnapshot
 } from '../../shared/project-tools'
 import { catalog } from './catalog'
+import { releasePort, reservePort } from './local-port'
 
-const host = '127.0.0.1'
-const reserved = new Set<number>()
-async function reserve(start: number) {
-  for (let port = start; port < start + 100; port++) {
-    if (reserved.has(port)) {
-      continue
+async function firstExisting(paths: string[]) {
+  for (const path of paths) {
+    if (
+      await access(path).then(
+        () => true,
+        () => false
+      )
+    ) {
+      return path
     }
-    reserved.add(port)
-    const free = await new Promise<boolean>((resolve, reject) => {
-      const server = createServer()
-      server.once('error', (error: NodeJS.ErrnoException) => {
-        if (error.code === 'EADDRINUSE' || error.code === 'EACCES') {
-          resolve(false)
-        } else {
-          reject(error)
-        }
-      })
-      server.listen(port, host, () => server.close(() => resolve(true)))
-    }).catch((error) => {
-      reserved.delete(port)
-      throw error
-    })
-    if (free) {
-      return port
-    }
-    reserved.delete(port)
   }
-  throw new Error('사용 가능한 포트가 없습니다.')
+  return undefined
 }
 
 async function invocation(root: string, command: ProjectCommand, port?: number) {
+  const host = command.host ?? '127.0.0.1'
   const windows = process.platform === 'win32'
   const paths = (process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
-  const node = paths.map((p) => join(p, windows ? 'node.exe' : 'node')).find((p) => existsSync(p))
+  const node = await firstExisting(paths.map((p) => join(p, windows ? 'node.exe' : 'node')))
   if (command.server === 'storybook' || command.prettierTargets) {
     const tool = command.prettierTargets ? 'prettier' : 'storybook'
     const base = join(root, 'node_modules', tool)
@@ -83,9 +68,9 @@ async function invocation(root: string, command: ProjectCommand, port?: number) 
   if (!windows) {
     return { file: 'npm', args }
   }
-  const npm = paths
-    .map((p) => join(p, 'node_modules', 'npm', 'bin', 'npm-cli.js'))
-    .find((p) => existsSync(p))
+  const npm = await firstExisting(
+    paths.map((p) => join(p, 'node_modules', 'npm', 'bin', 'npm-cli.js'))
+  )
   if (!node || !npm) {
     throw new Error('PATH에서 Node.js 또는 npm을 찾지 못했습니다.')
   }
@@ -115,7 +100,7 @@ function start(session: Session, command: ProjectCommand) {
   const finish = (ok: boolean) => {
     clearTimeout(timer)
     if (run.port) {
-      reserved.delete(run.port)
+      releasePort(run.port)
     }
     if (run.status === 'running') {
       run.status = ok ? 'passed' : 'failed'
@@ -127,9 +112,8 @@ function start(session: Session, command: ProjectCommand) {
   }
   async function launch() {
     if (command.server) {
-      run.port = await reserve(
-        command.server === 'storybook' ? 6006 : command.name === 'preview' ? 4173 : 5173
-      )
+      run.host = command.host ?? '127.0.0.1'
+      run.port = await reservePort(command.startPort ?? 5173, run.host)
     }
     const { file, args } = await invocation(root, command, run.port)
     if ((await catalog(root)).revision !== revision) {
@@ -165,16 +149,17 @@ function start(session: Session, command: ProjectCommand) {
     if (port) {
       let delay = 400
       const probe = () => {
-        const socket = createConnection({ host, port })
-        socket.setTimeout(500, () => socket.destroy())
-        socket.once('error', () => {
+        const request = get({ host: run.host, port, path: '/', agent: false }, (response) => {
+          // Vite answers / with a redirect when the project sets a base path.
+          const code = response.statusCode ?? 0
+          run.ready = code >= 200 && code < 400
+          response.destroy()
+        })
+        request.setTimeout(1500, () => request.destroy())
+        request.once('error', () => {
           run.ready = false
         })
-        socket.once('connect', () => {
-          run.ready = true
-          socket.destroy()
-        })
-        socket.once('close', () => {
+        request.once('close', () => {
           if (run.status === 'running') {
             delay = Math.min(delay * 2, 5000)
             timer = setTimeout(probe, delay)

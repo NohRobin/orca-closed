@@ -27,16 +27,12 @@
     "rowCount_other": "{{count}} items"
   },
   "agentCliUpdate": {
-    "auggieProduct": "Auggie",
     "claudeProduct": "Claude Code",
-    "gooseProduct": "Goose CLI",
     "machinesCount": "{{count}} machines",
     "machinesCount_one": "{{count}} machine",
     "machinesCount_other": "{{count}} machines",
-    "mimoCodeProduct": "MiMo Code",
     "opencode2Product": "OpenCode 2",
     "opencodeProduct": "OpenCode",
-    "qwenCodeProduct": "Qwen Code",
     "retryFailedCount_one": "Retry failed ({{count}})",
     "retryFailedCount_other": "Retry failed ({{count}})",
     "updateAllCount_one": "Update all ({{count}})",
@@ -630,6 +626,7 @@
             "appearanceWrite": "Publish and select desktop application, editor and terminal colors",
             "automationRead": "Read your automations: their names, prompts, agents, projects, workspaces and schedules",
             "automationWrite": "Create automations that start agents in your projects on a schedule, even when the plugin is not running, and change or delete them (Orca asks you first for ones the plugin did not create, and before it changes what one with extra agent settings runs)",
+            "historyRead": "Read the list of your past agent sessions on this computer, from the history files of the coding agents Orca supports, including running WSL distributions on Windows (not SSH or other machines, Antigravity IDE conversations or subagent transcripts): each session's title, which is often the start of its first message, agent, workspace, branch, times, and message and token counts; never the conversation itself",
             "workspaceCreate": "Create workspaces (new Git branches and worktrees) in your projects, local and SSH; a project's setup script runs as its settings say"
           }
         },
@@ -1228,11 +1225,6 @@
         }
       }
     },
-    "runtime": {
-      "githubCheckDetailsTimeout": {
-        "timedOut": "Timed out loading check details."
-      }
-    },
     "store": {
       "slices": {
         "worktrees": {
@@ -1323,92 +1315,10 @@
     }
   },
   "bots": {
-    "access": {
-      "adviceHeading": "Before you share",
-      "controlBrief": "They can act as you here.",
-      "controlBriefIfAdded": "Anyone you add can act as you here.",
-      "controlBriefIfAddedOnHost": "Anyone you add can act as you on {{computer}}.",
-      "controlBriefOnHost": "They can act as you on {{computer}}.",
-      "controlMany": "They can use {{name}} to work on {{computer}} as you: run commands, open and change files, and use your connected accounts.",
-      "controlNone": "Anyone you add can use {{name}} to work on {{computer}} as you: run commands, open and change files, and use your connected accounts.",
-      "controlOne": "{{person}} can use {{name}} to work on {{computer}} as you: run commands, open and change files, and use your connected accounts.",
-      "executionComputer": "the computer this agent runs on",
-      "fixAsk": "Start new conversations in Ask for approval",
-      "fixAskAction": "Switch",
-      "fixAskConfirm": "Start new conversations in Ask for approval?",
-      "fixAskDetail": "{{name}} asks before more of its work. Whoever asked can still approve. Conversations already open keep their permission.",
-      "fixAskDone": "New conversations start in Ask for approval.",
-      "fixGoogle": "Turn off Google for {{name}}",
-      "fixGoogleAction": "Turn off",
-      "fixGoogleDetail": "For everyone, you included, from its next Google request.",
-      "fixGoogleDone": "Google is off for {{name}}.",
-      "fixOnlyMe": "Keep {{name}} to yourself",
-      "fixOnlyMeAction": "Keep only me",
-      "fixOnlyMeConfirm": "Keep {{name}} to yourself?",
-      "fixOnlyMeConfirmDetail": "{{people}} can no longer ask {{name}}. Giving them access again asks you first.",
-      "fixOnlyMeDetail": "Removes the people you added here.",
-      "fixOnlyMeFailed": "Couldn’t remove {{names}}. Try again.",
-      "here": "here",
-      "newBot": "New bot…",
-      "onlyYouApprove": "If it asks, only you can approve.",
-      "peopleOrOwnerApprove": "If it asks, only you and invited people can approve.",
-      "permissionFellBack": "{{agent}} has no {{mode}} mode, so {{name}} uses Ask for approval.",
-      "reachComputer": "Your files, commands and accounts on {{computer}}",
-      "reachComputerDetail": "As you, as far as the permission below allows.",
-      "reachGoogleCalendar": "Use your calendar",
-      "reachGoogleDocs": "Read and edit your Docs",
-      "reachGoogleDrive": "Use your Drive files",
-      "reachGoogleEmail": "Read and send your email",
-      "reachGoogleSheets": "Read and edit your Sheets",
-      "reachGoogleUnknown": "Your Google account, as far as you allowed it when you signed in",
-      "reachHeading": "What {{name}} can reach",
-      "reachPermission": "New conversations start in {{mode}}",
-      "reachPermissionUnknown": "New conversations start from Settings → Agents",
-      "separateBot": "A separate bot for the team gets its own permission, Google switch and tools. It still runs on {{computer}} as you.",
-      "summaryMany": "You and {{count}} other people can ask {{name}}.",
-      "summaryOne": "You and {{person}} can ask {{name}}.",
-      "summaryOnlyYou": "Only you can ask {{name}}.",
-      "summarySome": "You, {{people}} and {{last}} can ask {{name}}.",
-      "there": "there",
-      "thisComputer": "this computer",
-      "thisServer": "this server",
-      "trust": "Add only people you’d trust at your keyboard.",
-      "whoeverAskedApproves": "If it asks, whoever asked can approve.",
-      "yourComputer": "your computer"
-    },
     "accessRequest": {
-      "decideFailed": "Couldn’t save your answer. Try again.",
-      "expired": "This request was already opened or has expired. Open the bot’s settings to see what is waiting.",
-      "failed": "Couldn’t open this request. Check your connection, then try again.",
-      "notHere": "This request is for a bot on another computer. Open the link on the computer that runs it.",
-      "notOwner": "This request is for another Orca account. Sign in as the bot’s owner to review it."
+      "failed": "Couldn’t open this request. Check your connection, then try again."
     },
     "apps": {
-      "composioLine": {
-        "airtable": "Bases, tables and records",
-        "asana": "Tasks, projects and comments",
-        "box": "Files and folders",
-        "calendly": "Events, invitees and booking links",
-        "clickup": "Tasks, lists and docs",
-        "confluence": "Pages, spaces and comments",
-        "dropbox": "Files and folders",
-        "figma": "Files, comments and components",
-        "hubspot": "Contacts, companies, deals and tickets",
-        "intercom": "Conversations, contacts and articles",
-        "microsoft_teams": "Chats, channels and meetings",
-        "miro": "Boards, sticky notes and frames",
-        "monday": "Boards, items and updates",
-        "notion": "Pages, databases and comments",
-        "one_drive": "Files and folders",
-        "outlook": "Mail, calendar and contacts",
-        "reddit": "Posts, comments and subreddits",
-        "salesforce": "Accounts, leads and opportunities",
-        "sentry": "Issues, events and releases",
-        "stripe": "Payments, customers and invoices",
-        "trello": "Boards, lists and cards",
-        "zendesk": "Tickets, users and help center articles",
-        "zoom": "Meetings, recordings and transcripts"
-      },
       "line": {
         "airtable": "Query and edit bases, tables and records",
         "atlassian": "Jira issues and Confluence pages",
@@ -1540,6 +1450,14 @@
       "toolValueMissing": "Enter a value for each row, or remove the row.",
       "toolValuesUnmoved": "A tool still holds its saved values. Reopen the bot’s tools to move them."
     },
+    "firstScreen": {
+      "githubMany_one": "GitHub: {{count}} open PRs of yours",
+      "githubMany_other": "GitHub: {{count}} open PRs of yours",
+      "linearMany_one": "Linear: {{count}} open issues assigned to you",
+      "linearMany_other": "Linear: {{count}} open issues assigned to you",
+      "linearMore_one": "Linear: {{count}}+ open issues assigned to you",
+      "linearMore_other": "Linear: {{count}}+ open issues assigned to you"
+    },
     "groups": {
       "allBotsCount": "All bots · {{count}}",
       "correctMention": "Correct mention",
@@ -1658,7 +1576,12 @@
       "youAndOthers_other": "You and {{count}} others"
     },
     "share": {
-      "ownersComputer": "{{name}}’s computer"
+      "ownersComputer": "{{name}}’s computer",
+      "view": "View"
+    },
+    "sharedActions": {
+      "needYou_one": "{{count}} needs you",
+      "needYou_other": "{{count}} need you"
     },
     "upNext": {
       "newSuggestions": "{{count}} new suggestions · click to see",
@@ -1673,10 +1596,6 @@
       "moreAgents": "{{count}} more agents",
       "moreAgents_one": "{{count}} more agent",
       "moreAgents_other": "{{count}} more agents"
-    },
-    "sharedActions": {
-      "needYou_one": "{{count}} needs you",
-      "needYou_other": "{{count}} need you"
     }
   },
   "browser": {
@@ -1822,7 +1741,6 @@
         "mergeRequestTitleUnreadable": "Could not read the current merge request title",
         "projectUnresolved": "Could not resolve GitLab project for this repository",
         "rateLimited": "GitLab rate limit hit. Try again in a few minutes.",
-        "readyForReviewUpdateRequired": "Marking a merge request ready requires a newer Orca server. Update the server and try again.",
         "readyTitleConflict": "Cannot update the title while marking a merge request ready",
         "unexpectedResponse": "Unexpected response from GitLab"
       },
@@ -2144,11 +2062,6 @@
         "modelApplyFailed": "Could not apply model {{value}}.",
         "modelPickerFailed": "Could not open the model picker."
       },
-      "connectorAsker": {
-        "earlierMessages": "{{count}} earlier messages in the thread",
-        "earlierMessages_one": "{{count}} earlier message in the thread",
-        "earlierMessages_other": "{{count}} earlier messages in the thread"
-      },
       "failureWords": {
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
         "agentCommandFailed": "{{agent}}'s Command in Settings → Agents didn't start {{agent}}: {{detail}}. Change it or reset it.",
@@ -2180,6 +2093,7 @@
         "autoPermissionUnavailable": "{{agent}} doesn't offer Approve for me on this computer or account. Choose another permission, then retry your message.",
         "backgroundTaskNotStopped": "The background task wasn't stopped.",
         "backgroundTasksNotStopped": "The background tasks weren't stopped.",
+        "botToolsGatewayOutdated": "{{agent}}'s gateway is still running an older copy of Orca's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
         "botToolsNeedStatusHooks": "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
         "cancelUnconfirmed": "Cancellation was not confirmed.",
         "cancelled": "This message was withdrawn before the agent started it.",
@@ -2203,6 +2117,7 @@
         "compactionFailed": "Compaction failed.",
         "compactionFailedQuoted": "Compaction failed: {{detail}}.",
         "compactionUnconfirmed": "Compaction completion is unconfirmed.",
+        "conversationOpenElsewhere": "Another Codex window, terminal or chat has this conversation open. Close it there and try again.",
         "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",
         "couldNotRestart": "{{agent}} couldn't restart.",
         "couldNotStart": "{{agent}} couldn't start.",
@@ -2263,6 +2178,7 @@
         "selectedModel": "the selected model",
         "sendAgainToTryOnceMore": "Send your message again to try once more.",
         "sendToTryAgain": "Send your message to try again.",
+        "sessionBackendChanged": "Antigravity is signed in differently now, so this chat continues in a new conversation that includes its earlier messages.",
         "sessionNotRestored": "{{agent}} couldn't reopen its earlier session, so this chat continues in a new one. {{agent}} doesn't remember the earlier messages.",
         "sessionReplacedForMcpServers": "This chat's saved conversation may have an outdated MCP server setup, so it continues in a new conversation with its earlier messages.",
         "sessionRestoredWithHistory": "{{agent}} couldn't reopen its earlier session, so this chat continues in a new conversation that includes its earlier messages.",
@@ -2289,6 +2205,14 @@
       "goal": {
         "checks_one": "{{count}} check",
         "checks_other": "{{count}} checks"
+      },
+      "goalControl": {
+        "noGoal": "Codex has no goal to change in this chat. Set one with /goal followed by the objective.",
+        "pauseUnconfirmed": "Codex stopped running, but its goal pause was not confirmed. Check the goal before continuing.",
+        "settingsRejected": "Codex could not apply the selected model and effort. This goal change was not sent. Check the selection and try again.",
+        "settingsUnconfirmed": "Codex did not confirm the selected model and effort. This goal change was not sent. Check the chat and try again.",
+        "stopUnconfirmed": "Codex could not confirm Stop. Check the chat before continuing.",
+        "workloadUnconfirmed": "Codex accepted Stop. Orca could not verify that all background work ended. Check for running commands before continuing."
       },
       "lookAround": {
         "turnedOff_one": "Look around turned off: the last {{count}} look failed. Turn it back on in Settings.",
@@ -2349,9 +2273,9 @@
         "permissionNextMessage": "{{mode}} applies from your next message. Stop this reply to apply it now.",
         "permissionOwnNextMessage": "{{agent}} settings apply from your next message. Stop this reply to apply them now.",
         "plan": "Plan",
-        "restartContinued": "Orca asked the agent to continue after the restart.",
         "restartContinueRefused": "Orca couldn't continue this chat after the restart. Send a message to continue it.",
         "restartContinueUnconfirmed": "Orca asked this agent to continue after the restart but couldn't confirm it did. Check its latest reply before sending another message.",
+        "restartContinued": "Orca asked the agent to continue after the restart.",
         "restartNotConnected": "Orca couldn't reconnect this chat after the restart, so it didn't ask the agent to continue.",
         "stoppedBeforeStart": "Stopped manually"
       },
@@ -2872,10 +2796,7 @@
   "hostCopy": {
     "claudeUnrenderableContent": "Claude sent content Orca cannot display yet",
     "commandNotStarted": "The command has not started yet.",
-    "desktopClientSteps": "In Google Cloud Console, open Credentials ({{page}}), choose Create credentials › OAuth client ID › Desktop app, then click Download JSON in the \"OAuth client created\" dialog.",
     "gitAmInProgress": "Finish or abort the git am in progress before committing.",
-    "googleClientFileWebClient": "This is a Web app client. Choose a Desktop app client. {{steps}}",
-    "googleReadinessUnreachable": "Couldn't reach Google.",
     "mcpServerRemoved": "Orca removed this server. Your next message restarts the chat without it.",
     "noMergeInProgress": "There is no merge in progress.",
     "orcaAccountCertificateFailed": "Orca couldn’t verify the sign-in server’s certificate ({{code}}). Check your network or proxy settings.",
@@ -2885,8 +2806,7 @@
     "skillSourceClaudePlugin": "Claude plugin {{plugin}}",
     "skillSourceClaudePlugins": "Claude plugins",
     "skillSourceRepo": "Repo {{name}}",
-    "transcriptUnavailable": "Transcript unavailable",
-    "keychainUnanswered": "The keychain didn't answer. Unlock it and try again."
+    "transcriptUnavailable": "Transcript unavailable"
   },
   "languages": {
     "pluginsDisabledCount_one": "{{count}} community translation needs plugins turned on.",

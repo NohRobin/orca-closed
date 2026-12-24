@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, isAbsolute } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { qualityChecks, type ProjectCommand } from '../../shared/project-tools'
@@ -11,16 +11,51 @@ const groups = {
   다국어: ['i18n', 'i18n:check'],
   검사: ['type-check', 'lint', 'format', 'test:affected', 'e2e', 'report']
 }
-const profileSchema = lazyZodSchema(() =>
-  z
+const profileSchema = lazyZodSchema(() => {
+  const port = z.number().int().min(1).max(65535)
+  return z
     .object({
-      groups: z.record(
-        z.string().min(1).max(60),
-        z.array(z.string().regex(/^[a-zA-Z0-9][\w:.-]*$/))
-      )
+      groups: z
+        .record(z.string().min(1).max(60), z.array(z.string().regex(/^[a-zA-Z0-9][\w:.-]*$/)))
+        .optional(),
+      server: z
+        .object({
+          host: z.enum(['localhost', '127.0.0.1']).optional(),
+          dev: port.optional(),
+          preview: port.optional(),
+          storybook: port.optional()
+        })
+        .strict()
+        .optional()
     })
     .strict()
-)
+})
+
+async function missingNodeEntry(root: string, body: string) {
+  for (const match of body.matchAll(
+    /(?:^|[&|;]\s*)(?:cross-env(?:-shell)?\s+)?(?:\w+=[^\s&|;]*\s+)*node(?:\.exe)?\s+(?:"([^"]+)"|'([^']+)'|([^\s&|;]+))/g
+  )) {
+    const file = match[1] ?? match[2] ?? match[3] ?? ''
+    if (
+      file.startsWith('-') ||
+      isAbsolute(file) ||
+      /[:$%]/.test(file) ||
+      file.split(/[\\/]/).includes('..') ||
+      !/\.[cm]?[jt]s$/i.test(file)
+    ) {
+      continue
+    }
+    const entry = await lstat(join(root, file)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') {
+        throw error
+      }
+    })
+    if (!entry || entry.isDirectory()) {
+      return file
+    }
+  }
+  return undefined
+}
 async function read(root: string, name: string) {
   const path = join(root, name)
   const file = await lstat(path)
@@ -53,12 +88,10 @@ export async function catalog(root: string) {
   const scripts = z
     .object({ scripts: z.record(z.string(), z.string()).default({}) })
     .parse(JSON.parse(manifest)).scripts
-  const revision = createHash('sha256')
-    .update(JSON.stringify([root, manifest, profile, await optional(root, '.npmrc')]))
-    .digest('hex')
+  const config = profileSchema.parse(profile ? JSON.parse(profile) : {})
   const commands: ProjectCommand[] = []
   for (const [group, names] of [
-    ...Object.entries(profile ? profileSchema.parse(JSON.parse(profile)).groups : {}),
+    ...Object.entries(config.groups ?? {}),
     ...Object.entries(groups)
   ]) {
     for (const name of names) {
@@ -90,7 +123,7 @@ export async function catalog(root: string) {
         command.blocked = '읽기 전용 format:check 스크립트가 필요합니다.'
       }
       if (qualityChecks.includes(name) && /\blefthook\b/.test(body)) {
-        command.blocked = 'Lefthook은 커밋 시 실행됩니다.'
+        command.blocked = 'Lefthook은 설치 및 설정에 따라 커밋 시 실행될 수 있습니다.'
       }
       if (
         qualityChecks.includes(name) &&
@@ -106,8 +139,24 @@ export async function catalog(root: string) {
         command.body = `prettier --check -- ${command.prettierTargets.join(' ')}`
         delete command.blocked
       }
+      if (command.server) {
+        command.host = config.server?.host ?? '127.0.0.1'
+        command.startPort =
+          command.server === 'storybook'
+            ? (config.server?.storybook ?? 6006)
+            : name === 'preview'
+              ? (config.server?.preview ?? 4173)
+              : (config.server?.dev ?? 5173)
+      }
+      const missing = await missingNodeEntry(root, body)
+      if (missing) {
+        command.blocked = `실행 파일 없음: ${missing}`
+      }
       commands.push(command)
     }
   }
+  const revision = createHash('sha256')
+    .update(JSON.stringify([root, manifest, profile, await optional(root, '.npmrc'), commands]))
+    .digest('hex')
   return { root, revision, commands }
 }

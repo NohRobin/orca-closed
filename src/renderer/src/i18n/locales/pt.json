@@ -115,14 +115,8 @@
       "unstagedFilesIncludingUntrackedDescription_one": "Isso reverterá as alterações não preparadas em {{count}} arquivo e o excluirá permanentemente se ele não for rastreado. Essa ação não pode ser desfeita."
     },
     "createReviewFailure": {
-      "authRequiredCommand": "{{providerName}} não está autenticado. Próximo passo: execute {{command}} neste ambiente.",
-      "authRequiredVariable": "{{providerName}} não está autenticado. Próximo passo: defina {{variable}} neste ambiente.",
       "authRequiredGitea": "O Gitea não está autenticado. Próximo passo: defina ORCA_GITEA_TOKEN e a URL do seu servidor Gitea em Configurações > Integrações (ou ORCA_GITEA_API_BASE_URL) neste ambiente.",
-      "authRequiredBitbucket": "Bitbucket não está autenticado. Próximo passo: conecte o Bitbucket em Configurações > Integrações ou defina ORCA_BITBUCKET_* neste ambiente.",
-      "signInHintCommand": "Execute {{command}} neste ambiente",
-      "signInHintVariable": "Defina {{variable}} neste ambiente",
       "signInHintGitea": "Defina ORCA_GITEA_TOKEN e a URL do seu servidor Gitea em Configurações > Integrações",
-      "signInHintBitbucket": "Conecte o Bitbucket em Configurações > Integrações",
       "dirty": "faça commit das alterações locais ou descarte-as antes de criar um(a) {{reviewLabel}}.",
       "detachedHead": "mude para uma branch antes de criar um(a) {{reviewLabel}}.",
       "defaultBranch": "escolha uma branch de funcionalidade antes de criar um(a) {{reviewLabel}}.",
@@ -401,8 +395,6 @@
       "empty": "Nenhum subagente encontrado."
     },
     "searchHitSourceHost": "Encontrado em {{value0}}",
-    "continueInCli": "Continuar na CLI",
-    "continueInCliNewTab": "Continuar na aba CLI",
     "scanIssues": {
       "issuesOmitted": "Outros problemas da verificação foram omitidos.",
       "sessionMetadataUnreadable": "Não foi possível ler os metadados das sessões nesta verificação.",
@@ -970,9 +962,6 @@
       "recent1Title": "Organizar a barra lateral de configurações",
       "recent1Text": "Movemos as entradas de busca para Fluxos de trabalho e atualizamos os testes.",
       "ageMinutes": "12min",
-      "recent2Title": "Atualizar o arquivo de lock",
-      "recent2Text": "Atualize as dependências e verifique se a compilação continua passando.",
-      "ageHours": "2h",
       "recent3Title": "Rascunho das notas de versão",
       "recent3Text": "Aqui está uma primeira versão das notas, agrupadas por área.",
       "ageYesterday": "1d",
@@ -980,16 +969,10 @@
       "demoHit1Title": "Corrigir redirecionamento de autenticação instável",
       "demoHit1Snippet": "Aumentamos o [[tempo limite de login]] para 30s e adicionamos uma nova tentativa na renovação do token.",
       "demoHit1Age": "3d",
-      "demoHit2Title": "Renovação de sessão após suspensão",
-      "demoHit2Snippet": "Por que a página de [[login]] trava após um [[tempo limite]] ao sair da suspensão?",
-      "demoHit2Age": "1sem",
       "demoHit3Title": "Melhorar testes e2e de autenticação",
       "demoHit3Snippet": "Adicionamos um teste que cobre todo o fluxo de [[tempo limite de login]].",
       "demoHit3Age": "2sem",
       "demoQuery2": "reversão de migração",
-      "demoHit4Title": "Migração da tabela de pedidos",
-      "demoHit4Snippet": "A [[reversão]] remove primeiro o novo índice e depois restaura a coluna antiga.",
-      "demoHit4Age": "5d",
       "demoHit5Title": "A implantação em staging falhou",
       "demoHit5Snippet": "Você pode escrever um plano de [[reversão]] da [[migração]] antes de tentarmos novamente?",
       "demoHit5Age": "3sem",
@@ -1118,9 +1101,7 @@
       "slackReview": "Revisei o diff. Corrigi dois problemas de espaçamento em telas pequenas.",
       "slackTyping": "{{name}} está digitando",
       "taskDesktop": "Layout das configurações para desktop",
-      "taskMobile": "Tela de configurações para celular",
       "taskScreenshots": "Testes de captura de tela",
-      "taskTypes": "Erros de tipo",
       "title": "Seu colega de equipe de IA",
       "product": "Orca Bots",
       "slackAppTag": "APP",
@@ -1210,11 +1191,9 @@
     }
   },
   "menu": {
-    "checkForUpdates": "Verificar Atualizações...",
     "settings": "Configurações",
     "exploreOrca": "Explorar o Orca",
     "gettingStarted": "Primeiros Passos com o Orca",
-    "reportCrash": "Relatar Falha...",
     "file": "Arquivo",
     "exit": "Sair",
     "edit": "Editar",
@@ -1360,12 +1339,7 @@
     },
     "taskUrl": {
       "loadingHint": "Carregando {{value0}}…",
-      "createHint": "Criar worktree a partir de {{value0}}",
-      "createGithub": "Criar worktree a partir de {{kindLabel}} {{repo}}#{{number}}",
-      "createGitlab": "Criar worktree a partir de {{kindLabel}} {{project}}{{identifier}}",
-      "createJira": "Criar worktree a partir da issue do Jira {{issueKey}}",
-      "githubPr": "pull request do GitHub",
-      "gitlabMr": "merge request do GitLab"
+      "createHint": "Criar worktree a partir de {{value0}}"
     },
     "goToWebsite": "Ir para {{value0}}",
     "openWebsiteInNewTab": "Abrir em uma nova aba do navegador",
@@ -2139,7 +2113,6 @@
         "sshToggleDescription": "Status da conexão de hosts SSH e Orca remotos.",
         "resourceUsageToggleDescription": "Abra o Gerenciador de Recursos para ver CPU, memória, sessões, controles do daemon e análises de disco.",
         "portsToggleDescription": "Veja portas do espaço de trabalho e serviços externos escutando.",
-        "cursorToggleDescription": "Uso do plano pelo seu login no cursor-agent ou no Cursor IDE.",
         "gitBlameTitle": "Git blame",
         "gitBlameDescription": "Mostrar na barra de status quem alterou por último a linha do cursor.",
         "gitBlameKeywordBlame": "blame",
@@ -2715,11 +2688,7 @@
     "followSymlinkedDirectories": "Seguir diretórios com links simbólicos",
     "followSymlinkedDirectoriesDescription": "Inclua pastas vinculadas na Abertura Rápida e expanda links locais no Explorador de Arquivos.",
     "accounts": {
-      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Padrão do sistema e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o Padrão do sistema.",
-      "search": {
-        "region": "região",
-        "group": "grupo"
-      }
+      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Padrão do sistema e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o Padrão do sistema."
     },
     "sourceControl": {
       "gitOperationInAnotherWorkspace": "Operação do Git em outro lugar",
@@ -2932,11 +2901,6 @@
       }
     },
     "general": {
-      "openInMenu": {
-        "keyword": {
-          "windsurf": "windsurf"
-        }
-      },
       "about": {
         "title": "Atualizações do Orca"
       },
@@ -3528,9 +3492,6 @@
       "askAgentSwitch": "Perguntar antes de trocar o agente de um bot",
       "askAgentSwitchDescription": "Trocar de agente no Chat da Página Inicial também muda o agente padrão do bot."
     },
-    "mobile": {
-      "teamDisabledRelay": "O Orca Relay foi desativado pela sua equipe. Use a LAN."
-    },
     "computerUse": {
       "teamDisabled": "O Uso do Computador foi desativado pela sua equipe."
     },
@@ -3653,11 +3614,6 @@
         "restarted_many": "{{count}} sessões reiniciadas",
         "restartedSkippedDetail_many": "{{count}} sessões foram ignoradas porque ainda estão trabalhando ou não podem ser retomadas.",
         "restartIdle_many": "Reiniciar {{count}} sessões ociosas"
-      },
-      "fileAgent": {
-        "title": "Permitir que o Orca edite o arquivo de MCP de {{agent}}?",
-        "line": "O Orca gerencia seus servidores nas configurações de {{agent}} ({{file}}) e mantém suas entradas intactas.",
-        "allow": "Permitir"
       },
       "agents": {
         "blocked": "Bloqueado pelas configurações do Claude da sua organização",
@@ -4244,12 +4200,7 @@
         "copy": {
           "f0a4b8c2d1": "PR",
           "e9f3a7b1c0": "pull request",
-          "d8e2f6a0b9": "Pull Request",
-          "c7d1e5f9a8": "GitHub",
-          "c4e8f1a2b9": "MR",
-          "b3d7e0f1a8": "merge request",
-          "a2c6d9e0f7": "Merge Request",
-          "91b5c8d7e6": "GitLab"
+          "d8e2f6a0b9": "Pull Request"
         }
       }
     },
@@ -4274,17 +4225,6 @@
         "splitSourceUnpublished": "O painel não foi dividido: o terminal ainda não foi iniciado no host.",
         "terminalCreateUnconfirmed": "O Orca não conseguiu confirmar que o novo terminal foi aberto no host."
       },
-      "gitlabJobTraceClient": {
-        "loadFailed": "Falha ao carregar o log do job do GitLab.",
-        "emptyTrace": "Nenhum log está disponível para este job do GitLab.",
-        "timedOut": "Tempo esgotado ao carregar o log do job do GitLab."
-      },
-      "githubCheckDetailsTimeout": {
-        "timedOut": "Tempo esgotado ao carregar os detalhes da verificação."
-      },
-      "gitlabIpcTimeout": {
-        "timedOut": "Tempo esgotado ao se comunicar com o GitLab."
-      },
       "forgeCredentialTarget": {
         "unknownHost": "Ainda não se sabe qual máquina contém este repositório. Reconecte-a e tente novamente.",
         "thisComputer": "este computador"
@@ -4303,13 +4243,8 @@
         "streamEnded": "O fluxo do terminal remoto terminou.",
         "streamStopped": "O fluxo do terminal remoto parou de responder."
       },
-      "jira": {
-        "currentSprintNeedsUpdate": "Atualize o servidor remoto do Orca para filtrar as issues predefinidas pela sprint atual.",
-        "transitionFieldsNeedsUpdate": "Atualize o servidor remoto do Orca para enviar os campos de transição obrigatórios ou conclua a transição no Jira."
-      },
       "errors": {
         "hostChangedInFlight": "O host mudou enquanto {{method}} estava em andamento; atualize para verificar se foi executado.",
-        "linearFilterUpdateRequired": "Este runtime remoto precisa ser atualizado para filtrar issues do Linear.",
         "quickOpenUpdateRequired": "A busca da Abertura rápida requer um host Orca pareado mais recente. Atualize o host remoto e reconecte-se.",
         "remoteDownloadUpdateRequired": "O download remoto de arquivos requer um servidor Orca mais recente. Atualize o servidor headless e tente novamente."
       },
@@ -4401,15 +4336,6 @@
           "gitOperationTarget": {
             "unresolvedHost": "O host do espaço de trabalho não foi resolvido. Atualize o espaço de trabalho e tente novamente."
           }
-        },
-        "github": {
-          "f129c42773": "O GitHub não retornou o novo comentário.",
-          "683a21264b": "A linha não tem owner/repo/number.",
-          "83f9b126ad": "O Tipo de Issue só pode ser definido em Issues.",
-          "f963485d37": "Linha não encontrada",
-          "a967f23983": "Visualização do projeto não carregada",
-          "87020f6605": "A linha não tem owner/repo/number — não é possível corrigir o item subjacente",
-          "d49ef4b944": "Falha ao salvar a preferência de origem da issue"
         },
         "sparse": {
           "presets": {
@@ -4563,9 +4489,6 @@
           "66e3bd7ce6": "Enviado para {{value0}}",
           "53883b7bc3": "Não foi possível enviar para {{value0}}"
         },
-        "jira": {
-          "856083302c": "A conexão com o Jira foi substituída por uma solicitação mais recente."
-        },
         "orca": {
           "profiles": {
             "612f7f6861": "Falha ao criar o perfil",
@@ -4683,8 +4606,6 @@
         "580a04cd81": "Avançado",
         "65ec7d1968": "Acesso de privacidade do macOS para ferramentas de desenvolvedor iniciadas pelo terminal.",
         "d91ae31fbd": "Permissões do macOS",
-        "95a1886d94": "Controle terminais e agentes a partir do seu celular.",
-        "1cd25673df": "Mobile",
         "31e57d1c70": "Use máquinas existentes via SSH para arquivos, terminais, Git e espaços de trabalho.",
         "94a5afe910": "Hosts SSH",
         "40d80bad8a": "Beta",
@@ -4787,22 +4708,9 @@
     "lib": {
       "agent": {
         "catalog": {
-          "bee242fe3d": "Qwen Code",
-          "ca73055bd0": "Mistral Vibe",
-          "667c104cff": "Cursor",
-          "9e2a9bb87b": "Continue",
-          "6f8056a565": "Command Code",
-          "5e8eff11b3": "Auggie",
-          "9477377a2a": "Charm",
-          "918ba4ffed": "Kilocode",
-          "c73c573939": "Amp",
-          "8da11d876c": "Goose",
           "e7a4ca5103": "OpenCode",
           "bf53f09bf8": "Claude Agent Teams",
           "0708ed89f1": "Claude",
-          "da41abbdd4": "Ante",
-          "d443a47995": "Prime Agent",
-          "mimo_code_label": "MiMo Code",
           "opencode2_label": "OpenCode 2"
         },
         "skill": {
@@ -5673,11 +5581,8 @@
             "a79c64f87e": "Fable",
             "11e2354daf": "Runtime de uso do Claude",
             "3dd7ddfae1": "Abrir detalhes do Claude e alternador de conta",
-            "59c6e7b4e0": "As sessões visíveis reiniciam agora. As outras reiniciam quando sua worktree se tornar ativa.",
             "c676918adc": "Padrão do sistema",
             "3325d996cb": "Atualizar limites de taxa",
-            "cd9d7b40ff": "Reiniciar {{value0}} Sessões",
-            "6cd6650b4c": "Reiniciar Sessão",
             "25d8bbde69": "Usando redefinição…",
             "e159fc1fd7": "Usar uma redefinição",
             "f077f586db": "Não perguntar novamente",
@@ -5910,7 +5815,6 @@
             "f6a27a3c0a": "{{value0}} disponíveis",
             "7404abbece": "Créditos de uso",
             "473d45cd0f": "Saldo {{value0}}",
-            "f21b2ba897": "Créditos",
             "56c0d70577": "Ilimitado",
             "87b5bda4d3_zero": "{{value0}} créditos disponíveis",
             "87b5bda4d3_one": "{{value0}} crédito disponível",
@@ -5925,8 +5829,7 @@
               "expired": {
                 "label": "Login expirado",
                 "message": "Execute cursor-agent login em um terminal no computador que executa o Orca e tente consultar o uso novamente."
-              },
-              "plan": "Plano"
+              }
             },
             "claude": {
               "waiting": {
@@ -6584,16 +6487,7 @@
             "20b711ac9e": "proxy",
             "b9096a44cf": "https_proxy",
             "8f03d44672": "http_proxy",
-            "6c2ce8457c": "explorador de arquivos",
-            "c9d9636f24": "finder",
-            "68d03d9980": "vscode",
-            "ebf8f056b5": "zed",
-            "0cb3d94f00": "cursor",
-            "8fb00fcd05": "launcher",
             "e1ee631696": "editor",
-            "5a9df5566f": "menu abrir",
-            "b8093e9a93": "abrir em",
-            "a916662068": "Escolha apps para o menu Abrir em do espaço de trabalho.",
             "7e9b556873": "pular",
             "ca86dd6e27": "caixa de diálogo",
             "9f8558233a": "confirmar",
@@ -6664,7 +6558,6 @@
             "66395fb7ff": "Família de Fonte do Editor",
             "aa1c06eb2c": "Visualização de Diff Padrão",
             "8ad175042b": "Verificação Ortográfica no Markdown Avançado",
-            "da5c42780e": "Apps do Abrir Em",
             "0f9304f821": "Visualização padrão de Markdown"
           }
         },
@@ -6675,14 +6568,12 @@
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Encontre isso na URL depois de fazer login em opencode.ai (ex.:",
           "b398b834c9": "Limpar",
-          "316ca4e610": "Esquecer cookie",
           "a122332371": "wrk_… (deixe em branco para busca automática)",
           "dbdb0b0bd8": "Substituição do ID do Espaço de Trabalho",
           "d70a5287a4": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
           "67e3c33670": "Cookie de sessão do OpenCode Go",
           "ea631977b5": "Configure as opções do provedor OpenCode Go.",
           "4ac10b4d08": "OpenCode Go",
-          "589eba1eee": "Precisa reautenticar",
           "93c47b333a": "Precisa entrar",
           "f2a265f8c7": "Padrão do sistema",
           "94d351af4a": "Contas de IA",
@@ -6702,33 +6593,11 @@
           "23afe8f226": "Não salvo",
           "f38b9cc4bd": "Substituir",
           "590a3130f9": "Salvar",
-          "9dd50d3f75": "Avançado",
-          "bf160bb6c0": "Substituição do ID do Grupo",
-          "0747d6391a": "Usar ID do grupo do cookie",
-          "4ff2af7524": "Nomes de modelo para uso",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "Abrir console",
           "0b8c1c7e02": "Armazenado localmente",
-          "43d7a45b97": "Como copiar",
-          "b8a4f21c3e": "Cole o cabeçalho Cookie do DevTools",
-          "53f7b8c7a2": "Última atualização: {{value0}}",
-          "31d24a4e87": "O cookie expira quando você sai no navegador.",
-          "3a30aaf526": "agora mesmo",
-          "24560fe830": "Abra o DevTools.",
-          "4cab0fa42d": "Vá para a aba Network e ative Preserve log.",
-          "bee4e63e1c": "Recarregue a página.",
-          "87f814af6f": "Filtre por remains e selecione a requisição coding_plan/remains.",
-          "435df0ee51": "Em Request Headers, copie o valor de Cookie.",
-          "7492fb3bba": "Cole aqui e clique em Salvar.",
-          "9fec52de4b": "Como copiar o cookie",
           "remoteServerFallback": "o servidor remoto",
           "loadAccountsFailed": "Não foi possível carregar as contas de provedor.",
           "accountScopeRemoteServerUnnamed": "Servidor remoto",
           "remoteEmptyClaudeAccounts": "{{value0}} usa seu login padrão do Claude. Adicione contas nesse servidor.",
-          "a7b1e3c5d2": "Esquecer chave",
-          "credentialsNotSet": "Credenciais não definidas",
-          "openSelectedConsole": "Abra {{url}} no seu navegador e entre.",
-          "copySelectedConsoleCookie": "Abra o console selecionado, entre e depois copie o cabeçalho de requisição Cookie do DevTools (Network → qualquer requisição remains → Cookie).",
           "d5267cce63": "). O cookie auth ainda permite a descoberta de espaços de trabalho; auth sozinho não é suficiente para o uso. A autenticação do OpenCode Go é feita pela web e compartilhada entre terminais Windows e WSL.",
           "62ab430f94": "Cole o cabeçalho Cookie completo de DevTools → Network → qualquer solicitação a opencode.ai no seu navegador, incluindo __Host-console_session (por exemplo,",
           "37b4b4a3f7": "auth=…; __Host-console_session=…",
@@ -6762,13 +6631,10 @@
             "1f2880a9d5": "orca",
             "2cfb3420c0": "ícone do app",
             "e80c2af428": "Aparece no Dock e no alternador de janelas.",
-            "839fb1e3ed": "caixa de ferramentas",
             "ac79fe4a04": "mostrar",
             "648eeada79": "ocultar",
             "6cf5f54ce1": "botão",
             "5bff6a2ef0": "barra lateral",
-            "5e5b8878bf": "celular",
-            "74618577c7": "mobile",
             "4c920ab2d1": "agendar",
             "58f4e22fa2": "automação",
             "b186f3cefb": "automações",
@@ -6823,17 +6689,12 @@
             "a278406ed5": "remoto",
             "6ecad74eb3": "ssh",
             "f17d66d0d2": "Mostra o status de conexão do host remoto na barra de status.",
-            "35565867cb": "moonshot",
-            "de586def95": "assinatura",
             "00a028f25f": "uso",
-            "25e51b62ee": "limite de taxa",
-            "d9e7cef86f": "cookie",
             "edbf0f63a0": "custo",
             "afbb6a3767": "tokens",
             "d77537b580": "opencode-go",
             "a9d56852eb": "opencode",
             "7f72de7cbe": "Mostra o uso de tokens e custo do OpenCode Go na barra de status.",
-            "97957e374e": "openai",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Mostra o uso de tokens e custo do Claude na barra de status.",
@@ -6872,7 +6733,6 @@
               "pr": "pr",
               "duplicate": "duplicado"
             },
-            "c5b9f8d1e3": "xai",
             "usagePercentageDisplayTitle": "Porcentagens de uso",
             "usagePercentageDisplayDescription": "Mostre o uso como porcentagem usada ou restante.",
             "tray": {
@@ -6883,17 +6743,7 @@
               "notification": "área de notificação",
               "background": "segundo plano"
             },
-            "zai": "zai",
-            "glm": "glm",
-            "cursor": {
-              "description": "Mostrar o uso do plano Cursor pela sessão conectada neste computador.",
-              "kw": {
-                "cursor": "cursor"
-              },
-              "34f2b8c539": "Uso do Cursor"
-            },
             "matchTerminal": "Combinar com o Terminal",
-            "meta": "meta",
             "37e6b58b0e": "Zoom da Interface",
             "931c53cd16": "Uso do Claude",
             "d408ece868": "Minimizar para a Bandeja ao Fechar",
@@ -6912,9 +6762,7 @@
               "format": "formato",
               "template": "modelo",
               "placeholder": "marcador"
-            },
-            "51b0ccd6a2": "google",
-            "balance": "saldo"
+            }
           }
         },
         "repository": {
@@ -7269,71 +7117,7 @@
           },
           "pane": {
             "search": {
-              "dbccde3a60": "fechar",
-              "9e16be01d6": "segundo plano",
-              "3a5e31e84b": "saída",
-              "8015fd9523": "manter",
-              "aa3f736042": "redimensionar",
-              "356c31d6dc": "largura",
-              "fadcbfdd99": "ajustar",
-              "ad08035c5f": "celular",
-              "6cd2bfdb0e": "restaurar",
-              "b34ad5b3a7": "terminal",
-              "6db86f445f": "mobile",
-              "707fc78052": "Mantenha as dimensões do celular ou restaure o tamanho do desktop ao sair do app.",
-              "1e711aca11": "Tamanho do terminal após sair do celular",
-              "126afc5dbd": "remoto",
-              "70f505f3c3": "lan",
-              "1802188b5d": "wifi",
-              "dd6e671aa9": "endereço",
-              "1f70d63998": "ip",
-              "d0c89bc4a9": "overlay",
-              "87711f4b8f": "vpn",
-              "16bff559a0": "tailnet",
-              "c690e3ee38": "tailscale",
-              "a023683767": "interface",
-              "7b37c2e557": "rede",
-              "3190ef67a4": "Escolha qual endereço de rede usar para o pareamento mobile.",
-              "7d01f93ec0": "conectado",
-              "5e8fda4d7f": "pareado",
-              "905c65a308": "revogar",
-              "82783d9b71": "dispositivos",
-              "13419718b3": "Gerencie dispositivos mobile pareados.",
-              "2128a21096": "escanear",
-              "e518cbd61c": "parear",
-              "4a0c826f3d": "código",
-              "3c1807a81a": "qr",
-              "7fb728fb2b": "Pareie um dispositivo mobile escaneando um código QR.",
-              "cb018bcc07": "Dispositivos Conectados",
-              "1dcb1d1a11": "Pareamento Mobile",
-              "a068d70f7b": "Interface de Rede"
-            }
-          },
-          "settings": {
-            "search": {
-              "b730ff7049": "aplicativo",
-              "8d4ba0ef09": "beta",
-              "6bfa001752": "apk",
-              "a7eececc1d": "android",
-              "7e801801ac": "remoto",
-              "0b7e585cb9": "escanear",
-              "59b1d75fd1": "código",
-              "87816d1c59": "qr",
-              "cf2c93b479": "parear",
-              "f4ed142753": "celular",
-              "f213400800": "mobile",
-              "671eb4173c": "Controle terminais e agentes a partir do seu celular.",
-              "ffd52a96e4": "Mobile",
-              "682293cadf": "Mostra o botão do Orca Mobile no topo da barra lateral esquerda.",
-              "e4f4daea0e": "relay",
-              "5d5af8e041": "iphone",
-              "74618577c7": "mobile",
-              "5e5b8878bf": "celular",
-              "5bff6a2ef0": "barra lateral",
-              "6cf5f54ce1": "botão",
-              "648eeada79": "ocultar",
-              "ac79fe4a04": "mostrar",
-              "b305668a18": "Mostrar Botão do Orca Mobile"
+              "5e8fda4d7f": "pareado"
             }
           }
         },
@@ -7567,8 +7351,6 @@
           "1c87f8d024": "Avançado",
           "9b83cc62c2": "Acesso de privacidade do macOS para ferramentas de desenvolvedor iniciadas pelo terminal.",
           "65660d4548": "Permissões do macOS",
-          "c6c01ac209": "Controle terminais e agentes a partir do seu celular.",
-          "c40dadaac8": "Mobile",
           "c2ee313198": "Use máquinas existentes via SSH para arquivos, terminais, Git e espaços de trabalho.",
           "7686cb5c36": "Conecte este navegador a um servidor Orca salvo.",
           "a737a4bb22": "Atalhos de teclado para ações comuns.",
@@ -7819,11 +7601,6 @@
             "agent-trust-trust": "confiança",
             "agent-trust-folder": "pasta",
             "agent-trust-worktree": "worktree",
-            "7e15b89f6e": "servidor",
-            "ff457e1e7b": "daemon",
-            "9f3becc4e8": "compartilhado",
-            "34337ed5c7": "isolar",
-            "9a84e65118": "visão geral dos agentes",
             "1523c4190f": "Runtime do Agente",
             "788559d398": "Permissões do Agente"
           }
@@ -7903,19 +7680,12 @@
             "38d22ff8d6": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
             "9c4e40cf6b": "sessão",
             "61f7d1fcbe": "cookie",
-            "b7c2cee442": "experimental",
             "7118d2f908": "credenciais",
             "933deaf732": "oauth",
-            "8630464352": "cli",
-            "35b461d817": "entrar",
             "f2d666a886": "opcional",
             "8b06729e0f": "ativo",
             "5b3f18ef4a": "alternar",
             "06662af91e": "conta",
-            "87a4a8584e": "Selecione a conta para verificar a cota restante.",
-            "042885c07c": "desatualizado",
-            "02c438bc7b": "expirado",
-            "77e32a2ad3": "reautenticar",
             "c759741d77": "cota",
             "e14049e1a8": "claude",
             "dd75a73991": "Troque contas do Claude e mantenha seu histórico de chats.",
@@ -7926,26 +7696,13 @@
             "bdbd1e668e": "windows",
             "593720c17f": "local",
             "b84a5b0c8a": "Veja e adicione contas neste dispositivo ou no WSL.",
-            "f8374c3151": "Escolha o endpoint internacional ou da China e adicione um cookie de sessão ou chave de API.",
-            "c1b5f9d7e0": "xai",
-            "b0a4e8c6d9": "oauth",
-            "a9f3d7b5c8": "login",
-            "b2c4e7f1a8": "endpoint",
             "3a9b6d2c4e": "chave de api",
-            "5d8f1a3b7c": "china",
-            "7e2a4b8c1d": "internacional",
             "37020a02c2": "console",
             "25591bf95b": "Cole o cabeçalho Cookie completo de opencode.ai, incluindo __Host-console_session, para consultar os limites de uso.",
             "cursor": {
-              "description": "Consulte o uso do plano com seu login local do Cursor (cursor-agent login).",
               "kw": {
-                "cursor": "cursor",
-                "usage": "uso",
-                "spend": "gastos",
-                "rateLimit": "limite de uso",
-                "statusBar": "barra de status"
-              },
-              "39bbdebe13": "Uso do Cursor"
+                "usage": "uso"
+              }
             },
             "5e2101f61f": "Local da Conta",
             "f0e6678f99": "Cookie de Sessão do OpenCode Go",
@@ -9040,36 +8797,6 @@
           "507fdae102": "Uso do Navegador por Agente",
           "4451b3c0a6": "Instalar Skill Browser Use"
         },
-        "MobilePane": {
-          "dd3cd78d04": "Escanear com o Orca Mobile",
-          "ee56f1c7e4": "Tamanho do terminal após sair do celular",
-          "3939fd062c": "Revogar um dispositivo o desconecta imediatamente.",
-          "254a6d09e4": "Pareado",
-          "e778ecb209": "Ou cole este código no app mobile:",
-          "310924ad2c": "Escaneie este código com o app mobile do Orca. Cada código cria um token de dispositivo único.",
-          "870e1b5ca5": "Falha ao revogar o dispositivo",
-          "2e3dd0bc29": "Dispositivo revogado",
-          "711231348f": "Falha ao copiar o código de pareamento",
-          "e3c427e020": "Falha ao gerar o código QR",
-          "d714614dbf": "Falha ao atualizar as interfaces de rede",
-          "ff865419dc": "Após 30 minutos",
-          "d4ba07d914": "Após 5 minutos",
-          "c474aa09d8": "Após 1 minuto",
-          "aa1263e881": "Manter no tamanho do celular (padrão)",
-          "6436e56546": "Código QR para pareamento mobile",
-          "1b1b70279a": "Nenhum dispositivo pareado ainda.",
-          "1592afcc7a": "Nenhum dispositivo pareado ainda. Escaneie o código QR com o app mobile do Orca.",
-          "pairingQrError": "Este código de pareamento não pôde ser renderizado como código QR. Em vez disso, cole-o no Orca Mobile.",
-          "pairingCodeReady": "Código de pareamento pronto",
-          "copyPairingCode": "Copiar código de pareamento",
-          "diagnosticsCopied": "Diagnósticos copiados",
-          "diagnosticsCopyFailed": "Falha ao copiar diagnósticos",
-          "5e2c7a1f84": "Mantenha o tamanho do celular para evitar redistribuir o texto ou restaure o tamanho do desktop. Use Restaurar ou Restaurar todos no banner para redimensionar depois.",
-          "codeRefreshesAutomatically": "O código é atualizado automaticamente. Um código copiado funciona por até 10 minutos.",
-          "legacyEncryption": "Usa uma criptografia mais antiga. Atualize o app Orca neste dispositivo.",
-          "olderPairingMethod": "Usa um método de pareamento antigo. Atualize o app Orca neste telefone.",
-          "5f539ff331": "Dispositivos Pareados"
-        },
         "SshPane": {
           "c0f1c80166": "Nenhum destino SSH configurado.",
           "f495689b82": "Falha na importação",
@@ -9213,15 +8940,7 @@
           "hostUnavailable": "O Orca ainda não pode instalar skills na máquina deste espaço de trabalho.",
           "replaceWithOrcaCopy": "Substituir pela versão do Orca",
           "installing": "Instalando...",
-          "copyCommandAria": "Copiar comando",
-          "ed197f59a2": "Copiar comando",
-          "failedToCopyCommand": "Falha ao copiar o comando.",
-          "copiedCommand": "Comando copiado.",
-          "5f818f12ab": "Preparando...",
-          "setupFailed": "Falha na configuração",
-          "runCommandDescription": "Pressione Enter para executar o comando.",
-          "4c05b9d7cb": "Preparando o terminal de configuração.",
-          "setupCommandFailed": "O comando de configuração terminou com o código {{value0}}. Este erro será removido após uma nova tentativa bem-sucedida."
+          "failedToCopyCommand": "Falha ao copiar o comando."
         },
         "RemoteServerUpdateDialog": {
           "versionUnavailable": "Versão indisponível",
@@ -9512,24 +9231,6 @@
           "edit": "Editar…",
           "remove": "Remover…"
         },
-        "MobilePairingConnectionOptions": {
-          "ready": "Pronto",
-          "connecting": "Conectando",
-          "available": "Disponível",
-          "reconnecting": "Reconectando",
-          "unavailable": "Indisponível",
-          "pathGroup": "Como o celular alcança este computador",
-          "anywhereTitle": "Orca Relay",
-          "anywhereDescription": "O celular pode estar na rede celular ou em qualquer Wi-Fi. Login necessário somente para o Relay.",
-          "relayUnavailable": "O Orca Relay não está disponível nesta versão. Use a LAN.",
-          "signIn": "Entrar para o Relay",
-          "signInAgain": "Entrar novamente",
-          "localTitle": "LAN",
-          "localDescription": "O celular precisa estar neste Wi-Fi ou conectado via Tailscale. Nenhuma conta necessária.",
-          "retrying": "Tentando novamente",
-          "relayCell": "Célula do relay",
-          "relaySignInDetail": "Conecta este computador ao Orca e encaminha a conexão do celular pelos servidores do Orca. A rede local não precisa de conta."
-        },
         "PluginsSettingsSection": {
           "systemLabel": "Sistema de plugins",
           "loading": "Carregando plugins…",
@@ -9635,9 +9336,6 @@
           "67e19ee03c": "Skill da CLI do Orca",
           "ff4b7e65d6": "Permita que agentes de código controlem o emulador mobile ativo com comandos da CLI do Orca.",
           "10243e70ff": "Controle do Emulador Mobile por Agente"
-        },
-        "MobileNetworkInterfaceSection": {
-          "b2c384cfd6": "Nenhuma interface encontrada"
         },
         "ShortcutCommandBlock": {
           "retryAfterError": "Pressione outro atalho ou Esc para cancelar.",
@@ -9817,17 +9515,6 @@
           "detectedServers_other": "Detectados: {{detected}} · {{count}} servidores",
           "detectedServers_many": "Detectados: {{detected}} · {{count}} servidores",
           "283bebb198": "Configurações MCP"
-        },
-        "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Instale o Orca Mobile pela",
-          "installOutro": ", depois pareie abaixo.",
-          "androidApkLabel": "APK do Android",
-          "e7a3ae8c4e": "Mobile",
-          "174f4a3c6d": "Controle terminais e agentes a partir do seu celular.",
-          "682293cadf": "Mostra o botão do Orca Mobile no topo da barra lateral esquerda.",
-          "d4f2b65f30": "Mostra o atalho do Orca Mobile na barra lateral.",
-          "49089c92b3": "Mostrar Botão do Orca Mobile"
         },
         "shortcuts": {
           "search": {
@@ -10011,18 +9698,6 @@
           "singular": "Salvamentos globais não vão alterar 1 repositório com sua própria receita.",
           "tooltipTitle": "Substituições de repositório",
           "surface": "Chat ou CLI"
-        },
-        "MobilePairingSetupSection": {
-          "title": "Parear um celular",
-          "overview": "Gere um código QR e depois escaneie-o no Orca Mobile em Parear Desktop.",
-          "step1Title": "Conexão",
-          "step2Title": "Endereço deste computador",
-          "step2LocalDescription": "O celular precisa conseguir alcançar este endereço via Tailscale ou Wi-Fi.",
-          "regenerate": "Gerar código QR novamente",
-          "generate": "Gerar código QR",
-          "refresh": "Atualizar interfaces de rede",
-          "step2RelayDescription": "Escolha uma conexão próxima mais rápida por Wi-Fi ou Tailscale. O Relay ainda funciona quando você está longe.",
-          "step2RelayDisclosure": "Também usar um caminho local mais rápido"
         },
         "pluginError": {
           "installManifestMissing": "Nenhum orca-plugin.json legível foi encontrado. Escolha a pasta raiz do plugin.",
@@ -10552,9 +10227,6 @@
           "envExposedAllowlist": "Os scripts são executados neste computador e recebem estas credenciais de passEnv: {{names}}.",
           "envExposedAll": "Os scripts são executados neste computador com todo o seu ambiente, incluindo {{names}}. Defina passEnv na receita para passar apenas o necessário."
         },
-        "MobileRelayBetaNotice": {
-          "notice": "O Orca Relay está em beta."
-        },
         "shortcutDefinitionCatalog": {
           "missionControlConflict": "Bloqueado pelo Mission Control. Remapeie aqui ou altere nos Ajustes do Sistema.",
           "bindingConflict": "{{binding}} conflita com {{actions}}."
@@ -10862,7 +10534,6 @@
           "outdated": "Atualize o Orca em {{host}} para salvar esta chave lá.",
           "unreachable": "Não foi possível acessar {{host}}, então não se sabe se há uma chave salva lá.",
           "storedOnHost": "Armazenada em {{host}}",
-          "cookieNeedsDesktop": "{{host}} não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
           "checking": "Verificando {{host}}…",
           "sealedElsewhereForgettable": "Salva por outro aplicativo Orca em {{host}}, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
           "unreadableKey": "O Orca em {{host}} não consegue ler a chave salva. Substitua-a ou esqueça-a.",
@@ -10871,13 +10542,7 @@
           "unreachableNoName": "Não foi possível acessar o servidor remoto, então não se sabe se há uma chave salva lá.",
           "sealedElsewhereForgettableNoName": "Salva por outro aplicativo Orca no servidor remoto, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
           "unreadableKeyNoName": "O Orca no servidor remoto não consegue ler a chave salva. Substitua-a ou esqueça-a.",
-          "storedOnHostNoName": "Armazenada no servidor remoto",
-          "cookieNeedsDesktopNoName": "O servidor remoto não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
-          "cookieNeedsDesktopLocal": "Cookies de sessão só podem ser enviados pelo aplicativo Orca para desktop. Salve uma chave de API."
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "Não foi possível atualizar a configuração em {{host}}.",
-          "updateFailedNoName": "Não foi possível atualizar a configuração no servidor remoto."
+          "storedOnHostNoName": "Armazenada no servidor remoto"
         },
         "nodeDistMirrorDialog": {
           "action": "Usar um espelho do Node.js…",
@@ -11608,12 +11273,6 @@
           "cancel": "Cancelar",
           "confirm": "Remover",
           "unknownHost": "Host desconhecido"
-        },
-        "RemoteCliUsageAccountsSection": {
-          "signedInOnHost": "Conectado em {{server}}",
-          "cursorSubtitle": "Mostra o uso do plano do Cursor reportado por {{server}}.",
-          "cursorSignedOut": "Nenhum login do Cursor encontrado em {{server}}",
-          "cursorSignedOutHelp": "Entre com o Cursor IDE ou execute cursor-agent login em {{server}} e clique em Atualizar uso aqui."
         },
         "TerminalConfigImport": {
           "applyFailed": "Falha ao aplicar configurações"
@@ -12564,7 +12223,6 @@
             "5594400d73": "Nenhuma verificação com falha para corrigir.",
             "abf59262fb": "Revise e edite a entrada de comando completa antes de iniciar um agente.",
             "4ede779461": "Resolver Conflitos de Review Com IA",
-            "3b203c62f8": "Isso vai remover o comentário do PR permanentemente.",
             "5788d1059d": "Não foi possível atualizar a thread de review. Verifique o orçamento da API do GitHub.",
             "07871c0589": "Vincular outro PR",
             "7f4489f370": "Atualizar",
@@ -12577,7 +12235,6 @@
             "192e686e57": "Abrir em {{value0}}",
             "6633c7a1fb": "Publicar Branch",
             "fdb27637f2": "Publicando…",
-            "786e3c143f": "Excluir",
             "653c105ecc": "Mais ações de PR",
             "f316a8ca2b": "Nenhum comentário não resolvido selecionado.",
             "d00ebdc402": "Resolver {{value0}} Comentários Com IA",
@@ -12597,7 +12254,6 @@
             "430f1a62d4": "Não foi possível resolver a thread selecionada no host.",
             "updateReactionFailed": "Falha ao atualizar a reação.",
             "reviewUpdatedAt": "{{review}} atualizado {{time}}",
-            "5c1e8f0a7d": "Revise o prompt antes de iniciar um agente. Depois que o prompt for entregue, o Orca resolve as threads do host selecionadas.",
             "3b7d0e95c2": "Agente iniciado. Threads resolvidas: {{value0}}, com falha: {{value1}}.{{value2}}",
             "9e41c7a6d8": "Agente iniciado. Threads resolvidas: {{value0}}.",
             "6f2a8d13b4": "Agente iniciado.",
@@ -12678,7 +12334,6 @@
             "openLog": "Abrir Registro",
             "revealLog": "Mostrar Registro",
             "openWorkingDirectory": "Abrir Diretório de Trabalho",
-            "revealArtifactsFolder": "Mostrar Pasta de Artefatos",
             "copySessionId": "Copiar ID da Sessão",
             "copyLogPath": "Copiar Caminho do Registro",
             "messageCount": "{{value0}} msgs",
@@ -13724,7 +13379,6 @@
         "SidebarNav": {
           "80611a8b10": "Buscar",
           "0c3395fd32": "Buscar worktrees e abas do navegador",
-          "c86d83b5c3": "Novo",
           "f323383e9a": "Automações",
           "fee535205b": "Tarefas",
           "d599269755": "Ocultar da barra lateral",
@@ -14563,9 +14217,7 @@
           "sparsePreviewMore_many": "{{preview}}, +{{count}} a mais"
         },
         "worktreeCardPrDisplay": {
-          "mrDetailsUnavailable": "Detalhes do MR indisponíveis",
           "prDetailsUnavailable": "Detalhes do PR indisponíveis",
-          "loadingMr": "Carregando MR…",
           "loadingPr": "Carregando PR…"
         },
         "HostSectionHeader": {
@@ -16012,8 +15664,6 @@
         },
         "ExternalAutomationManagers": {
           "e02f970595": "Nenhum gerenciador de automação externa encontrado.",
-          "6da3bfba4b": "automações encontradas.",
-          "3d58d5b67d": "Nenhuma",
           "a42bf2b27e": "Excluir automação externa",
           "1c3bfd38fe": "Retomar automação externa",
           "0def1693bb": "Pausar automação externa",
@@ -16448,7 +16098,6 @@
                 "msgTypecheckPasses": "O typecheck passou. Seguindo agora para a rota de login."
               },
               "UsageAccountsCard": {
-                "6986b36708": "Exiba limites de taxa e troque de conta em linha.",
                 "d90d2e1f6d": "Acompanhe o uso da sessão e semanal.",
                 "4e71d72912": "Falha ao entrar no Claude.",
                 "9ddeb558f9": "Conta do Claude adicionada.",
@@ -16974,8 +16623,7 @@
             "372debfac0": "estatísticas",
             "cb2430ae6a": "Estatísticas e Uso",
             "e7f0a1b2c3": "assinatura",
-            "d6e9f0a1b2": "créditos",
-            "9f2a3b4c5d": "xai"
+            "d6e9f0a1b2": "créditos"
           }
         },
         "UsageOverviewPane": {
@@ -17017,7 +16665,6 @@
           "beb6f24f37": "Custo est.",
           "da62578d9d": "Uso",
           "0eb31e79ee": "Orca IDE",
-          "960324e9b8": "eventos",
           "6adac63cfe": "turnos"
         },
         "share": {
@@ -17025,8 +16672,6 @@
             "utils": {
               "d864fc5f98": "saída",
               "5d66fdd7c2": "entrada",
-              "7080aeaebb": "Raciocínio",
-              "4ee864629a": "Entrada em cache",
               "33d38e2177": "Saída",
               "c2d7b23d57": "Entrada",
               "9d166247ee": "Escrita de cache",
@@ -17505,190 +17150,6 @@
         }
       },
       "mobile": {
-        "slides": {
-          "HomeSlide": {
-            "a4c3f7b7aa": "Tarefas",
-            "cf3f98fa3f": "Desconectado",
-            "19c212e25e": "MacBook Pro",
-            "2f1a1d10c4": "Desktops",
-            "af761a0c0d": "Configurações",
-            "5d94e8ddcc": "Orca",
-            "dc1f3f5535": "Volte a trabalhar",
-            "c2a0215163": "Esperando entrada",
-            "0c14dac908": "2m",
-            "609517273b": "Trabalhando",
-            "005afbad3d": "agora mesmo",
-            "04a94cadee": "40 worktrees · 5 ativos",
-            "b5308d5e2c": "M1 Mini",
-            "aefd110ea5": "Emparelhar um computador",
-            "d08ee9c466": "Novo espaço de trabalho",
-            "aa44b4a6b2": "Explore suas issues e revisões",
-            "eda5c8d01b": "Automações",
-            "cd2ad5b641": "Agende o trabalho do agente e visualize execuções"
-          },
-          "TerminalSlide": {
-            "0bb39f8fe6": "Enviar",
-            "69334b4b10": "Ditado por voz",
-            "29f2d13839": "Digite um comando…",
-            "fa22927f13": "Colar",
-            "985373052e": "Mudar para o modo celular",
-            "606aa93192": "Arquivos",
-            "94febb0976": "Controle de código-fonte",
-            "8d6516312d": "2 terminais · claude ativo",
-            "8fd998acd3": "Voltar"
-          },
-          "WorktreeListSlide": {
-            "357a519567": "Ativa",
-            "79a24ff530": "Fixada",
-            "22971156df": "Repo",
-            "17f9e0d226": "Recente",
-            "0e3e809a4b": "Filtro",
-            "b4271864bd": "MacBook Pro",
-            "cefd048225": "Voltar",
-            "previewAwaitingPermission": "aguardando permissão · sudo apt install",
-            "previewInvestigatingQueue": "claude · investigando a fila de notificações do macOS…",
-            "previewRefactorMock": "claude · refatorando o mock v3 para usar telas reais…"
-          }
-        },
-        "MobileHero": {
-          "a8fb43cf1c": "Continuar",
-          "3f90dbd274": "Concluído",
-          "b622eba64d": "Voltar",
-          "65b3f2e8bc": "Gerando…",
-          "27735e5f4e": "QR de Pareamento",
-          "010dddcf27": "Copiar código de pareamento",
-          "4c1df4eba7": "Não consegue escanear?",
-          "85067b9e06": "Atualizar interfaces de rede",
-          "dfd2aa9d5d": "Rede",
-          "3960f5c339": "Etapa 2 de 2",
-          "3241f3c26a": "QR de Instalação",
-          "aa97420ba4": "Copiar link de instalação",
-          "ac1eb64952": "Android",
-          "711e6f4b47": "iOS",
-          "e75647ace0": "Leia este QR de download com a câmera do celular. Já tem o Orca Mobile? Continue para a etapa 2 para ver o QR de pareamento.",
-          "0d9b33299e": "Baixe o app.",
-          "92ddfdfa1f": "Etapa 1 de 2",
-          "ff48d9d520": "Parear outro dispositivo",
-          "f9cbf4bb53": "Revogar dispositivo",
-          "34f878d04f": "Revogar {{value0}}",
-          "94829abdb1": "Pareado",
-          "266c18c105": "Abra o Orca Mobile para continuar de onde você parou, ou pareie outro dispositivo.",
-          "5410d55d79": "Orca Mobile",
-          "10d27b4cba": "Começar",
-          "da1d5e5ed0": "Disponível em",
-          "ec0607bf66": "Plataformas móveis suportadas",
-          "b4ccce5cb7": "Controle o Orca a partir do seu celular. Verifique os agentes, revise alterações e inicie tarefas enquanto estiver fora da sua mesa.",
-          "cd4e5e816f": "Seus espaços de trabalho, no seu bolso.",
-          "a6cffbbb0b": "Gerar código",
-          "e59a252eca": "Gerar novo código",
-          "d0b52871ce": "Seus celulares estão pareados.",
-          "051978a785": "Seu celular está pareado.",
-          "pairingQrError": "Este código de pareamento não pôde ser renderizado como um código QR. Copie-o no Orca Mobile em vez disso.",
-          "noRelayCode": "Nenhum código de pareamento disponível",
-          "noPairingCode": "Nenhum código de pareamento disponível",
-          "qrSignInRequired": "Entre para criar um código de pareamento do Relay",
-          "qrRenderFailed": "O QR não pôde ser renderizado — copie o código abaixo",
-          "qrGeneratePrompt": "Gere um código de pareamento para continuar",
-          "pairingCodeReady": "Código de pareamento pronto",
-          "pairThisMac": "Pareie este Mac.",
-          "pairThisPc": "Pareie este PC.",
-          "pairThisComputer": "Pareie este computador.",
-          "directAddressDisclosure": "Conexão local",
-          "directAddressHint": "Escolha uma conexão próxima mais rápida por Wi-Fi ou Tailscale. O Relay ainda funciona quando você está longe.",
-          "androidHelp": {
-            "guide": "Guia de instalação"
-          },
-          "openAppAndScan": "Abra o Orca Mobile, toque em <strong>Parear Desktop</strong> e escaneie o código."
-        },
-        "WindowsFirewallNotice": {
-          "repair-success": "O Firewall do Windows agora permite o Orca Mobile em redes privadas",
-          "repair-failed": "Não foi possível atualizar as regras do Firewall do Windows",
-          "public-title": "O Windows marca esta rede como pública",
-          "missing-title": "Permitir conexões de celular através do Firewall do Windows",
-          "public-description": "Altere esta rede Wi-Fi confiável para Privada antes de permitir conexões do Orca Mobile.",
-          "missing-description": "O Windows pode bloquear o servidor de pareamento. Adicione uma regra para este app Orca e a porta TCP {{port}} em redes Privadas.",
-          "open-settings": "Abrir configurações de rede",
-          "waiting": "Esperando o Windows…",
-          "allow": "Permitir conexões de celular",
-          "repair-unverified": "Não foi possível verificar o acesso ao Firewall do Windows",
-          "blocked-title": "O Windows pode estar bloqueando o Orca Mobile",
-          "blocked-description": "Uma regra de Bloqueio de entrada existente pode sobrescrever a exceção de pareamento. O reparo remove regras TCP conflitantes para este app Orca e depois permite a porta {{port}} em redes Privadas.",
-          "repair": "Reparar acesso ao firewall",
-          "relay-note": "O pareamento ainda funciona pelo Orca Relay — permitir isto apenas adiciona a conexão local mais rápida."
-        },
-        "MobilePage": {
-          "e17393c6a3": "Pré-visualização do celular",
-          "baea63c445": "Falha ao copiar o link",
-          "fad833de8d": "Link de instalação copiado",
-          "6a66e38943": "Falha ao copiar o código de pareamento",
-          "3c1f7168bb": "Código de pareamento copiado",
-          "4c8bd11c1a": "Falha ao gerar o código de pareamento",
-          "4e1eb5d55c": "Falha ao revogar o dispositivo",
-          "255372e6e8": "Dispositivo revogado",
-          "diagnosticsCopied": "Diagnósticos copiados",
-          "diagnosticsCopyFailed": "Falha ao copiar os diagnósticos"
-        },
-        "MobileRelayMintFailureNotice": {
-          "retryingTitle": "Tentando o Orca Relay novamente…",
-          "unavailableTitle": "O Orca Relay não está disponível neste desktop.",
-          "title": "Não foi possível criar um código de pareamento do Relay.",
-          "retryingBody": "Criando um novo código de pareamento. Isso pode levar um momento em uma conexão remota.",
-          "unavailableBody": "Use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
-          "body": "Tente novamente, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
-          "useLan": "Usar LAN",
-          "retrying": "Tentando novamente…",
-          "retry": "Tentar Relay novamente",
-          "copyDiagnostics": "Copiar diagnósticos",
-          "reconnectTitle": "Sua sessão da conta Orca expirou.",
-          "reconnectBody": "Entre novamente para usar o Orca Relay, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
-          "notEntitledTitle": "O Orca Relay não está incluído nesta conta Orca.",
-          "certificateBody": "O Orca não conseguiu verificar o certificado do servidor. Tente outra rede ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi.",
-          "rateLimitedBody": "O Orca Relay está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi.",
-          "signInTitle": "O Orca Relay precisa de uma conta do Orca.",
-          "signInBody": "Entre em Configurações > Conta do Orca para usar o Orca Relay, ou use LAN para parear pelo Tailscale ou na mesma rede Wi‑Fi."
-        },
-        "MobilePageToolbar": {
-          "ad2284a9e2": "Fechar · Esc",
-          "9883b58693": "Fechar o Orca Mobile",
-          "fb5f28330e": "Mostrar na barra lateral",
-          "c669abcf8f": "Ocultar da barra lateral",
-          "e1c7b4a92d": "Configure em Configurações > Mobile.",
-          "f3d8e5b71a": "Adiciona o atalho de volta à barra lateral."
-        },
-        "CustomNetworkAddressDialog": {
-          "title": "Endereço de rede personalizado",
-          "description": "Anuncie um endereço que seu celular possa alcançar — por exemplo, um nome de host do Tailscale, endereço IP, ou URL de proxy reverso.",
-          "label": "Endereço",
-          "placeholder": "home.example.com:8443 ou https://example.com/orca",
-          "hint": "Digite um endereço IPv4/IPv6, nome de host, ou URL completa HTTP(S)/WebSocket. As portas são opcionais.",
-          "cancel": "Cancelar",
-          "use": "Usar endereço",
-          "confirmationError": "Este endereço não conseguiu produzir um código de pareamento escaneável. Verifique o endereço e tente novamente."
-        },
-        "NetworkInterfacePicker": {
-          "no-address-selected": "Nenhum endereço selecionado",
-          "trigger-label": "Endereço de rede para anunciar",
-          "custom-option": "{{address}} (personalizado)",
-          "add-custom": "Adicionar endereço personalizado…",
-          "custom-section": "Personalizado",
-          "remove-custom": "Remover {{address}}"
-        },
-        "mobile": {
-          "platform": {
-            "copy": {
-              "downloadApk": "Baixar APK",
-              "openAppStore": "Abrir App Store"
-            }
-          }
-        },
-        "PhoneCarousel": {
-          "96d651cb87": "Sessão de terminal",
-          "93217b41c1": "Lista de worktrees",
-          "89c7713645": "Tela inicial do Orca Mobile"
-        },
-        "relayClockSkewMessage": {
-          "message": "O relógio do seu computador está com uma diferença de cerca de {{seconds}} segundos. Ative a hora automática e tente novamente."
-        },
         "DesktopPairingNotificationToast": {
           "dismiss": "Dispensar",
           "revokedTitle": "Acesso revogado",
@@ -17715,10 +17176,6 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} conectou-se pela Tailnet.",
           "okay": "Ok"
-        },
-        "MobilePairingLocalPathSwitch": {
-          "label": "Conexão local",
-          "relayOnly": "Somente Relay: o pareamento não abrirá este computador para sua rede Wi‑Fi ou Tailscale."
         }
       },
       "tab": {
@@ -18377,9 +17834,6 @@
             "discardGenericDescription": "Sair deste formulário descartará suas alterações não salvas."
           }
         }
-      },
-      "GitLabItemDialog": {
-        "02cbe2de44": "Pipeline"
       },
       "activity": {
         "ActivityPrototypePage": {
@@ -20087,13 +19541,6 @@
         "permissionDenied": "{{agent}} negou a permissão. Ver detalhes.",
         "safetyReviewApproved": "{{agent}} aprovou esta ação. Ver detalhes.",
         "safetyReview": "{{agent}} relatou um aviso de revisão de segurança. Ver detalhes.",
-        "autoReviewDenied": "A revisão automática de {{agent}} negou: {{action}}",
-        "autoReviewNoReason": "Nenhum motivo foi informado.",
-        "autoReviewApprove": "Aprovar uma vez",
-        "autoReviewApproved": "Aprovado",
-        "autoReviewApproveNotRunning": "{{agent}} não está em execução. Envie uma mensagem para iniciá-lo e aprove novamente.",
-        "autoReviewApproveFailed": "Não foi possível registrar sua aprovação. Tente novamente.",
-        "autoReviewApproveHint": "{{agent}} pode tentar esta mesma ação mais uma vez. A revisão dele ainda verifica a nova tentativa.",
         "truncatedResponse": "Resposta do provedor truncada (tamanho original: {{bytes}} bytes).",
         "accountSwitch": "Este turno termina em {{from}}. Sua próxima mensagem usará {{to}}.",
         "accountNotMoved": "Não foi possível mover este chat para {{to}}: {{reason}}",
@@ -21229,9 +20676,6 @@
         "explanation": "Ao continuar, o agente verifica primeiro se a última etapa foi concluída.",
         "usageLimitExplanation": "Pede ao agente para continuar de onde parou. Use-o quando o limite for redefinido."
       },
-      "signIn": {
-        "title": "Entre no {{agent}} para começar a conversar"
-      },
       "claudeSignIn": {
         "signingIn": "Entrando…"
       },
@@ -21275,75 +20719,16 @@
       "slashCommandDescriptions": {
         "clearConversation": "Limpar a conversa",
         "clearHistory": "Limpar o histórico da conversa",
-        "clearTerminal": "Limpar o terminal e iniciar um novo chat",
-        "clearKeepSession": "Limpar o contexto mantendo a sessão",
         "help": "Mostrar os comandos disponíveis",
         "compactSummarize": "Resumir e compactar a conversa",
-        "compactConversation": "Compactar a conversa",
         "compactContext": "Compactar o contexto da conversa",
         "initClaude": "Inicializar um CLAUDE.md",
-        "initAgents": "Criar um arquivo AGENTS.md",
         "review": "Revisar as alterações atuais",
         "contextUsage": "Mostrar o uso do contexto",
-        "contextEstimated": "Mostrar o uso estimado do contexto",
-        "modelAndEffort": "Escolher o modelo e o esforço de raciocínio",
         "modelTerminal": "Abrir o seletor de modelo no terminal",
         "model": "Escolher o modelo",
         "effort": "Escolher o esforço de raciocínio",
-        "ide": "Incluir o contexto do IDE",
-        "keymap": "Remapear os atalhos da TUI",
-        "vim": "Ativar ou desativar o modo Vim",
-        "experimental": "Ativar ou desativar recursos experimentais",
-        "approve": "Aprovar uma nova tentativa da revisão automática",
-        "memories": "Configurar o uso da memória",
-        "skills": "Gerenciar e usar skills",
-        "import": "Importar a configuração do Claude Code",
-        "hooks": "Ver os hooks do ciclo de vida",
-        "renameThread": "Renomear a thread atual",
-        "renameSession": "Renomear a sessão",
-        "newChat": "Iniciar um novo chat",
-        "newSession": "Iniciar uma nova sessão",
-        "archive": "Arquivar esta sessão e sair",
-        "delete": "Excluir esta sessão e sair",
-        "resumeSaved": "Retomar um chat salvo",
-        "resumeSession": "Retomar uma sessão; sem argumentos, escolha no terminal",
-        "forkChat": "Fazer fork do chat atual",
-        "forkMessage": "Fazer fork a partir de uma mensagem anterior no terminal",
-        "planSwitch": "Mudar para o modo Plan",
-        "planToggle": "Ativar ou desativar o modo Plan",
-        "goal": "Definir ou ver o objetivo",
-        "agent": "Trocar a thread de agente ativa",
-        "subagents": "Trocar a thread de agente ativa",
-        "side": "Iniciar uma conversa paralela",
-        "copy": "Copiar a última resposta como Markdown",
-        "raw": "Ativar ou desativar o modo de histórico bruto",
-        "diff": "Mostrar o diff de trabalho",
-        "mention": "Mencionar um arquivo",
-        "status": "Mostrar a configuração e o uso da sessão",
-        "usageAccount": "Ver o uso da conta",
-        "usageProvider": "Mostrar o uso e os limites do provedor",
-        "title": "Configurar o título do terminal",
-        "statusline": "Configurar a linha de status",
-        "theme": "Escolher um tema de realce de sintaxe",
-        "pets": "Escolher ou ocultar o pet do terminal",
-        "mcp": "Listar as ferramentas MCP configuradas",
-        "plugins": "Explorar plugins",
-        "feedback": "Enviar logs aos mantenedores",
-        "ps": "Listar os terminais em segundo plano",
-        "stop": "Parar todos os terminais em segundo plano",
-        "personality": "Escolher um estilo de comunicação",
-        "switch": "Abrir o seletor de modelo temporário no terminal",
-        "branch": "Voltar a uma mensagem anterior no terminal",
-        "tree": "Explorar a árvore de sessões no terminal",
-        "session": "Mostrar as informações e os controles da sessão",
-        "fast": "Ativar ou desativar o nível de serviço prioritário",
-        "tools": "Mostrar as ferramentas visíveis para o agente",
-        "jobs": "Mostrar os trabalhos em segundo plano",
-        "git": "Abrir o visualizador do Git no terminal",
-        "export": "Exportar a sessão para HTML",
         "settings": "Abrir as configurações no terminal",
-        "extensions": "Abrir o painel de extensões no terminal",
-        "hotkeys": "Mostrar os atalhos de teclado no terminal",
         "mcpManage": "Gerenciar servidores MCP",
         "agentsTerminal": "Escolher o agente no terminal",
         "sessionsTerminal": "Alternar sessões no terminal",
@@ -21359,8 +20744,7 @@
         "forkSessionTerminal": "Fazer fork da sessão no terminal",
         "renameSessionTerminal": "Renomear a sessão no terminal",
         "timelineTerminal": "Explorar a linha do tempo da sessão no terminal",
-        "exportTerminal": "Exportar a sessão no terminal",
-        "buildSwitch": "Mudar para o modo Build"
+        "exportTerminal": "Exportar a sessão no terminal"
       },
       "transcript": {
         "imageFallback": "Imagem"
@@ -21751,20 +21135,7 @@
         "stopUnconfirmed": "O Orca não conseguiu confirmar se o worker parou.",
         "stopHelperUnconfirmed": "O Orca não conseguiu confirmar se um auxiliar que {{agent}} usava parou."
       },
-      "connectorAsker": {
-        "anApp": "Um app",
-        "directMessage": "DM do {{source}}",
-        "earlierMessages": "{{count}} mensagens anteriores na thread",
-        "earlierMessages_one": "{{count}} mensagem anterior na thread",
-        "earlierMessages_other": "{{count}} mensagens anteriores na thread",
-        "earlierMessages_many": "{{count}} mensagens anteriores na thread",
-        "groupMessage": "DM em grupo do {{source}}",
-        "label": "{{name}} em {{place}}",
-        "noAccess": "sem acesso",
-        "someone": "Alguém",
-        "via": "{{name}} via {{bot}}",
-        "you": "Você"
-      },
+      "connectorAsker": {},
       "usageLimitActions": {
         "switchAccount": "Trocar de conta",
         "addAccount": "Adicionar conta…",
@@ -21829,10 +21200,6 @@
         "account": "Conta usada por este chat",
         "retry": "Tentar novamente",
         "sharedAccount": "Conta compartilhada atual",
-        "outcome": {
-          "nothingToReset": "Nada para redefinir agora.",
-          "alreadyRedeemed": "Esse crédito de redefinição já foi usado."
-        },
         "noQuota": "A cota não está disponível para esta conta.",
         "claudeAccount": "Conta do Claude",
         "googleAccount": "Conta do Google salva",
@@ -23228,29 +22595,6 @@
         "serverLoadFailed": "Não foi possível carregar os temas de terminal de {{host}}.",
         "retry": "Tentar novamente"
       },
-      "mobile": {
-        "remote": {
-          "localDescription": "O celular precisa estar na mesma rede ou no Tailscale que {{host}}.",
-          "offline": "{{host}} está offline. Reconecte-se a {{host}} para parear um celular.",
-          "overview": "Seu celular conecta-se diretamente a {{host}}.",
-          "pathGroup": "Como o celular alcança {{host}}",
-          "relayDescription": "O celular pode usar dados móveis ou qualquer Wi‑Fi. Usa a conta do Orca de {{host}}.",
-          "relayNotEntitled": "O Orca Relay não está incluído na conta do Orca conectada em {{host}}.",
-          "relayOnlyNote": "Somente Relay: {{host}} escuta apenas em si mesmo, então seu celular conecta-se pelo Orca Relay.",
-          "signInHost": "Entrar no Orca em {{host}}",
-          "signInWaiting": "Aprove o login no seu navegador. Código de confirmação: {{code}}",
-          "terminalFallback": "Até lá, execute isto em um terminal em {{host}}:",
-          "title": "Parear um celular com {{host}}",
-          "updateRequired": "Atualize o Orca em {{host}} para parear um celular por aqui.",
-          "useRelay": "Usar Relay"
-        },
-        "remoteHostDescription": "Controle terminais e agentes em {{host}} pelo celular."
-      },
-      "wslHosts": {
-        "account": {
-          "mobileGroupHeader": "Entre nos hosts WSL para acesso direto pelo telefone."
-        }
-      },
       "TerminalPredictiveEcho": {
         "allRemoteHosts": "Todos os hosts remotos",
         "modeOffDescription": "Desativado. Cada tecla pressionada aguarda o eco do host remoto.",
@@ -23280,9 +22624,6 @@
     },
     "agentChildRow": {
       "ended": "Encerrado"
-    },
-    "jiraIssueTitleField": {
-      "webUnavailable": "A geração de títulos do Jira não está disponível no cliente web."
     },
     "markdown-callout": {
       "note": "Nota",
@@ -24044,8 +23385,7 @@
     "selection": {
       "claudeRemoteWslDefaultUnavailable": "Ainda não é possível voltar a usar a conta padrão do sistema para o Claude no WSL deste host por aqui.",
       "claudeSwitchesHostOnly": "Alterna apenas o host. O WSL mantém sua conta Claude atual.",
-      "claudeWslLanesNotReset": "As contas Claude do WSL ainda não podem ser redefinidas aqui.",
-      "systemDefaultIncludingWsl": "{{value0}} · incluindo o WSL"
+      "claudeWslLanesNotReset": "As contas Claude do WSL ainda não podem ser redefinidas aqui."
     },
     "rename": {
       "action": "Renomear",
@@ -24095,10 +23435,7 @@
     "usageRead": {
       "updatesOnRun": "Atualiza na próxima vez que {{agent}} for executado.",
       "reading": "Lendo uso…",
-      "failed": "O Orca não conseguiu ler o uso desta conta",
-      "signInHold": "Entre nesta conta novamente para ler o uso",
-      "unsupportedSignIn": "O uso aparece apenas para logins do Google",
-      "notReadInactive": "Atualiza quando esta conta está ativa"
+      "failed": "O Orca não conseguiu ler o uso desta conta"
     },
     "remoteScopeAccountsAddHere": "As contas são salvas em {{value0}}. Conclua o login pelo navegador deste dispositivo.",
     "directory": {
@@ -24122,7 +23459,6 @@
       "pending": "Conclua ou cancele o login atual primeiro.",
       "reapply": "Reaplicar conta",
       "restart": "As sessões elegíveis são reiniciadas na nova conta, interrompendo qualquer trabalho em andamento.",
-      "restartAgy": "Sessões ocupadas interrompem o trabalho e reiniciam. Sessões sem um chat salvo iniciam um novo.",
       "retry": "Tentar novamente",
       "search": "Pesquisar todos os provedores e contas",
       "searchShort": "Pesquisar contas",
@@ -24307,14 +23643,6 @@
       "openSettings": "Configurações do projeto"
     }
   },
-  "projectViews": {
-    "picker": {
-      "viewFailed": "Não foi possível buscar a visualização do projeto"
-    }
-  },
-  "projectField": {
-    "updateFailed": "Falha ao atualizar campo do projeto"
-  },
   "mediaPreview": {
     "unavailable": "Não foi possível reproduzir este arquivo de mídia. O arquivo pode estar indisponível ou usar um codec incompatível."
   },
@@ -24343,8 +23671,6 @@
       "description": "Vincule revisões e tarefas e mantenha notas para este espaço de trabalho.",
       "commentHelp": "Aceita Markdown. Enter ou {{shortcut}} para salvar · Shift+Enter para uma nova linha.",
       "kind": {
-        "github_issue": "Issue do GitHub",
-        "gitlab_issue": "Issue do GitLab",
         "gitea_pr": "PR do Gitea"
       },
       "mrReference": "MR !{{number}}",
@@ -25694,8 +25020,7 @@
         "issuePermissionDenied": "Você não tem permissão para editar esta issue. Verifique os escopos do seu token do GitLab.",
         "jobLogPermissionDenied": "Você não tem permissão para ler o log deste job. Verifique os escopos do seu token do GitLab.",
         "jobProjectNotFound": "Não foi possível encontrar o projeto do GitLab deste job.",
-        "jobLogFailed": "Falha ao carregar o log do job: {{detail}}",
-        "readyForReviewUpdateRequired": "Marcar um merge request como pronto requer um servidor Orca mais recente. Atualize o servidor e tente novamente."
+        "jobLogFailed": "Falha ao carregar o log do job: {{detail}}"
       }
     },
     "startPoint": {
@@ -26076,7 +25401,6 @@
       "waitsOnBackground": "Aguardando a tarefa em segundo plano",
       "completed": "Concluído",
       "worker": "Worker",
-      "thread": "Thread do {{source}}",
       "workers": "Workers",
       "running": "{{value0}} em execução",
       "stop": "Parar",
@@ -26096,27 +25420,6 @@
       "tab": "Arquivos"
     },
     "avatar": {
-      "generate": {
-        "closeAnytime": "Feche quando quiser",
-        "failedFor": "Não foi possível gerar uma imagem para {{name}}.",
-        "placeholder": "Descreva um visual…",
-        "describe": "Descrição da imagem",
-        "button": "Gerar",
-        "generating": "Gerando…",
-        "cancel": "Cancelar",
-        "cancelRunning": "Cancelar geração",
-        "signedOut": "{{agent}} não está conectado. Entre nele e tente de novo.",
-        "signIn": "Entrar",
-        "signInAgent": "Entrar em {{agent}}",
-        "signInToGenerate": "Entre para gerar…",
-        "usageLimit": "{{agent}} atingiu o limite de uso. Tente mais tarde.",
-        "noImage": "{{agent}} não gerou uma imagem. Tente reformular a descrição.",
-        "timedOut": "{{agent}} demorou demais. Tente de novo.",
-        "unavailable": "Nenhum agente instalado consegue gerar imagens.",
-        "failed": "{{agent}} não conseguiu gerar uma imagem. Tente de novo.",
-        "face": "Gerar uma imagem",
-        "agent": "Gerar com {{agent}}"
-      },
       "intake": {
         "tooBig": "Essa imagem tem mais de 10 MB.",
         "type": "O Orca não consegue ler essa imagem. Tente PNG ou JPEG.",
@@ -26223,6 +25526,208 @@
           }
         },
         "watches": "Seus espaços de trabalho do Orca"
+      },
+      "pr-review": {
+        "name": "Revisão de pull request",
+        "line": "Revisa os pull requests em que pedem sua revisão e lista alterações arriscadas.",
+        "watches": "Pull requests aguardando sua revisão, nos repos que você escolher",
+        "does": "Revisa cada um e lista mudanças arriscadas e testes ausentes, com arquivo e linha.",
+        "reports": "Aqui, quando uma revisão é solicitada",
+        "example1": "#4121: o contador de retry nunca é zerado, então uma segunda queda interrompe as novas tentativas.",
+        "example2": "Nenhum teste cobre o novo caminho de timeout."
+      },
+      "bug-investigation": {
+        "name": "Investigação de bug",
+        "line": "Reproduz um bug relatado e encontra onde começa.",
+        "firstChat": "Dê a ele um relatório de bug ou o link de uma issue. Ele inicia um agente em um novo espaço de trabalho, que anota como reproduzir o bug e depois informa a causa. Só escreve uma correção depois que você concordar.",
+        "does": "Reproduz o bug em um novo espaço de trabalho, encontra onde ele começa e propõe uma correção.",
+        "reports": "Aqui, quando tem uma reprodução e uma causa",
+        "example1": "ORC-640 reproduzido no Windows: colar descarta a última linha quando ela não termina com quebra de linha.",
+        "example2": "Causa: o marcador de fim da colagem é enviado antes do último bloco. Iniciar uma correção?"
+      },
+      "dependency-updates": {
+        "name": "Atualizações de dependência",
+        "line": "Procura pacotes desatualizados e vulneráveis e propõe atualizações.",
+        "firstChat": "Lista pacotes desatualizados e vulneráveis em um repo que você escolher, os mais urgentes primeiro. Depois que você concordar, um agente abre um pull request por grupo.",
+        "watches": "Pacotes nos repos que você escolher",
+        "does": "Lista alertas de segurança e pacotes desatualizados, os mais urgentes primeiro; depois da sua aprovação, atualiza um grupo por pull request.",
+        "reports": "Aqui, segundas-feiras às 9h",
+        "example1": "1 alerta de segurança: http-client 6.19 tem uma correção de alta gravidade na 6.21.",
+        "example2": "4 atualizações menores podem ir em um só pull request.",
+        "schedules": {
+          "weekly-check": {
+            "when": "Segundas-feiras às 9h",
+            "what": "Novos alertas de segurança e versões major"
+          }
+        }
+      },
+      "workspace-cleanup": {
+        "name": "Limpeza de espaços de trabalho",
+        "line": "Encontra espaços de trabalho concluídos ou abandonados e oferece removê-los.",
+        "firstChat": "Lista espaços de trabalho cujo pull request foi mesclado ou que não mudaram em duas semanas, com as alterações não commitadas que tiverem. Ele remove apenas os que você escolher.",
+        "watches": "Seus espaços de trabalho do Orca e os pull requests deles",
+        "does": "Lista espaços de trabalho concluídos ou abandonados, com alterações não commitadas; remove apenas os que você escolher.",
+        "reports": "Aqui, sextas-feiras às 16h",
+        "example1": "6 espaços de trabalho estão concluídos: os pull requests deles foram mesclados esta semana.",
+        "example2": "2 pastas não mudaram desde 20 de outubro.",
+        "schedules": {
+          "weekly-list": {
+            "when": "Sextas-feiras às 16h",
+            "what": "Espaços de trabalho prontos para remoção"
+          }
+        }
+      },
+      "security-check": {
+        "name": "Verificação de segurança",
+        "line": "Analisa alterações mescladas em busca de segredos vazados e código arriscado.",
+        "firstChat": "Revisa os pull requests mesclados na semana passada em um repo que você escolher e lista tudo o que merece uma segunda olhada, com arquivo e linha.",
+        "watches": "Pull requests mesclados nos repos que você escolher",
+        "does": "Procura segredos vazados, injeção, falta de autenticação e padrões inseguros.",
+        "reports": "Aqui, às segundas-feiras às 9h e quando um pull request é mesclado",
+        "example1": "#4133 registra os cabeçalhos completos da requisição, incluindo o token de autenticação.",
+        "example2": "Nada mais esta semana.",
+        "schedules": {
+          "weekly-review": {
+            "when": "Segundas-feiras às 9h",
+            "what": "As mudanças mescladas da semana"
+          }
+        }
+      },
+      "release": {
+        "name": "Prontidão para a versão",
+        "line": "Acompanha o que está bloqueando a próxima versão.",
+        "firstChat": "Mantém uma lista curta de prontidão: checks com falha, pull requests aguardando revisão e bloqueios em aberto.",
+        "watches": "Pull requests, checks e espaços de trabalho",
+        "does": "Mantém uma lista curta de prontidão: checks com falha, pull requests aguardando revisão e bloqueios em aberto.",
+        "reports": "Aqui, manhãs de dias úteis",
+        "example1": "A 1.5 está bloqueada por um check com falha: typecheck no #4121.",
+        "example2": "Dois pull requests ainda precisam de revisão: #4108, #4130.",
+        "schedules": {
+          "readiness-list": {
+            "when": "Dias úteis às 9h",
+            "what": "Lista de prontidão"
+          }
+        }
+      },
+      "release-notes": {
+        "name": "Notas de versão",
+        "line": "Rascunha as notas da próxima versão a partir dos pull requests mesclados.",
+        "firstChat": "Encontra a última tag de versão e rascunha notas em três grupos: novidades, correções e alterações. Você as edita aqui.",
+        "watches": "Pull requests mesclados desde a última versão",
+        "does": "Rascunha notas de versão para os usuários em três grupos: novidades, correções e alterações.",
+        "reports": "Aqui, quando você pedir",
+        "example1": "Rascunho da 1.5: 4 novidades, 9 correções, 2 alterações.",
+        "example2": "Maior mudança: bots podem compartilhar skills."
+      },
+      "ci-failures": {
+        "name": "Falhas de CI",
+        "line": "Explica checks com falha e mantém uma lista dos instáveis.",
+        "firstChat": "Lê as execuções de checks das últimas duas semanas e lista os instáveis, depois explica cada check com falha nos seus pull requests abertos. Só inicia uma correção depois que você concordar.",
+        "watches": "Execuções de checks nos repos que você escolher",
+        "does": "Distingue checks instáveis de falhas reais, explica cada falha e mantém uma lista dos checks instáveis.",
+        "reports": "Aqui, segundas-feiras às 9h e quando um check falha",
+        "example1": "#4130 typecheck: uma exportação renomeada, dois pontos de chamada não atualizados. A correção é um commit.",
+        "example2": "O mais instável da semana: teste terminal-resize, 4 de 30 execuções.",
+        "schedules": {
+          "flaky-list": {
+            "when": "Segundas-feiras às 9h",
+            "what": "Checks instáveis"
+          }
+        }
+      },
+      "deploy-watch": {
+        "name": "Monitor de deploys",
+        "line": "Publica o que mudou em cada deploy e sinaliza os que falharam.",
+        "firstChat": "Fornece um endereço de automação para sua ferramenta de deploy chamar e depois resume cada deploy a partir dos pull requests incluídos.",
+        "watches": "Chamadas da sua ferramenta de deploy",
+        "does": "Resume cada deploy a partir dos pull requests incluídos e sinaliza os que falharam.",
+        "reports": "Aqui, após cada deploy",
+        "needsSetup": "Sem conector de ferramenta de deploy: você adiciona o endereço da automação à sua ferramenta de deploy manualmente.",
+        "example1": "Deploy de produção às 14:02: 5 pull requests, incluindo a correção de retry do relay.",
+        "example2": "O deploy de staging falhou no migrate: a coluna já existe."
+      },
+      "issue-triage": {
+        "line": "Rotula novas issues, encontra duplicatas e pede os detalhes que faltam.",
+        "watches": "Novas issues nos repos que você escolher",
+        "does": "Propõe rótulos e duplicatas, e lista os detalhes que faltam, para cada nova issue.",
+        "reports": "Aqui, quando uma issue é aberta",
+        "example1": "#2210: bug, windows, duplicata de #2188.",
+        "example2": "#2214 não tem versão nem passos. Pedir?"
+      },
+      "briefing": {
+        "name": "Briefing de projeto",
+        "line": "Um briefing semanal sobre os projetos que você escolher.",
+        "firstChat": "Escreve o que mudou, o que está bloqueado e o que precisa de uma decisão para os projetos que você escolher.",
+        "does": "Escreve o que mudou, o que está bloqueado e o que precisa de uma decisão.",
+        "reports": "Aqui, sextas-feiras às 15h",
+        "example1": "Mobile v2: 6 issues fechadas, 2 aguardando design.",
+        "example2": "Precisa de uma decisão: ORC-902, texto da permissão de push.",
+        "schedules": {
+          "weekly-brief": {
+            "when": "Sextas-feiras às 15h",
+            "what": "O briefing"
+          }
+        }
+      },
+      "docs-upkeep": {
+        "name": "Manutenção de documentação",
+        "line": "Sinaliza documentação que não corresponde mais ao código mesclado.",
+        "firstChat": "Lê os pull requests mesclados na semana passada e lista páginas de documentação que agora dizem algo errado.",
+        "watches": "Pull requests mesclados e a documentação nos repos que você escolher",
+        "does": "Lista páginas de documentação que não correspondem mais ao que foi mesclado, com a linha que agora está errada.",
+        "reports": "Aqui, quartas-feiras às 10h",
+        "example1": "docs/remote.md ainda diz que SSH precisa de reinicialização; #4108 removeu isso.",
+        "example2": "Mais 1 página menciona o nome antigo da configuração.",
+        "schedules": {
+          "weekly-docs": {
+            "when": "Quartas-feiras às 10h",
+            "what": "Documentação para atualizar"
+          }
+        }
+      },
+      "spec-drafts": {
+        "name": "Redação de especificações",
+        "line": "Transforma uma discussão em uma especificação curta que você pode compartilhar.",
+        "does": "Rascunha uma especificação de uma página: problema, decisão, escopo e perguntas em aberto.",
+        "reports": "Aqui, quando você pedir",
+        "example1": "Rascunho: “Compartilhamento de bots v2”. 3 decisões, 2 perguntas em aberto."
+      },
+      "backlog-cleanup": {
+        "name": "Limpeza de backlog",
+        "line": "Encontra issues paradas, duplicadas e sem responsável.",
+        "firstChat": "Lista issues sem alterações há 60 dias, prováveis duplicatas e issues sem responsável, para uma equipe que você escolher.",
+        "does": "Lista issues paradas, prováveis duplicatas e issues sem responsável.",
+        "reports": "Aqui, no dia 1 de cada mês",
+        "example1": "14 issues sem alterações desde agosto.",
+        "example2": "ORC-511 e ORC-688 parecem o mesmo bug.",
+        "schedules": {
+          "monthly-list": {
+            "when": "Dia 1 de cada mês às 9h",
+            "what": "Lista de limpeza"
+          }
+        }
+      },
+      "incident-notes": {
+        "name": "Notas de incidente",
+        "does": "Mantém uma linha do tempo com horários e depois redige um relatório pós-incidente sem atribuição de culpa.",
+        "reports": "Aqui, durante e após um incidente",
+        "example1": "14:02 alerta disparado; 14:09 reversão iniciada; 14:21 erros de volta ao normal.",
+        "example2": "Rascunho do relatório pronto."
+      },
+      "standup": {
+        "name": "Notas diárias de standup",
+        "line": "O que você e seus agentes fizeram ontem, e o que vem a seguir.",
+        "firstChat": "Escreve as notas de ontem a partir dos seus espaços de trabalho, pull requests mesclados e issues movidas. Você as copia para onde sua equipe as lê.",
+        "watches": "Seus espaços de trabalho, pull requests e issues",
+        "does": "Escreve as notas de ontem e o plano de hoje.",
+        "reports": "Aqui, dias úteis às 9h",
+        "example1": "Ontem: mesclado #4121, retry do relay. Os agentes concluíram 2 espaços de trabalho.",
+        "schedules": {
+          "daily-notes": {
+            "when": "Dias úteis às 9h",
+            "what": "Notas de standup"
+          }
+        }
       }
     },
     "new": {
@@ -26414,31 +25919,6 @@
         "zapier": "Execute ações nos apps que você configurou no Zapier",
         "granola": "Pesquise notas e transcrições de reuniões",
         "intercom": "Pesquise conversas, contatos e artigos"
-      },
-      "composioLine": {
-        "outlook": "E-mail, agenda e contatos",
-        "microsoft_teams": "Chats, canais e reuniões",
-        "notion": "Páginas, bancos de dados e comentários",
-        "hubspot": "Contatos, empresas, negócios e tickets",
-        "salesforce": "Contas, leads e oportunidades",
-        "asana": "Tarefas, projetos e comentários",
-        "airtable": "Bases, tabelas e registros",
-        "zendesk": "Tickets, usuários e artigos da central de ajuda",
-        "figma": "Arquivos, comentários e componentes",
-        "stripe": "Pagamentos, clientes e faturas",
-        "dropbox": "Arquivos e pastas",
-        "one_drive": "Arquivos e pastas",
-        "confluence": "Páginas, espaços e comentários",
-        "clickup": "Tarefas, listas e documentos",
-        "monday": "Quadros, itens e atualizações",
-        "intercom": "Conversas, contatos e artigos",
-        "zoom": "Reuniões, gravações e transcrições",
-        "calendly": "Eventos, convidados e links de agendamento",
-        "trello": "Quadros, listas e cartões",
-        "sentry": "Issues, eventos e versões",
-        "box": "Arquivos e pastas",
-        "miro": "Quadros, notas adesivas e frames",
-        "reddit": "Posts, comentários e subreddits"
       },
       "addedCount": "Adicionados: {{count}}",
       "addedCaption": "Adicionados",
@@ -26915,57 +26395,6 @@
       "hitTip": "{{agent}} atingiu o limite de uso · reinicia às {{time}}",
       "stoppedCount": "{{count}} parados"
     },
-    "access": {
-      "controlBrief": "Eles podem agir como você aqui.",
-      "controlBriefIfAdded": "Qualquer pessoa que você adicionar pode agir como você aqui.",
-      "controlBriefIfAddedOnHost": "Qualquer pessoa que você adicionar pode agir como você em {{computer}}.",
-      "controlBriefOnHost": "Eles podem agir como você em {{computer}}.",
-      "controlMany": "Eles podem usar {{name}} para trabalhar em {{computer}} como você: executar comandos, abrir e alterar arquivos e usar suas contas conectadas.",
-      "controlNone": "Qualquer pessoa que você adicionar pode usar {{name}} para trabalhar em {{computer}} como você: executar comandos, abrir e alterar arquivos e usar suas contas conectadas.",
-      "controlOne": "{{person}} pode usar {{name}} para trabalhar em {{computer}} como você: executar comandos, abrir e alterar arquivos e usar suas contas conectadas.",
-      "executionComputer": "o computador em que este agente é executado",
-      "yourComputer": "seu computador",
-      "here": "aqui",
-      "there": "lá",
-      "thisComputer": "este computador",
-      "thisServer": "este servidor",
-      "summaryOnlyYou": "Apenas você pode pedir para {{name}}.",
-      "summaryOne": "Você e {{person}} podem pedir para {{name}}.",
-      "summarySome": "Você, {{people}} e {{last}} podem pedir para {{name}}.",
-      "summaryMany": "Você e {{count}} outras pessoas podem pedir para {{name}}.",
-      "reachHeading": "O que {{name}} pode acessar",
-      "reachComputer": "Seus arquivos, comandos e contas em {{computer}}",
-      "reachComputerDetail": "Como você, na medida em que a permissão abaixo permitir.",
-      "reachPermission": "Novas conversas começam em {{mode}}",
-      "reachPermissionUnknown": "Novas conversas começam a partir de Configurações → Agentes",
-      "permissionFellBack": "{{agent}} não tem o modo {{mode}}, então {{name}} usa Pedir aprovação.",
-      "whoeverAskedApproves": "Se perguntar, quem pediu pode aprovar.",
-      "trust": "Adicione apenas pessoas em quem você confiaria no seu teclado.",
-      "adviceHeading": "Antes de compartilhar",
-      "fixOnlyMe": "Mantenha {{name}} só para você",
-      "fixOnlyMeDetail": "Remove as pessoas que você adicionou aqui.",
-      "fixOnlyMeAction": "Manter só para mim",
-      "fixGoogle": "Desativar Google para {{name}}",
-      "fixGoogleDetail": "Para todos, inclusive você, a partir da próxima solicitação dele ao Google.",
-      "fixGoogleAction": "Desativar",
-      "fixGoogleDone": "Google está desativado para {{name}}.",
-      "fixAsk": "Iniciar novas conversas em Pedir aprovação",
-      "fixAskDetail": "{{name}} pede aprovação antes de mais etapas do trabalho. Quem pediu ainda pode aprovar. Conversas já abertas mantêm a permissão atual.",
-      "fixAskAction": "Alternar",
-      "fixAskDone": "Novas conversas começam em Pedir aprovação.",
-      "separateBot": "Um bot separado para a equipe tem permissão, opção do Google e ferramentas próprias. Ele continua sendo executado em {{computer}} como você.",
-      "newBot": "Novo bot…",
-      "reachGoogleEmail": "Ler e enviar seu e-mail",
-      "reachGoogleCalendar": "Usar sua agenda",
-      "reachGoogleUnknown": "Sua conta do Google, na medida em que você permitiu ao entrar",
-      "fixOnlyMeConfirm": "Manter {{name}} só para você?",
-      "fixOnlyMeConfirmDetail": "{{people}} não poderão mais pedir nada para {{name}}. Para dar acesso a eles novamente, você precisará confirmar primeiro.",
-      "fixAskConfirm": "Iniciar novas conversas em Pedir aprovação?",
-      "fixOnlyMeFailed": "Não foi possível remover {{names}}. Tente de novo.",
-      "reachGoogleDrive": "Usar seus arquivos do Drive",
-      "reachGoogleDocs": "Ler e editar seus Docs",
-      "reachGoogleSheets": "Ler e editar suas Planilhas"
-    },
     "automations": {
       "failed": "Falhou",
       "newDraft": "Configure uma automação que ",
@@ -27123,11 +26552,6 @@
     },
     "import": {
       "menu": "Importar de outro app…",
-      "nudgeDismiss": "Não mostrar novamente",
-      "nudgeMany": "Encontramos {{count}} bots no {{app}}.",
-      "nudgeOne": "Encontramos um bot no {{app}}.",
-      "nudgeActionOne": "Trazer para cá",
-      "nudgeActionMany": "Trazer um para cá",
       "updateDraft": "Traga tudo o que houver de novo em {{name}} no {{app}}.",
       "title": "Importar de outro app",
       "description": "Seu novo bot lê o antigo e se configura sozinho.",
@@ -27141,8 +26565,6 @@
       "chooseFolder": "escolher uma pasta…",
       "replyPlaceholder": "Cole a resposta dele, se tiver escrito uma",
       "importedAs": "importado antes como {{bot}}",
-      "defaultProfile": "perfil padrão",
-      "profile": "perfil",
       "agent": "agente",
       "exportNotOnServer": "Pastas de exportação neste computador ainda não podem ir para {{host}}. Copie a pasta para {{host}}, ou crie o bot aqui.",
       "nameAnother": "Nomeie um novo bot",
@@ -27521,14 +26943,7 @@
       "action": "Trocar para {{agent}}"
     },
     "accessRequest": {
-      "toast": "{{person}} pediu acesso a {{name}}",
-      "toastMany": "{{count}} pessoas pediram acesso aos seus bots",
-      "review": "Revisar",
-      "notOwner": "Este pedido é para outra conta do Orca. Entre como dono do bot para revisá-lo.",
-      "expired": "Este pedido já foi aberto ou expirou. Abra as configurações do bot para ver o que está pendente.",
-      "failed": "Não foi possível abrir este pedido. Verifique a conexão e tente novamente.",
-      "notHere": "Este pedido é para um bot em outro computador. Abra o link no computador em que ele é executado.",
-      "decideFailed": "Não foi possível salvar sua resposta. Tente novamente."
+      "failed": "Não foi possível abrir este pedido. Verifique a conexão e tente novamente."
     },
     "connector": {
       "titleSeparator": " · ",
@@ -28074,10 +27489,6 @@
     "claudeProduct": "Claude Code",
     "opencodeProduct": "OpenCode",
     "opencode2Product": "OpenCode 2",
-    "gooseProduct": "Goose CLI",
-    "auggieProduct": "Auggie",
-    "mimoCodeProduct": "MiMo Code",
-    "qwenCodeProduct": "Qwen Code",
     "commandCopied": "Comando copiado",
     "commandNotCopied": "Não foi possível copiar o comando",
     "copyCommand": "Copiar",
@@ -28211,7 +27622,6 @@
       "heroRow1Detail": "Aprovar o plano de migração?",
       "heroRow2Title": "Bot de lançamento",
       "heroRow2Detail": "Escolha um revisor para o PR",
-      "heroRow3Detail": "Todos os 42 testes passaram",
       "previewRegion": "Prévia da Barra de apps",
       "previewTitle": "Você está vendo uma prévia da Barra de apps",
       "previewBody": "Escolha Manter para salvar suas escolhas da barra.",
@@ -28364,8 +27774,7 @@
     },
     "usage": {
       "blockedUntilReset": "Bloqueado até o limite {{window}} ser redefinido em {{duration}}",
-      "blockedUntilResetUnknown": "Bloqueado até o limite {{window}} ser redefinido",
-      "cursorModelsPool": "Modelos do Cursor"
+      "blockedUntilResetUnknown": "Bloqueado até o limite {{window}} ser redefinido"
     }
   },
   "workspaceCleanup": {
@@ -28508,7 +27917,6 @@
       "returnAndTryAgain": "Volte ao Orca e tente novamente.",
       "closeTabReturnOrca": "Você pode fechar esta aba e voltar ao Orca.",
       "nothingToFinish": "Não há nada para concluir aqui. Volte ao Orca.",
-      "notForThisOrca": "Este login não é para este Orca. Volte ao Orca e tente novamente.",
       "stoppedWaiting": "O Orca parou de aguardar este login. Volte ao Orca para fazer login novamente.",
       "alreadyReturned": "Este login já foi processado. Volte ao Orca.",
       "htmlLang": "pt-BR",
@@ -28523,15 +27931,9 @@
       "finishingInOrca": "Concluindo no Orca"
     }
   },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "Conectado a {{source}}"
-    }
-  },
   "crashReporting": {
     "errors": {
-      "diagnosticsTooLargeToCopy": "Os diagnósticos de falha são grandes demais para copiar com segurança.",
-      "submissionInProgress": "O envio do relatório de falha já está em andamento."
+      "diagnosticsTooLargeToCopy": "Os diagnósticos de falha são grandes demais para copiar com segurança."
     }
   },
   "web": {
@@ -28647,9 +28049,6 @@
     "gitAmInProgress": "Conclua ou aborte o git am em andamento antes de fazer commit.",
     "noMergeInProgress": "Não há nenhum merge em andamento.",
     "rebaseStateChanged": "O estado do rebase mudou durante a verificação.",
-    "desktopClientSteps": "No Google Cloud Console, abra Credenciais ({{page}}), escolha Criar credenciais › ID do cliente OAuth › App para computador e clique em Fazer download do JSON na caixa de diálogo \"Cliente OAuth criado\".",
-    "googleClientFileWebClient": "Este é um cliente de aplicativo da Web. Escolha um cliente de App para computador. {{steps}}",
-    "googleReadinessUnreachable": "Não foi possível conectar ao Google.",
     "claudeUnrenderableContent": "O Claude enviou conteúdo que o Orca ainda não consegue exibir",
     "commandNotStarted": "O comando ainda não foi iniciado.",
     "keychainUnanswered": "O Keychain não respondeu. Desbloqueie-o e tente novamente."
