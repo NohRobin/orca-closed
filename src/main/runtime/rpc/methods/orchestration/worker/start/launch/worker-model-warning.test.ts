@@ -20,9 +20,7 @@ function mockSession(models: readonly AgentSessionModelOption[]): WorkerStructur
 }
 
 const OTHER = mockSession([{ id: 'other', label: 'Other', isDefault: true, efforts: [] }])
-const AGY = mockSession([
-  { id: 'gemini-4-neon', label: 'Neon', isDefault: true, efforts: [{ value: 'high', label: 'H' }] }
-])
+const LISTED = mockSession([{ id: 'listed-model', label: 'Listed', isDefault: true, efforts: [] }])
 const unavail = (extra?: Record<string, unknown>) =>
   new OrchestrationError('dispatch_preamble_undelivered', 'x', {
     failureKind: 'modelUnavailable',
@@ -104,7 +102,7 @@ describe('worker model-not-found warnings', () => {
     ]) {
       expect(run('claude', 'gpt-6.3-astra', rej(msg), OTHER)).toBeUndefined()
     }
-    expect(run('claude', 'gemini-4-neon-high', unavail(), AGY)).toBeUndefined()
+    expect(run('claude', 'listed-model', unavail(), LISTED)).toBeUndefined()
     expect(
       run('opencode', 'opencode/big#max', unavail({ failureDetail: 'Big (max)' }), null, 'max')
     ).toBeUndefined()

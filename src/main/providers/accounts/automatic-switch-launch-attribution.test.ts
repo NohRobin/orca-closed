@@ -388,7 +388,7 @@ describe('Cross-provider launch proof and immutable root-turn attribution invari
     expect(pendingForSelected(legacyCut!, 'acct-a')).toHaveLength(1)
 
     // Absent legacy launch + matching founding folder: routes by founding folder, never charges.
-    const absentLegacyRecord = makeRecord('codex', CODEX_HOME_A, 5, undefined)
+    const absentLegacyRecord = makeRecord('claude', CLAUDE_HOME_A, 5, undefined)
     const absentCut = eligibleAccountSwitchCut(
       eligibilityDeps(absentLegacyRecord),
       SESSION_ID,
@@ -396,7 +396,7 @@ describe('Cross-provider launch proof and immutable root-turn attribution invari
       true,
       () => false
     )
-    expect(absentCut?.home).toEqual(CODEX_HOME_A)
+    expect(absentCut?.home).toEqual(CLAUDE_HOME_A)
     expect(absentCut?.sourceProof).toEqual({ kind: 'legacy' })
 
     // Stale fence (record.launchedAccount has newer fence, no turn snapshot): rejected.

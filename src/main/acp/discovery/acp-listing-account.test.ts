@@ -4,6 +4,7 @@ import { AcpListingRefused, prepareAcpListingAccount } from './acp-listing-accou
 
 const binding = directoryAccountBinding('AGENT_HOME', (home) => home)
 const failingWith = (error: Error) => ({
+  launchAccount: { atLaunch: async () => '', current: () => null, target: () => null },
   account: {
     ...binding,
     prepare: async () => {

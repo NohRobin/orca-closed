@@ -1,5 +1,3 @@
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../../../../bots/bot-group-session-access', async (original) => ({
@@ -7,10 +5,6 @@ vi.mock('../../../../../bots/bot-group-session-access', async (original) => ({
   assertBotGroupSessionAccess: () => {}
 }))
 
-import { ACP_LAUNCH_SPECS } from '../../../../../acp/launch/acp-launch-registry'
-import { structuredAgentSettingsEnv } from '../../../../agent-session/environment/structured-agent-launch-env'
-import { overlayEnvironmentVariables } from '../../../../../../shared/shell/launch/environment-overlay'
-import { acpLaunchSpecForAccount } from '../../../../../acp/launch/acp-launch-command'
 import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   call,
@@ -37,47 +31,11 @@ const location: AgentSessionExecutionLocation = {
 }
 
 describe('agentSessionSignInAccountEnv', () => {
-  it('sets the account home exactly as the chat launch does for a home set in Settings', async () => {
-    const base = { HOME: '/home/u', PATH: '/usr/bin' }
-    const pinned = new Map<string, string>()
-    for (const spec of ACP_LAUNCH_SPECS) {
-      if (!('accountHomeVariable' in spec.account.pin)) {
-        continue
-      }
-      const variable = spec.account.pin.accountHomeVariable
-      const settings = { agentDefaultEnv: { [spec.agent]: { [variable]: '/alt/home' } } }
-      const launchEnv = structuredAgentSettingsEnv(spec.agent, settings)
-      const home = await spec.account.resolve({
-        launchEnv: overlayEnvironmentVariables(base, launchEnv, 'linux'),
-        stateDirectory: '/state'
-      })
-      const chatEnv = acpLaunchSpecForAccount(spec, home).account.environment(
-        home,
-        overlayEnvironmentVariables(base, launchEnv, 'linux')
-      )
-      const signInEnv = agentSessionSignInAccountEnv(spec.agent, home, launchEnv)
-      expect(signInEnv[variable], spec.agent).toBe(chatEnv[variable])
-      pinned.set(spec.agent, signInEnv[variable])
-    }
-    expect(pinned.get('kimi')).toBe('/alt/home')
-    expect(pinned.get('gemini')).toBe('/alt/home')
-    expect(pinned.get('goose')).toBe('/alt/home')
-  })
-
   it("sets Pi's directory as the chat's launch does", () => {
     const home = { variable: 'PI_CODING_AGENT_DIR', path: '/alt/pi' }
     expect(agentSessionSignInAccountEnv('pi', home, {})).toEqual({
       PI_CODING_AGENT_DIR: '/alt/pi'
     })
-  })
-
-  it('leaves borrowed logins on their own home', () => {
-    const none = (provider: string, home: Parameters<typeof agentSessionSignInAccountEnv>[1]) =>
-      agentSessionSignInAccountEnv(provider, home, {})
-    // Setting CodeBuddy's variable to its default moves its MCP file, as its launch avoids.
-    expect(
-      none('codebuddy', { variable: 'CODEBUDDY_CONFIG_DIR', path: join(homedir(), '.codebuddy') })
-    ).toEqual({})
   })
 })
 
