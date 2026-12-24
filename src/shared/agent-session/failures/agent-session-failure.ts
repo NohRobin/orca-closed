@@ -49,8 +49,8 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'historyInOtherAccount',
   'claudeAccountFolderMissing',
   'claudeAccountSetupFailed',
-  /** Codex's System Default ~/.codex was missing when a shared server would start in it. */
   'codexSystemHomeMissing',
+  'openCodeInternalModelRequired',
   'agentCommandNotRunnable',
   'runtimeNotInstalled',
   /** AGY lists its available permission modes and omits Auto on this host or account. */
@@ -385,5 +385,3 @@ export function withProviderDiagnostic<TError extends Error>(
 ): TError {
   return diagnostic ? Object.assign(error, { providerDiagnostic: diagnostic }) : error
 }
-
-export { agentSessionFailureDetailText } from './agent-session-failure-quoted-detail'

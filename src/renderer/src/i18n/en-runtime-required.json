@@ -40,6 +40,7 @@
   },
   "agentLaunch": {
     "opencode": {
+      "internalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
       "invalidConfig": "OpenCode could not apply this model choice to the launch configuration. Check the OpenCode launch configuration and try again, or omit the model choice.",
       "notFound": "OpenCode could not be found. Install OpenCode or set the OpenCode command in Settings to its full path, or omit the model choice.",
       "unsupportedLaunch": "OpenCode cannot apply this model choice to this launch. Start a fresh local terminal with supported launch arguments, or omit the model choice.",
@@ -2151,6 +2152,7 @@
         "notDelivered": "This message was not delivered.",
         "notDeliveredSendAgain": "This message was not delivered. Send it again to continue.",
         "notSignedIn": "{{agent}} is not signed in.",
+        "openCodeInternalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
         "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat.",
         "pluginInputRequired": "{{agent}} stopped because the \"{{plugin}}\" plugin is waiting for input in a terminal pane. Disable the plugin for chat sessions, or run the task in a {{agent}} terminal.",
         "previousExitUnverifiable": "Couldn't stop {{agent}} from before.",
@@ -3423,6 +3425,7 @@
         "noBranchChanges": "No branch changes to summarize.",
         "noModelForAgent": "No model is available for {{label}}.",
         "noStagedChanges": "No staged changes to summarize.",
+        "openCodeInternalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
         "openCodeInvalidEvents": "OpenCode returned invalid JSON events.",
         "outputTooLarge": "{{label}} CLI command produced too much output. Check the agent CLI configuration and try again.",
         "planAgentUnsupported": "Agent \"{{agent}}\" does not support AI commit messages.",

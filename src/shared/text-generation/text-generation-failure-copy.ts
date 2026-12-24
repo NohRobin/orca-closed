@@ -1,3 +1,4 @@
+import { OPENCODE_INTERNAL_MODEL_REFUSAL } from '../agent-launch/choices/opencode-model-refusals'
 import { AGENT_OUTPUT_FAILURE_COPY } from './output/agent-output-failure-copy'
 
 // One English table for AI text-generation failures: main builds the wire `error`, the renderer translates by code.
@@ -27,6 +28,7 @@ export const TEXT_GENERATION_FAILURE_COPY = {
   emptyPullRequestDetailsWithDetail: '{{label}} returned an empty details. CLI output: {{detail}}',
   emptyJiraSummary: '{{label}} returned an empty summary.',
   emptyJiraSummaryWithDetail: '{{label}} returned an empty summary. CLI output: {{detail}}',
+  openCodeInternalModelRequired: OPENCODE_INTERNAL_MODEL_REFUSAL,
   agentAccountPrepareFailed:
     'Failed to prepare the selected agent account for commit message generation.',
   branchNameEmptyAfterSanitization: 'Generated branch name was empty after sanitization.',

@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { resolveAcpVersionedSpec } from './acp-launch-version'
 import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
@@ -84,7 +85,7 @@ async function readAcpLaunchInvocation(
       ? () => acpLaunchSettingsKey(spec.agent, deps.resolveCommandSettings!()) === settingsKey
       : undefined
   const scrubbed = spec.scrubEnvironment?.(env, deps.inheritedEnv ?? process.env) ?? []
-  const resolved = overlayLaunchEnvironment(
+  const scrubbedLaunch = overlayLaunchEnvironment(
     { env, envToDelete: scrubbed },
     process.platform,
     spec.env
@@ -93,6 +94,15 @@ async function readAcpLaunchInvocation(
     deps.chat !== undefined &&
     acpSpecRelays(spec) &&
     keptRunningProviderRelayPid(deps.chat) !== null
+  const inherited = deps.inheritedEnv ?? process.env
+  const guard = await spec.guardEnvironment?.({
+    env: skillRoots.childEnvironmentView(scrubbedLaunch.env, inherited, scrubbedLaunch.envToDelete),
+    directory: deps.guardDirectory ?? (await deps.resolveWorkingDirectory?.()) ?? homedir(),
+    homePath: deps.homePath,
+    requireModel: deps.chat !== undefined && !kept
+  })
+  assertStructuredAgentResolutionCurrent(deps.operation)
+  const resolved = overlayLaunchEnvironment(scrubbedLaunch, process.platform, guard)
   let invocation: StructuredAgentCommand & { version?: string; kept?: contract.AcpKeptLaunch }
   try {
     invocation = {

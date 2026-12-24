@@ -1,3 +1,4 @@
+import { OPENCODE_CONFIG_CONTENT_POSIX_RESTORE } from '../../../shared/agent-launch/environment/opencode-config-content-env'
 import { BASH_CWD_REPORT_BLOCK } from '../../pty/shell-startup/shell-cwd-report'
 /** Bash has one --rcfile wrapper, so login startup, OSC hooks and readiness share this file. */
 import { BASH_PROMPT_COMMAND_COMPOSITION_BLOCK } from '../../pty/shell-startup/bash-prompt-command-composition'
@@ -155,6 +156,7 @@ ${ORCA_CLI_POSIX_PATH_RESTORE}
 ${WSL_MANAGED_CLI_PATH_RESTORE}
 # Restore Orca-managed config after user startup files may override it.
 [[ -n "\${ORCA_OPENCODE_CONFIG_DIR:-}" ]] && export OPENCODE_CONFIG_DIR="\${ORCA_OPENCODE_CONFIG_DIR}"
+${OPENCODE_CONFIG_CONTENT_POSIX_RESTORE}
 ${MANAGED_DATA_ACCOUNT_POSIX_RESTORE}
 ${getPosixClaudeShellFunction()}
 ${BASH_CWD_REPORT_BLOCK}

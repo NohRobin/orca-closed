@@ -24,6 +24,7 @@
     "terminalPreparationFailed": "Couldn't open a terminal for {{value0}}. Check the workspace connection and agent settings, then try again.",
     "terminalPromptFailed": "Orca opened a terminal for {{value0}}, but could not pass it your prompt. Send the prompt in that terminal.",
     "opencode": {
+      "internalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
       "versionUnreadable": "Orca could not read the OpenCode version. Run the configured OpenCode command with --version to check its output, or omit the model choice.",
       "updateRequired": "OpenCode cannot safely start with a chosen model on this version. Update OpenCode to a supported release, or omit the model choice.",
       "invalidConfig": "OpenCode could not apply this model choice to the launch configuration. Check the OpenCode launch configuration and try again, or omit the model choice.",
@@ -18448,6 +18449,7 @@
         "autoPermissionUnavailable": "{{agent}} doesn't offer Approve for me on this computer or account. Choose another permission, then retry your message.",
         "fullAccessAsRoot": "{{agent}} won't use Full access while it runs as root. Choose another permission for {{agent}} in Settings → Agents for the computer running this chat, then start a new chat.",
         "botToolsNeedStatusHooks": "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
+        "openCodeInternalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
         "launchPreparationFailed": "Orca couldn't prepare {{agent}} to start on the computer running this chat.",
         "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",
         "chooseClaudeAccount": "Choose or add one in Claude Accounts settings.",
@@ -22313,6 +22315,7 @@
         "claudeCliCannotRunToolFree": "Claude Code needs an update.",
         "dictationCleanupAgentUnsupported": "Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.",
         "agentCannotGenerateDictationCleanup": "Agent \"{{agent}}\" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command.",
+        "openCodeInternalModelRequired": "OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.",
         "agentAccountPrepareFailed": "Failed to prepare the selected agent account for commit message generation.",
         "branchNameEmptyAfterSanitization": "Generated branch name was empty after sanitization.",
         "dictationReturnedNoText": "{{agent}} returned no text."

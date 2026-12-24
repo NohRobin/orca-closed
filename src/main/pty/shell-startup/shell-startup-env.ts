@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdir, readFile } from 'node:fs/promises'
 import { posix } from 'node:path'
+import { expandShellWord, stripTrailingComment } from './shell-startup-word-expansion'
 
 // Scan only the active shell family; mixing files lets unused config override the real startup value.
 const ZSH_ENV_FILE = '.zshenv'
@@ -68,6 +70,11 @@ function fishFlagsExport(flags: string): boolean {
     )
 }
 
+type StartupFileReader = {
+  readText: (path: string) => string | null
+  listNames: (directory: string) => readonly string[]
+}
+
 function readStartupFile(path: string): string | null {
   if (!existsSync(path)) {
     return null
@@ -79,19 +86,28 @@ function readStartupFile(path: string): string | null {
   }
 }
 
+function listStartupDirectory(directory: string): readonly string[] {
+  try {
+    return readdirSync(directory)
+  } catch {
+    return []
+  }
+}
+
 function shellStartupFiles(
+  reader: StartupFileReader,
   home: string,
   shell: string | undefined,
   configHome: string | undefined
 ): ShellStartupFiles {
   if (!shell) {
     // Match Orca's /bin/zsh fallback when SHELL is unset.
-    return { paths: zshStartupFilePaths(home), syntax: 'export' }
+    return { paths: zshStartupFilePaths(reader, home), syntax: 'export' }
   }
 
   const name = posix.basename(shell).toLowerCase()
   if (name === 'zsh') {
-    return { paths: zshStartupFilePaths(home), syntax: 'export' }
+    return { paths: zshStartupFilePaths(reader, home), syntax: 'export' }
   }
   if (name === 'bash') {
     return {
@@ -101,7 +117,7 @@ function shellStartupFiles(
   }
   if (name === 'fish') {
     return {
-      paths: fishStartupFilePaths(home, configHome),
+      paths: fishStartupFilePaths(reader, home, configHome),
       syntax: 'fish-set'
     }
   }
@@ -109,99 +125,32 @@ function shellStartupFiles(
   return { paths: [], syntax: 'export' }
 }
 
-function fishStartupFilePaths(home: string, configHome: string | undefined): readonly string[] {
+function fishStartupFilePaths(
+  reader: StartupFileReader,
+  home: string,
+  configHome: string | undefined
+): readonly string[] {
   const fishDir = posix.join(configHome?.trim() || posix.join(home, '.config'), 'fish')
   return [
-    ...fishSnippetPaths(posix.join(fishDir, FISH_SNIPPET_DIR)),
+    ...fishSnippetPaths(reader, posix.join(fishDir, FISH_SNIPPET_DIR)),
     posix.join(fishDir, FISH_CONFIG_FILE)
   ]
 }
 
-function fishSnippetPaths(snippetDir: string): readonly string[] {
-  try {
-    return readdirSync(snippetDir)
-      .filter((entry) => entry.endsWith(FISH_SNIPPET_SUFFIX))
-      .sort()
-      .map((entry) => posix.join(snippetDir, entry))
-  } catch {
-    return []
-  }
+function fishSnippetPaths(reader: StartupFileReader, snippetDir: string): readonly string[] {
+  return reader
+    .listNames(snippetDir)
+    .filter((entry) => entry.endsWith(FISH_SNIPPET_SUFFIX))
+    .sort()
+    .map((entry) => posix.join(snippetDir, entry))
 }
 
-function zshStartupFilePaths(home: string): readonly string[] {
+function zshStartupFilePaths(reader: StartupFileReader, home: string): readonly string[] {
   const zshEnvPath = posix.join(home, ZSH_ENV_FILE)
-  const zshEnv = readStartupFile(zshEnvPath)
+  const zshEnv = reader.readText(zshEnvPath)
   // .zshenv can redirect later startup files through ZDOTDIR.
   const zshDir = zshEnv ? (parseExportedValue(zshEnv, 'ZDOTDIR', home) ?? home) : home
   return [zshEnvPath, ...ZSH_AFTER_ENV_FILES.map((file) => posix.join(zshDir, file))]
-}
-
-// Escapes and unquoted whitespace fall back to whole-value unquoting.
-const SHELL_WORD_SEGMENT = /'[^']*'|"[^"\\]*"|[^'"\s\\]+/gy
-
-function expandShellWord(value: string, home: string): string {
-  const trimmed = value.trim()
-  const segments = trimmed.match(SHELL_WORD_SEGMENT) ?? []
-  if (segments.length < 2 || segments.join('') !== trimmed) {
-    const { text, quoted } = unquoteShellValue(trimmed)
-    // Single quotes preserve HOME/tilde literally.
-    return quoted === "'" ? text : expandHome(text, home)
-  }
-  // Adjacent quoted and bare parts form one word, e.g. "$HOME"/.config.
-  return segments
-    .map((segment, index) => {
-      if (segment.startsWith("'")) {
-        return segment.slice(1, -1)
-      }
-      if (segment.startsWith('"')) {
-        return expandHomeVariable(segment.slice(1, -1), home)
-      }
-      // Tilde expands only at the start of an unquoted word.
-      return index === 0 ? expandHome(segment, home) : expandHomeVariable(segment, home)
-    })
-    .join('')
-}
-
-function unquoteShellValue(value: string): { text: string; quoted: '"' | "'" | null } {
-  const trimmed = value.trim()
-  if (trimmed.length >= 2) {
-    if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-      return { text: trimmed.slice(1, -1), quoted: '"' }
-    }
-    if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
-      return { text: trimmed.slice(1, -1), quoted: "'" }
-    }
-  }
-  return { text: trimmed, quoted: null }
-}
-
-export function stripTrailingComment(value: string): string {
-  // Preserve quoted hashes and hashes within words; only unquoted word-boundary # starts a comment.
-  let inSingle = false
-  let inDouble = false
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i]
-    if (ch === "'" && !inDouble) {
-      inSingle = !inSingle
-    } else if (ch === '"' && !inSingle) {
-      inDouble = !inDouble
-    } else if (ch === '#' && !inSingle && !inDouble) {
-      const prev = value[i - 1]
-      if (prev === undefined || prev === ' ' || prev === '\t') {
-        return value.slice(0, i).trimEnd()
-      }
-    }
-  }
-  return value
-}
-
-function expandHome(value: string, home: string): string {
-  return expandHomeVariable(value.replace(/^~(?=$|\/)/, home), home)
-}
-
-function expandHomeVariable(value: string, home: string): string {
-  // Expand HOME only at its boundary, never inside HOMER/HOMEPATH/HOME_DIR.
-  return value.replace(/\$\{HOME\}/g, home).replace(/\$HOME(?![A-Za-z0-9_])/g, home)
 }
 
 export const SHELL_STARTUP_ENV_CACHE_MAX_ENTRIES = 256
@@ -227,6 +176,24 @@ export function readBashStartupEnvVar(name: string, home: string): string | unde
   return readStartupFilesEnvVar(name, home, 'bash', undefined)
 }
 
+function findStartupAssignment(
+  reader: StartupFileReader,
+  name: string,
+  home: string,
+  shell: string | undefined,
+  configHome: string | undefined
+): string | undefined {
+  let lastMatch: string | undefined
+  const { paths, syntax } = shellStartupFiles(reader, home, shell, configHome)
+  for (const path of paths) {
+    const content = reader.readText(path)
+    if (content !== null) {
+      lastMatch = parseAssignedValue(content, name, home, syntax, lastMatch)
+    }
+  }
+  return lastMatch
+}
+
 function readStartupFilesEnvVar(
   name: string,
   home: string | undefined,
@@ -250,17 +217,13 @@ function readStartupFilesEnvVar(
     return cached
   }
 
-  let lastMatch: string | undefined
-
-  const { paths, syntax } = shellStartupFiles(home, shell, configHome)
-  for (const path of paths) {
-    const content = readStartupFile(path)
-    if (content === null) {
-      continue
-    }
-
-    lastMatch = parseAssignedValue(content, name, home, syntax, lastMatch)
-  }
+  const lastMatch = findStartupAssignment(
+    { readText: readStartupFile, listNames: listStartupDirectory },
+    name,
+    home,
+    shell,
+    configHome
+  )
 
   cache.set(cacheKey, lastMatch)
   while (cache.size > SHELL_STARTUP_ENV_CACHE_MAX_ENTRIES) {
@@ -291,6 +254,59 @@ export function readSessionShellStartupEnvVar(
     shellOverride ?? sessionEnv?.SHELL ?? process.env.SHELL,
     sessionEnv?.XDG_CONFIG_HOME ?? process.env.XDG_CONFIG_HOME
   )
+}
+
+/** Uncached and off the event loop; `names` must be valid variable names. */
+export async function loadSessionShellStartupEnvVars<Name extends string>(
+  names: readonly Name[],
+  sessionEnv: ShellStartupEnvSource
+): Promise<Partial<Record<Name, string>>> {
+  const home = sessionEnv.HOME ?? process.env.HOME
+  if (process.platform === 'win32' || !home) {
+    return {}
+  }
+  const texts = new Map<string, string | null>()
+  const listings = new Map<string, readonly string[]>()
+  for (;;) {
+    const missingTexts = new Set<string>()
+    const missingListings = new Set<string>()
+    const reader: StartupFileReader = {
+      readText: (path) => {
+        if (!texts.has(path)) {
+          missingTexts.add(path)
+        }
+        return texts.get(path) ?? null
+      },
+      listNames: (directory) => {
+        if (!listings.has(directory)) {
+          missingListings.add(directory)
+        }
+        return listings.get(directory) ?? []
+      }
+    }
+    const found: Partial<Record<Name, string>> = {}
+    for (const name of names) {
+      found[name] = findStartupAssignment(
+        reader,
+        name,
+        home,
+        sessionEnv.SHELL ?? process.env.SHELL,
+        sessionEnv.XDG_CONFIG_HOME ?? process.env.XDG_CONFIG_HOME
+      )
+    }
+    // Which files matter depends on earlier ones (ZDOTDIR), so read what was missed and look again.
+    if (missingTexts.size === 0 && missingListings.size === 0) {
+      return found
+    }
+    await Promise.all([
+      ...[...missingTexts].map(async (path) =>
+        texts.set(path, await readFile(path, 'utf8').catch(() => null))
+      ),
+      ...[...missingListings].map(async (directory) =>
+        listings.set(directory, await readdir(directory).catch(() => []))
+      )
+    ])
+  }
 }
 
 export function __resetShellStartupEnvCache(): void {

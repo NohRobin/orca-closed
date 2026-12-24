@@ -9,7 +9,9 @@ export const CLAUDE_OUTBOUND_GUARD_ENV = {
 
 export const OPENCODE_OUTBOUND_GUARD_ENV = {
   OPENCODE_DISABLE_AUTOUPDATE: '1',
-  OPENCODE_DISABLE_MODELS_FETCH: '1'
+  OPENCODE_DISABLE_MODELS_FETCH: '1',
+  // Hosted free models need no sign-in, so OpenCode would start on one by itself.
+  OPENCODE_DISABLE_FREE_MODELS: '1'
 } as const
 
 export const CLAUDE_OUTBOUND_GUARD_ENV_KEYS = Object.keys(

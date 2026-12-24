@@ -8,6 +8,8 @@ import {
 import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { applyOpenCodeProviderGuard } from '../../../opencode/provider-guard/opencode-pty-provider-guard'
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../../shared/agent-launch/environment/opencode-config-content-env'
 import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
 import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
@@ -100,21 +102,38 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
       terminalWindowsShell: effectiveWindowsShell
     })
   )
+  const guardedEnv = { ...input.env }
+  const wsl =
+    input.launchRuntime === 'wsl' ? { distro: input.expectedWslDistro ?? undefined } : undefined
+  if (!input.preAdoptedStablePane) {
+    await applyOpenCodeProviderGuard({
+      env: guardedEnv,
+      envToDelete: input.envToDelete,
+      command: input.launchCommand,
+      agent: launchAgent,
+      shell,
+      cwd: input.cwd,
+      connectionId,
+      ...(wsl ? { wsl } : {})
+    })
+  }
   const openCodeLaunch = await prepareOpenCodePtyLaunch({
     command: input.launchCommand,
     agent: launchAgent,
-    env: input.env,
+    env: guardedEnv,
     envToDelete: input.envToDelete,
     cwd: input.cwd,
     connectionId,
     isFreshLaunch: !input.preAdoptedStablePane && input.launchCommand !== undefined,
     shell,
-    ...(input.launchRuntime === 'wsl'
-      ? { wsl: { distro: input.expectedWslDistro ?? undefined } }
-      : {})
+    ...(wsl ? { wsl } : {})
   })
   const settings = input.getSettings?.()
   const env = { ...openCodeLaunch.env }
+  // A model picked for this launch extends the guarded config, and the copy must carry it too.
+  if (env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] && env.OPENCODE_CONFIG_CONTENT) {
+    env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] = env.OPENCODE_CONFIG_CONTENT
+  }
   const effectiveLaunchAgent =
     launchAgent ?? getAgentLaunchExecutableName(openCodeLaunch.command ?? input.launchCommand)
   applyAgentOutboundGuardEnv(env, effectiveLaunchAgent, {

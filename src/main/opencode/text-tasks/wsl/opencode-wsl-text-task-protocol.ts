@@ -10,7 +10,7 @@ export const openCodeWslTextTaskResult = lazyZodSchema(() =>
     z.object({ ok: z.literal(true), text: z.string() }),
     z.object({
       ok: z.literal(false),
-      stage: z.enum(['startup', 'session', 'superseded', 'aborted'])
+      stage: z.enum(['no-internal-model', 'startup', 'session', 'superseded', 'aborted'])
     })
   ])
 )

@@ -5,10 +5,8 @@ import type { AgentSessionLatestTurn } from '../agent-session/agent-session-wire
 import type { AgentJournalSubmission } from '../agent-session/journal/agent-session-journal-types'
 import { nativeChatBotCardsOf } from '../native-chat/bot-cards/native-chat-bot-card-kind'
 import type { BotSetupRefusal } from './bot-setup-steps'
-import {
-  agentSessionFailureDetailText,
-  readAgentSessionFailureFact
-} from '../agent-session/failures/agent-session-failure'
+import { readAgentSessionFailureFact } from '../agent-session/failures/agent-session-failure'
+import { agentSessionFailureDetailText } from '../agent-session/failures/agent-session-failure-quoted-detail'
 import type { AgentSessionAccountKind } from '../agent-session/failures/agent-session-availability'
 import { isUnansweredStructuredAgentSessionDispatch } from '../agent-session/requests/structured-agent-session-unanswered-dispatch'
 

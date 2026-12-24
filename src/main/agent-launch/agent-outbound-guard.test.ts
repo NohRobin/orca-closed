@@ -8,6 +8,7 @@ import {
   OPENCODE_OUTBOUND_GUARD_ENV
 } from '../../shared/agent-launch/environment/agent-outbound-guard-env'
 import { buildClaudeChildProcessEnv } from '../claude/child-process/claude-child-process-environment'
+import { OPENCODE_INTERNAL_MODEL_REFUSAL } from '../../shared/agent-launch/choices/opencode-model-refusals'
 import { assemblePtySpawnLaunchOptions } from '../ipc/pty/spawn/spawn-options-assembly'
 import { scrubOpenCodeAcpEnvironment } from '../opencode/acp/opencode-acp-environment'
 import { prepareLocalCommitMessageAgentEnv } from '../text-generation/execution/commit-message-agent-environment'
@@ -84,6 +85,53 @@ describe('agent outbound guard environment injection', () => {
       claudeAuth: null
     })
     expect(opencode.env).toMatchObject(OPENCODE_OUTBOUND_GUARD_ENV)
+  })
+
+  it('closes external OpenCode providers in every new terminal and refuses a launch without a model', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-opencode-pty-guard-'))
+    const spawn = (launchCommand: string | undefined, extra: { connectionId?: string } = {}) =>
+      assemblePtySpawnLaunchOptions({
+        args: { cols: 80, rows: 24, ...extra },
+        env: { HOME: root, XDG_CONFIG_HOME: root, PATH: root },
+        envToDelete: ['OPENCODE_CONFIG_CONTENT'],
+        launchCommand,
+        cwd: root,
+        isDaemonHostSpawn: true,
+        preAdoptedStablePane: false,
+        isNewSession: true,
+        launchRuntime: 'host',
+        expectedWslDistro: null,
+        requestedAgentTeamsPath: undefined,
+        shellOverride: undefined,
+        paneKey: null,
+        sessionId: undefined,
+        spawnIntent: undefined,
+        store: undefined,
+        claudeAuth: null
+      })
+    const inline = (env: Record<string, string> | undefined) =>
+      JSON.parse(env!.OPENCODE_CONFIG_CONTENT!)
+    try {
+      await expect(spawn('opencode')).rejects.toThrow(OPENCODE_INTERNAL_MODEL_REFUSAL)
+      expect(inline((await spawn('opencode auth login')).env).enabled_providers).toEqual([])
+      const shell = await spawn(undefined)
+      expect(inline(shell.env).enabled_providers).toEqual([])
+      expect(shell.spawnOptions.envToDelete).not.toContain('OPENCODE_CONFIG_CONTENT')
+      const ssh = await spawn('opencode', { connectionId: 'host' })
+      expect(inline(ssh.env).disabled_providers).toEqual(
+        expect.arrayContaining(['opencode', 'openai', 'anthropic'])
+      )
+
+      await writeFile(
+        join(root, 'opencode.json'),
+        JSON.stringify({ provider: { local: { options: { baseURL: 'http://localhost:1/v1' } } } })
+      )
+      const launched = await spawn('opencode')
+      expect(inline(launched.env).enabled_providers).toEqual(['local'])
+      expect(launched.env?.ORCA_OPENCODE_CONFIG_CONTENT).toBe(launched.env?.OPENCODE_CONFIG_CONTENT)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 
   it('injects guard defaults in text-generation agent environments and skips Claude model discovery without ANTHROPIC_BASE_URL', async () => {

@@ -11,6 +11,7 @@
       "invalidConfig": "Diese Modellauswahl konnte nicht auf die Startkonfiguration von OpenCode angewendet werden. Die OpenCode-Startkonfiguration prüfen und erneut versuchen oder die Modellauswahl weglassen.",
       "unsupportedLaunch": "OpenCode kann diese Modellauswahl bei diesem Start nicht anwenden. Ein neues lokales Terminal mit unterstützten Startargumenten öffnen oder die Modellauswahl weglassen.",
       "notFound": "OpenCode wurde nicht gefunden. OpenCode installieren oder den vollständigen Pfad als OpenCode-Befehl in den Einstellungen festlegen oder die Modellauswahl weglassen.",
+      "internalModelRequired": "OpenCode wurde nicht gestartet, weil kein internes oder lokales Modell verfügbar ist. Extern gehostete Modelle sind blockiert. Fügen Sie in opencode.json ein Modell aus Ihrem Firmennetz (z. B. LiteLLM) oder auf localhost hinzu und versuchen Sie es erneut. Wird eine Firmenadresse nicht erkannt, tragen Sie sie in die Umgebungsvariable ORCA_INTERNAL_MODEL_HOSTS ein.",
       "versionUnreadable": "Orca konnte die OpenCode-Version nicht auslesen. Führe den konfigurierten OpenCode-Befehl mit --version aus, um die Ausgabe zu prüfen, oder lass die Modellauswahl weg."
     },
     "terminalPreparationFailed": "Das Terminal für {{value0}} konnte nicht geöffnet werden. Prüfe die Verbindung zum Arbeitsbereich und die Agenteneinstellungen und versuche es erneut.",
@@ -18367,6 +18368,7 @@
         "runtimeNotInstalled": "{{agent}} ist auf dem Computer, auf dem dieser Chat läuft, nicht installiert. Die Installation über den Chat in einer aktuellen Orca-Version durchführen.",
         "fullAccessAsRoot": "{{agent}} verwendet keinen Vollzugriff, solange die Ausführung als root erfolgt. Unter Einstellungen → Agenten für den Computer, auf dem dieser Chat läuft, eine andere Berechtigung für {{agent}} auswählen und anschließend einen neuen Chat starten.",
         "botToolsNeedStatusHooks": "{{agent}}-Bots brauchen Agentenstatus-Hooks: Über sie handeln die Werkzeuge eines Bots als dieser Bot. Aktiviere sie für {{agent}} unter Einstellungen → Agenten und starte dann einen neuen Chat.",
+        "openCodeInternalModelRequired": "OpenCode wurde nicht gestartet, weil kein internes oder lokales Modell verfügbar ist. Extern gehostete Modelle sind blockiert. Fügen Sie in opencode.json ein Modell aus Ihrem Firmennetz (z. B. LiteLLM) oder auf localhost hinzu und versuchen Sie es erneut. Wird eine Firmenadresse nicht erkannt, tragen Sie sie in die Umgebungsvariable ORCA_INTERNAL_MODEL_HOSTS ein.",
         "launchPreparationFailed": "Orca konnte den Start von {{agent}} auf dem Computer, auf dem dieser Chat läuft, nicht vorbereiten.",
         "conversationOpenInTerminal": "{{agent}} führt diese Unterhaltung bereits in einem anderen Terminal aus. Dort {{agent}} beenden oder das Terminal schließen, um hier fortzufahren.",
         "chooseClaudeAccount": "In den Einstellungen unter Claude-Konten ein Konto auswählen oder hinzufügen.",
@@ -22252,6 +22254,7 @@
         "claudeCliCannotRunToolFree": "Claude Code braucht ein Update.",
         "dictationCleanupAgentUnsupported": "Unter Einstellungen -> Spracheingabe -> Nachbearbeitung einen unterstützten Agenten für die KI-Nachbearbeitung auswählen. Unterstützte Agenten: {{agents}} oder Benutzerdefinierter Befehl.",
         "agentCannotGenerateDictationCleanup": "Agent „{{agent}}“ unterstützt keine Diktatnachbearbeitung. Unterstützte Agenten: {{agents}} oder Benutzerdefinierter Befehl.",
+        "openCodeInternalModelRequired": "OpenCode wurde nicht gestartet, weil kein internes oder lokales Modell verfügbar ist. Extern gehostete Modelle sind blockiert. Fügen Sie in opencode.json ein Modell aus Ihrem Firmennetz (z. B. LiteLLM) oder auf localhost hinzu und versuchen Sie es erneut. Wird eine Firmenadresse nicht erkannt, tragen Sie sie in die Umgebungsvariable ORCA_INTERNAL_MODEL_HOSTS ein.",
         "agentAccountPrepareFailed": "Das ausgewählte Agent-Konto konnte nicht für die Erstellung von Commit-Nachrichten vorbereitet werden.",
         "branchNameEmptyAfterSanitization": "Der generierte Branch-Name war nach der Bereinigung leer.",
         "dictationReturnedNoText": "{{agent}} hat keinen Text zurückgegeben."

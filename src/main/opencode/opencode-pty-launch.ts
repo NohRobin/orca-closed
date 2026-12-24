@@ -31,7 +31,7 @@ import {
 } from '../../shared/agent-launch/environment/agent-outbound-guard-env'
 import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup-prompt-owner'
 import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencode-startup-prompt-installer'
-import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
+import { withOpenCodeStandaloneServer } from './opencode-private-server'
 import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
 
 export async function prepareOpenCodePtyLaunch(options: {
@@ -146,22 +146,21 @@ export async function prepareOpenCodePtyLaunch(options: {
       }
     }
   }
-  if (capabilities.pluginApi === 'v2' && options.shell && !options.wsl && command) {
-    command = await applyOpenCodeRootModelOverlay({
-      command,
-      shell: options.shell,
-      version: capabilities.version,
-      launchEnv,
-      probeEnv,
-      envToDelete: options.envToDelete,
-      cwd: options.cwd,
-      promptBody: body
-    })
-    // Only launches that would start the shared service may claim its port.
-    const standalone = withOpenCodeStandaloneServer(command, options.shell)
-    if (standalone !== command && needsOpenCodePrivateServer(probeEnv)) {
-      command = standalone
+  if (capabilities.pluginApi === 'v2' && options.shell && command) {
+    if (!options.wsl) {
+      command = await applyOpenCodeRootModelOverlay({
+        command,
+        shell: options.shell,
+        version: capabilities.version,
+        launchEnv,
+        probeEnv,
+        envToDelete: options.envToDelete,
+        cwd: options.cwd,
+        promptBody: body
+      })
     }
+    // A running background service keeps its own config, so it would ignore the provider guard.
+    command = withOpenCodeStandaloneServer(command, options.shell)
   }
   if (options.wsl) {
     addWslEnvKeys(launchEnv, ['ORCA_OPENCODE_PLUGIN_API', ...OPENCODE_OUTBOUND_GUARD_ENV_KEYS])

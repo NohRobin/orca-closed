@@ -11,6 +11,7 @@
       "invalidConfig": "OpenCode は選択したモデルを起動設定に適用できませんでした。OpenCode の起動設定を確認して再試行するか、モデルの指定を省略してください。",
       "unsupportedLaunch": "OpenCode はこの起動に選択したモデルを適用できません。対応する起動引数で新しいローカルターミナルを開くか、モデルの指定を省略してください。",
       "notFound": "OpenCode が見つかりません。OpenCode をインストールするか、設定で OpenCode のコマンドにフルパスを指定するか、モデルの指定を省略してください。",
+      "internalModelRequired": "OpenCode で使える社内モデルまたはローカルモデルがないため、起動しませんでした。外部でホストされているモデルはブロックされています。opencode.json に社内ネットワーク（LiteLLM など）または localhost のモデルを追加してから、もう一度お試しください。社内アドレスが認識されない場合は、環境変数 ORCA_INTERNAL_MODEL_HOSTS に指定してください。",
       "versionUnreadable": "OpenCode のバージョンを読み取れませんでした。設定された OpenCode コマンドに --version を付けて実行し出力を確認するか、モデルの指定を省略してください。"
     },
     "terminalPreparationFailed": "{{value0}} のターミナルを開けませんでした。ワークスペースの接続と Agent の設定を確認して、もう一度お試しください。",
@@ -17328,6 +17329,7 @@
         "runtimeNotInstalled": "{{agent}} はこのチャットを実行しているコンピューターにインストールされていません。最新バージョンの Orca でチャットからインストールしてください。",
         "fullAccessAsRoot": "{{agent}} は root として実行されている間はフルアクセスを使用しません。このチャットを実行しているコンピューターの [設定 → Agent] で {{agent}} に別の権限を選択してから、新しいチャットを開始してください。",
         "botToolsNeedStatusHooks": "{{agent}} のボットにはAgent 状態フックが必要です。ボットのツールはこれによってボットとして動作します。[設定 → Agent] で {{agent}} のフックをオンにしてから、新しいチャットを開始してください。",
+        "openCodeInternalModelRequired": "OpenCode で使える社内モデルまたはローカルモデルがないため、起動しませんでした。外部でホストされているモデルはブロックされています。opencode.json に社内ネットワーク（LiteLLM など）または localhost のモデルを追加してから、もう一度お試しください。社内アドレスが認識されない場合は、環境変数 ORCA_INTERNAL_MODEL_HOSTS に指定してください。",
         "launchPreparationFailed": "Orca は、このチャットを実行しているコンピューターで {{agent}} の起動を準備できませんでした。",
         "conversationOpenInTerminal": "{{agent}} は別のターミナルですでにこの会話を実行しています。そちらの {{agent}} を終了するか、そのターミナルを閉じて、ここで続けてください。",
         "chooseClaudeAccount": "Claude アカウントの設定で選択または追加してください。",
@@ -22230,6 +22232,7 @@
         "claudeCliCannotRunToolFree": "Claude Code の更新が必要です。",
         "dictationCleanupAgentUnsupported": "設定 -> 音声 -> クリーンアップ で、AI クリーンアップに対応した Agent を選択してください。対応している Agent: {{agents}}、またはカスタムコマンド。",
         "agentCannotGenerateDictationCleanup": "Agent「{{agent}}」は音声入力のクリーンアップに対応していません。対応している Agent: {{agents}}、またはカスタムコマンド。",
+        "openCodeInternalModelRequired": "OpenCode で使える社内モデルまたはローカルモデルがないため、起動しませんでした。外部でホストされているモデルはブロックされています。opencode.json に社内ネットワーク（LiteLLM など）または localhost のモデルを追加してから、もう一度お試しください。社内アドレスが認識されない場合は、環境変数 ORCA_INTERNAL_MODEL_HOSTS に指定してください。",
         "agentAccountPrepareFailed": "コミットメッセージ生成用に選択した Agent アカウントを準備できませんでした。",
         "branchNameEmptyAfterSanitization": "生成されたブランチ名はサニタイズ後に空になりました。",
         "dictationReturnedNoText": "{{agent}} からテキストが返されませんでした。"

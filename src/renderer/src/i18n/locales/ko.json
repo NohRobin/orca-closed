@@ -11,6 +11,7 @@
       "invalidConfig": "OpenCode가 선택한 모델을 시작 구성에 적용하지 못했습니다. OpenCode 시작 구성을 확인하고 다시 시도하거나 모델 선택을 생략하세요.",
       "unsupportedLaunch": "OpenCode가 이번 시작에 선택한 모델을 적용할 수 없습니다. 지원되는 시작 인수를 사용하여 새 로컬 터미널을 열거나 모델 선택을 생략하세요.",
       "notFound": "OpenCode를 찾을 수 없습니다. OpenCode를 설치하거나 설정에서 OpenCode 명령에 전체 경로를 지정하거나 모델 선택을 생략하세요.",
+      "internalModelRequired": "OpenCode에서 쓸 수 있는 사내 또는 로컬 모델이 없어 시작하지 않았습니다. 외부 호스팅 모델은 차단되어 있습니다. opencode.json에 사내 모델(LiteLLM 등)이나 localhost 모델을 추가한 뒤 다시 시도하세요. 사내 주소가 인식되지 않으면 ORCA_INTERNAL_MODEL_HOSTS 환경 변수에 그 주소를 적으세요.",
       "versionUnreadable": "Orca가 OpenCode 버전을 읽을 수 없습니다. 설정된 OpenCode 명령을 --version으로 실행하여 출력을 확인하거나 모델 선택을 생략하세요."
     },
     "terminalPreparationFailed": "{{value0}}의 터미널을 열 수 없습니다. 워크스페이스 연결과 에이전트 설정을 확인한 후 다시 시도하세요.",
@@ -17352,6 +17353,7 @@
         "runtimeNotInstalled": "{{agent}}이(가) 이 채팅을 실행하는 컴퓨터에 설치되어 있지 않습니다. 최신 버전의 Orca에서 채팅을 통해 설치하세요.",
         "fullAccessAsRoot": "{{agent}}은(는) root로 실행되는 동안 전체 액세스를 사용하지 않습니다. 이 채팅을 실행하는 컴퓨터의 설정 → 에이전트에서 {{agent}}에 다른 권한을 선택한 다음 새 채팅을 시작하세요.",
         "botToolsNeedStatusHooks": "{{agent}} 봇에는 에이전트 상태 훅이 필요합니다. 봇의 도구는 이 훅을 통해 봇으로 동작합니다. 설정 → 에이전트에서 {{agent}}에 대해 켠 다음 새 채팅을 시작하세요.",
+        "openCodeInternalModelRequired": "OpenCode에서 쓸 수 있는 사내 또는 로컬 모델이 없어 시작하지 않았습니다. 외부 호스팅 모델은 차단되어 있습니다. opencode.json에 사내 모델(LiteLLM 등)이나 localhost 모델을 추가한 뒤 다시 시도하세요. 사내 주소가 인식되지 않으면 ORCA_INTERNAL_MODEL_HOSTS 환경 변수에 그 주소를 적으세요.",
         "launchPreparationFailed": "Orca가 이 채팅을 실행하는 컴퓨터에서 {{agent}} 시작을 준비하지 못했습니다.",
         "conversationOpenInTerminal": "{{agent}}이(가) 다른 터미널에서 이미 이 대화를 실행 중입니다. 그곳에서 {{agent}}을(를) 종료하거나 해당 터미널을 닫은 후 여기서 계속하세요.",
         "chooseClaudeAccount": "Claude 계정 설정에서 선택하거나 추가하세요.",
@@ -22269,6 +22271,7 @@
         "claudeCliCannotRunToolFree": "Claude Code를 업데이트해야 합니다.",
         "dictationCleanupAgentUnsupported": "설정 -> 음성 -> 정리에서 AI 정리를 지원하는 에이전트를 선택하세요. 지원하는 에이전트: {{agents}}, 또는 사용자 지정 명령.",
         "agentCannotGenerateDictationCleanup": "에이전트 \"{{agent}}\"은(는) 받아쓰기 정리를 지원하지 않습니다. 지원하는 에이전트: {{agents}}, 또는 사용자 지정 명령.",
+        "openCodeInternalModelRequired": "OpenCode에서 쓸 수 있는 사내 또는 로컬 모델이 없어 시작하지 않았습니다. 외부 호스팅 모델은 차단되어 있습니다. opencode.json에 사내 모델(LiteLLM 등)이나 localhost 모델을 추가한 뒤 다시 시도하세요. 사내 주소가 인식되지 않으면 ORCA_INTERNAL_MODEL_HOSTS 환경 변수에 그 주소를 적으세요.",
         "agentAccountPrepareFailed": "커밋 메시지 생성을 위해 선택한 에이전트 계정을 준비하지 못했습니다.",
         "branchNameEmptyAfterSanitization": "생성된 브랜치 이름이 정리 후 비어 있습니다.",
         "dictationReturnedNoText": "{{agent}}가 텍스트를 반환하지 않았습니다."

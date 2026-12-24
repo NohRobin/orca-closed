@@ -1,3 +1,4 @@
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/opencode-config-content-env'
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 
 // Wrappers consume the feature env before user config so children cannot inherit the selection.
@@ -20,6 +21,7 @@ const OVERLAY_ENV_KEYS = [
   REMOTE_VIEWER_CLIPBOARD_ENV,
   'ORCA_DATA_ACCOUNT_DATA_HOME',
   'ORCA_OPENCODE_CONFIG_DIR',
+  ORCA_OPENCODE_CONFIG_CONTENT_ENV,
   'ORCA_AGENT_TEAMS_SHIM_DIR',
   'ORCA_REMOTE_CLI_BIN_DIR'
 ] as const

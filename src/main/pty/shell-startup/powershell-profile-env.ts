@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expandWindowsEnvironmentVariables } from '../../../shared/shell/launch/windows-environment-expansion'
 import { getSystem32ExePath } from '../../windows/windows-command-paths'
 import { loadWindowsNativeRegistry } from '../../windows/windows-native-registry'
-import { stripTrailingComment } from './shell-startup-env'
+import { stripTrailingComment } from './shell-startup-word-expansion'
 
 // Windows PowerShell and PowerShell 7 have separate profiles; all-users profiles precede user profiles.
 const POWERSHELL_EDITIONS = [

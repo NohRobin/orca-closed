@@ -1,3 +1,4 @@
+import { OPENCODE_CONFIG_CONTENT_POSIX_RESTORE } from '../../../shared/agent-launch/environment/opencode-config-content-env'
 import { ORCA_CLI_POSIX_PATH_RESTORE } from '../../../shared/shell/launch/orca-cli-shell-path'
 import { MANAGED_DATA_ACCOUNT_POSIX_RESTORE } from '../../../shared/shell/launch/agents/managed-data-account-shell'
 /** Restore ZDOTDIR before user startup; define functions first so .zshenv emulation cannot change their parsing. */
@@ -91,6 +92,7 @@ function getOverlayRestoreBlocks(spec: ZshStartupHookSpec): (string | null)[] {
     spec.overlayRestoreComment,
     spec.restores.agentTeamsPath ? AGENT_TEAMS_PATH_RESTORE_BLOCK : null,
     OPENCODE_CONFIG_DIR_RESTORE,
+    OPENCODE_CONFIG_CONTENT_POSIX_RESTORE,
     MANAGED_DATA_ACCOUNT_POSIX_RESTORE,
     spec.restores.remoteCliBinDir ? REMOTE_CLI_BIN_DIR_RESTORE : null
   ]

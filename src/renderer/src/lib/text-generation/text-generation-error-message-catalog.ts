@@ -126,6 +126,11 @@ export const TEXT_GENERATION_ERROR_COPY: Partial<
       TEXT_GENERATION_FAILURE_COPY.emptyJiraSummaryWithDetail,
       values
     ),
+  openCodeInternalModelRequired: () =>
+    translate(
+      'sourceControl.textGeneration.errors.openCodeInternalModelRequired',
+      TEXT_GENERATION_FAILURE_COPY.openCodeInternalModelRequired
+    ),
   agentAccountPrepareFailed: (values) =>
     translate(
       'sourceControl.textGeneration.errors.agentAccountPrepareFailed',

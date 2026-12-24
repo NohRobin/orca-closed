@@ -1,3 +1,4 @@
+import { OPENCODE_CONFIG_CONTENT_POWERSHELL_RESTORE } from '../../../shared/agent-launch/environment/opencode-config-content-env'
 import { MANAGED_DATA_ACCOUNT_POWERSHELL_RESTORE } from '../../../shared/shell/launch/agents/managed-data-account-shell'
 import { getPowerShellAgentWrappers } from '../../../shared/shell/launch/agents/powershell-agent-wrappers'
 
@@ -7,6 +8,7 @@ const POWERSHELL_OSC133_BOOTSTRAP = `# Orca OSC 133 shell integration for PowerS
 # Profiles have already loaded normally by the time -EncodedCommand runs.
 # Restore managed ownership before the shell-integration compatibility guard.
 if ($env:ORCA_OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR = $env:ORCA_OPENCODE_CONFIG_DIR }
+${OPENCODE_CONFIG_CONTENT_POWERSHELL_RESTORE}
 ${MANAGED_DATA_ACCOUNT_POWERSHELL_RESTORE}
 
 if ($ExecutionContext.SessionState.LanguageMode -eq "FullLanguage" -and

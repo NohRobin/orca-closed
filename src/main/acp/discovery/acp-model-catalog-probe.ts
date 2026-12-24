@@ -89,6 +89,7 @@ export function createAcpModelCatalogProbe(
     const resolved = await resolveAcpListingInvocation(accountSpec, accountHome, deps, {
       lookup,
       cwd,
+      workspace,
       operation
     })
     const { command, prefixArgs, env, envToDelete, spec } = resolved

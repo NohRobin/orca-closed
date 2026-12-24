@@ -1,3 +1,4 @@
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/opencode-config-content-env'
 import {
   ORCA_SCRUB_SAFE_PANE_ENV,
   ORCA_SCRUB_SAFE_LAUNCH_ENV
@@ -116,6 +117,9 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
     'ORCA_AGENT_HOOK_TRANSPORT/u',
     `ORCA_AGENT_HOOK_ENDPOINT/${endpointFlag}`,
     ...opencodeOverlayEntries,
+    ...(env[ORCA_OPENCODE_CONFIG_CONTENT_ENV]
+      ? ['OPENCODE_CONFIG_CONTENT/u', `${ORCA_OPENCODE_CONFIG_CONTENT_ENV}/u`]
+      : []),
     'ORCA_WSL_HOOK_RELAY_VERSION/u',
     'ORCA_WSL_HOOK_INSTANCE/u',
     `${ORCA_IMAGE_PROTOCOL_ENV}/u`,

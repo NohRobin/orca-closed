@@ -1,3 +1,5 @@
+export const OPENCODE_INTERNAL_MODEL_REFUSAL =
+  'OpenCode was not started because it has no internal or local model to use. Externally hosted models are blocked. Add a model on your company network (such as LiteLLM) or on localhost to opencode.json, then try again. If a company address is not recognized, list it in the ORCA_INTERNAL_MODEL_HOSTS environment variable.'
 export const OPENCODE_MODEL_VERSION_REFUSAL =
   'OpenCode cannot safely start with a chosen model on this version. Update OpenCode to a supported release, or omit the model choice.'
 export const OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL =

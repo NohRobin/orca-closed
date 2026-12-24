@@ -70,7 +70,8 @@ describe('agent-outbound-guard-env', () => {
     applyAgentOutboundGuardEnv(opencode2Env, 'opencode2', { platform: 'linux' })
     expect(opencode2Env).toEqual({
       OPENCODE_DISABLE_AUTOUPDATE: '1',
-      OPENCODE_DISABLE_MODELS_FETCH: '0'
+      OPENCODE_DISABLE_MODELS_FETCH: '0',
+      OPENCODE_DISABLE_FREE_MODELS: '1'
     })
 
     const unrelated: Record<string, string> = { PATH: '/usr/bin' }

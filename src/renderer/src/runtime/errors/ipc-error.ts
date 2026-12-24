@@ -1,6 +1,7 @@
 import { translate } from '../../i18n/i18n'
 import type { Translate } from '../../i18n/use-translate'
 import {
+  OPENCODE_INTERNAL_MODEL_REFUSAL,
   OPENCODE_MODEL_CONFIG_REFUSAL,
   OPENCODE_MODEL_NOT_FOUND_REFUSAL,
   OPENCODE_MODEL_TRANSPORT_REFUSAL,
@@ -32,6 +33,8 @@ export function unwrapIpcErrorMessage(
   // Strip class names only from unwrapped main errors; preserve local TypeError identity.
   const unwrapped = wrapped ? detail.replace(ERROR_CLASS_PREFIX, '').trim() : detail
   switch (unwrapped) {
+    case OPENCODE_INTERNAL_MODEL_REFUSAL:
+      return t('agentLaunch.opencode.internalModelRequired', OPENCODE_INTERNAL_MODEL_REFUSAL)
     case OPENCODE_MODEL_VERSION_REFUSAL:
       return t('agentLaunch.opencode.updateRequired', OPENCODE_MODEL_VERSION_REFUSAL)
     case OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL:

@@ -18,6 +18,10 @@ import { resolveAcpLaunchInvocation } from './acp-structured-launch-resolution'
 const PREAMBLE =
   'You are ReproBot.\n\n## Tools\n- orca\n\n## SOUL.md\nBe direct.\n\n## Rules\n- Stay focused.'
 
+const LOCAL_MODEL_CONFIG = JSON.stringify({
+  provider: { local: { options: { baseURL: 'http://127.0.0.1:4000/v1' }, models: { m: {} } } }
+})
+
 const FAKE_RELAY_CLIENT_IDENTITY: Pick<DaemonClient, 'getDaemonIdentity'> = {
   getDaemonIdentity: () => ({
     protocolVersion: 68,
@@ -88,6 +92,7 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
     sessionId: string
     instructions: string | null
     inheritedEnv?: NodeJS.ProcessEnv
+    localModel?: false
     launchEnv?: Record<string, string>
   }) {
     const spec = acpLaunchSpecFor('opencode2')
@@ -104,11 +109,13 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
       resolveEnvironment: async () => ({
         HOME: root,
         XDG_CONFIG_HOME: join(root, 'xdg-config'),
+        ...(options.localModel === false ? {} : { OPENCODE_CONFIG_CONTENT: LOCAL_MODEL_CONFIG }),
         PATH: '/usr/bin:/bin'
       }),
       ...(options.launchEnv ? { resolveLaunchEnv: () => options.launchEnv! } : {}),
       resolveInstructions: async () => options.instructions,
       savedSession: { hasProviderTurn: async () => false, hasRecordedItem: async () => false },
+      homePath: root,
       resolveCommand: (command) => `/usr/local/bin/${command}`,
       inheritedEnv: options.inheritedEnv ?? {},
       probeVersion: async () => ({ version: '2.4.3' }),
@@ -125,6 +132,16 @@ describe('opencode2 ACP launch OPENCODE_CONFIG_DIR delivery', () => {
       spawnToken: TEST_SPAWN_TOKEN
     })
   }
+
+  it('starts a chat only on an internal provider and closes every other one', async () => {
+    await expect(
+      resolveOpenCode2Launch({ sessionId: 'no-model', instructions: null, localModel: false })
+    ).rejects.toMatchObject({ reason: 'openCodeInternalModelRequired' })
+    const launch = await resolveOpenCode2Launch({ sessionId: 'local', instructions: PREAMBLE })
+    expect(JSON.parse(launch.env.OPENCODE_CONFIG_CONTENT!)).toMatchObject({
+      enabled_providers: ['local']
+    })
+  })
 
   it('delivers OPENCODE_CONFIG_DIR through both direct and relayed spawn paths when the host has no user-set value', async () => {
     const leakedHookOverlay = join(root, 'leaked-terminal-hook-overlay')

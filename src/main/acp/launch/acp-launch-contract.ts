@@ -162,6 +162,14 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   }): Promise<string> | string
   /** Scrubs inherited Orca plumbing and returns keys to omit entirely. */
   scrubEnvironment?(env: Record<string, string>, inherited: NodeJS.ProcessEnv): string[]
+  /** Last word on the launch environment once the folder is known; `requireModel` refuses a start
+   *  that would have nothing allowed to run it. */
+  guardEnvironment?(input: {
+    env: Readonly<Record<string, string>>
+    directory: string
+    homePath?: string
+    requireModel: boolean
+  }): Promise<Record<string, string>>
   dialect: AcpDialect
   /** Initialize's fixed identity for an agent that needs one; absent sends Orca's. */
   clientInfo?: acpProtocol.Implementation

@@ -10,6 +10,7 @@ import { runOpenCodeTextTaskSession } from './opencode-text-task-session'
 import { readOpenCodeTextTaskServer } from './opencode-text-task-endpoint'
 import { prepareOpenCodeTextTaskInput, openCodeTextTaskEndpoint } from './opencode-text-task-input'
 import { waitForProcessExitUntil } from '../../provider-process/provider-process-exit-deadline'
+import { guardOpenCodeProviders } from '../provider-guard/opencode-provider-guard'
 import { withOpenCodeOutboundGuardEnv } from '../../../shared/agent-launch/environment/agent-outbound-guard-env'
 import type {
   TextGenerationOperation,
@@ -46,8 +47,8 @@ export type OwnedOpenCodeTextTask = {
   shouldExecute?: () => boolean
 }
 
-/** `startup`: no session was prompted. `session`: the model ran and failed. `superseded`: shouldExecute refused. */
-export type OpenCodeTextTaskStage = 'startup' | 'session' | 'superseded'
+/** `no-internal-model`: the provider guard left nothing to run. `startup`: no session was prompted. `session`: the model ran and failed. `superseded`: shouldExecute refused. */
+export type OpenCodeTextTaskStage = 'no-internal-model' | 'startup' | 'session' | 'superseded'
 
 export class OpenCodeTextTaskError extends Error {
   constructor(
@@ -239,10 +240,15 @@ export async function runOwnedOpenCodeTextTask(input: OwnedOpenCodeTextTask): Pr
         signal
       })
     }
+    const guard = await guardOpenCodeProviders({ env: input.env, directory })
+    if (guard.allowed.length === 0) {
+      throw new OpenCodeTextTaskError('no-internal-model')
+    }
     const password = randomBytes(32).toString('base64url')
     const privateEnv: Record<string, string> = v2
       ? { OPENCODE_PASSWORD: password }
       : { OPENCODE_SERVER_USERNAME: 'opencode', OPENCODE_SERVER_PASSWORD: password }
+    Object.assign(privateEnv, guard.env)
     if (!run.share) {
       privateEnv.OPENCODE_DISABLE_SHARE = '1'
     }

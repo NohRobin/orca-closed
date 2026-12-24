@@ -19,6 +19,8 @@ export function resolveAcpListingInvocation(
   options: {
     lookup: AgentModelCatalogLookup
     cwd: string
+    /** The chat folder whose project settings decide what may be listed. */
+    workspace?: string
     operation?: StructuredAgentResolutionOperation
   }
 ): Promise<AcpLaunchInvocation> {
@@ -31,6 +33,7 @@ export function resolveAcpListingInvocation(
         }
       : {}),
     operation: options.operation,
+    ...(options.workspace ? { guardDirectory: options.workspace } : {}),
     resolveWorkingDirectory: () => options.cwd
   })
 }

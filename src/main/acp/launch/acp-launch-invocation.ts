@@ -99,6 +99,8 @@ export type AcpLaunchInvocationDeps = {
   refreshEnvironmentAfterMiss?: (askedAt: number) => Promise<void>
   /** Resolves relative PATH entries against the launch directory. */
   resolveWorkingDirectory?: () => Promise<string> | string
+  /** The folder whose project settings apply when it is not the working directory. */
+  guardDirectory?: string
   /** The chat launching: one whose agent the terminal host kept reattaches without its program. */
   chat?: string
 } & Pick<

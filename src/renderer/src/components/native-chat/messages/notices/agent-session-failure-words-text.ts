@@ -130,6 +130,11 @@ const PIECES: Partial<
       COPY.agentCommandFailed,
       values
     ),
+  openCodeInternalModelRequired: () =>
+    translate(
+      'components.native-chat.failureWords.openCodeInternalModelRequired',
+      COPY.openCodeInternalModelRequired
+    ),
   runtimeNotInstalled: (values) =>
     translate(
       'components.native-chat.failureWords.runtimeNotInstalled',
