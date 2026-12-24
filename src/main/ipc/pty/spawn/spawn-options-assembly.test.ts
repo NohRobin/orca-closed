@@ -5,10 +5,16 @@ import { agentLaunchQuotingShell } from '../../../../shared/agent-launch/startup
 import { resolvePtySpawnStartupTarget } from '../host-env/spawn-startup-target'
 import { assemblePtySpawnLaunchOptions } from './spawn-options-assembly'
 
+// Claude starts only on an internal model, and no test may read the developer's own settings.
+const CLAUDE_ENV = {
+  HOME: '/nonexistent/orca-home',
+  USERPROFILE: '/nonexistent/orca-home',
+  ANTHROPIC_BASE_URL: 'http://localhost:4000'
+}
+
 const assemble = (overrides: Partial<Parameters<typeof assemblePtySpawnLaunchOptions>[0]> = {}) =>
   assemblePtySpawnLaunchOptions({
     args: { cols: 80, rows: 24, launchAgent: 'claude' },
-    env: {},
     envToDelete: [],
     launchCommand: 'claude --dangerously-skip-permissions',
     cwd: undefined,
@@ -24,7 +30,8 @@ const assemble = (overrides: Partial<Parameters<typeof assemblePtySpawnLaunchOpt
     spawnIntent: undefined,
     store: undefined,
     claudeAuth: null,
-    ...overrides
+    ...overrides,
+    env: { ...CLAUDE_ENV, ...overrides.env }
   })
 
 const originalPlatform = process.platform

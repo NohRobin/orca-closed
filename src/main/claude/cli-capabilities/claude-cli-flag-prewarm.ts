@@ -1,5 +1,5 @@
 import { homedir } from 'node:os'
-import { hasConfiguredAnthropicBaseUrl } from '../configuration/claude-anthropic-base-url'
+import { guardClaudeEndpoint } from '../provider-guard/claude-endpoint-guard'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type { AgentSessionRecordStore } from '../../runtime/agent-session/records/agent-session-record-store'
 import type { ClaudeCliFlagSupport } from './claude-cli-flag-support'
@@ -36,7 +36,7 @@ export async function prewarmClaudeCliFlags(
       }
     }
     const env = await claudeProbeEnvAsync(sources)
-    if (!(await hasConfiguredAnthropicBaseUrl(env, { platform: process.platform }))) {
+    if (!(await guardClaudeEndpoint({ env, cwd: homedir(), args: sources.prefixArgs }))) {
       return
     }
     for (const cwd of folders) {

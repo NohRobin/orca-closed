@@ -8,8 +8,8 @@ import {
 import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
-import { applyOpenCodeProviderGuard } from '../../../opencode/provider-guard/opencode-pty-provider-guard'
-import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../../shared/agent-launch/environment/opencode-config-content-env'
+import { applyAgentEndpointGuards } from './agent-endpoint-guards'
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../../shared/agent-launch/environment/agent-guard-env-restore'
 import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
 import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
@@ -103,10 +103,19 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     })
   )
   const guardedEnv = { ...input.env }
+  if (!connectionId) {
+    // Merge project env defaults before endpoint guards so they see project-configured addresses and providers.
+    await injectTerminalProjectEnv({
+      store: input.store,
+      worktreeId: args.worktreeId,
+      spawnOptions: { env: guardedEnv },
+      env: guardedEnv
+    })
+  }
   const wsl =
     input.launchRuntime === 'wsl' ? { distro: input.expectedWslDistro ?? undefined } : undefined
   if (!input.preAdoptedStablePane) {
-    await applyOpenCodeProviderGuard({
+    await applyAgentEndpointGuards({
       env: guardedEnv,
       envToDelete: input.envToDelete,
       command: input.launchCommand,
@@ -180,13 +189,9 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     historyIsolationEnabled:
       input.historyIsolationEnabled ?? settings?.terminalScopeHistoryByWorktree ?? true,
     ...(input.isNewSession ? { isNewSession: true } : {}),
+    ...(launchCommand !== undefined ? { command: launchCommand } : {}),
+    ...(rootLaunch ? { startupNotice: rootLaunch.notice } : {}),
     envToDelete: input.envToDelete
-  }
-  if (launchCommand !== undefined) {
-    spawnOptions.command = launchCommand
-  }
-  if (rootLaunch) {
-    spawnOptions.startupNotice = rootLaunch.notice
   }
   if (args.commandDelivery !== undefined) {
     spawnOptions.commandDelivery = args.commandDelivery
@@ -234,12 +239,6 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     spawnOptions.sessionId = input.sessionId
   }
   if (!connectionId) {
-    await injectTerminalProjectEnv({
-      store: input.store,
-      worktreeId: args.worktreeId,
-      spawnOptions,
-      env
-    })
     // Daemon spawns must honor saved Windows shell preference too.
     if (effectiveShellOverride !== undefined) {
       spawnOptions.shellOverride = effectiveShellOverride

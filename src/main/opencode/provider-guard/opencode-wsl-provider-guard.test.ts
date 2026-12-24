@@ -4,10 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, it } from 'vitest'
-import {
-  parseWslOpenCodeConfigOutput,
-  WSL_OPENCODE_CONFIG_SCRIPT
-} from './opencode-wsl-provider-guard'
+import { parseWslGuestConfig } from '../../wsl/execution/wsl-guest-config-read'
+import { WSL_OPENCODE_CONFIG_SCRIPT } from './opencode-wsl-provider-guard'
 
 it.skipIf(process.platform === 'win32')(
   'reads guest config from lowest to highest precedence, spaces and all',
@@ -37,7 +35,7 @@ it.skipIf(process.platform === 'win32')(
           LINES: 'a\nb=c'
         }
       })
-      const parsed = parseWslOpenCodeConfigOutput(`profile noise\n${stdout}`)
+      const parsed = parseWslGuestConfig(`profile noise\n${stdout}`)
       expect(parsed.files.map(({ path }) => path)).toEqual(files)
       expect(parsed.files[4]!.text).toBe('{"order":4}\n// 한글')
       expect(parsed.env.LINES).toBe('a\nb=c')

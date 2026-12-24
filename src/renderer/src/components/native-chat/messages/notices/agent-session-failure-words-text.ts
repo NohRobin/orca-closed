@@ -135,6 +135,11 @@ const PIECES: Partial<
       'components.native-chat.failureWords.openCodeInternalModelRequired',
       COPY.openCodeInternalModelRequired
     ),
+  claudeInternalModelRequired: () =>
+    translate(
+      'components.native-chat.failureWords.claudeInternalModelRequired',
+      COPY.claudeInternalModelRequired
+    ),
   runtimeNotInstalled: (values) =>
     translate(
       'components.native-chat.failureWords.runtimeNotInstalled',

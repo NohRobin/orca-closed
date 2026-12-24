@@ -1,6 +1,0 @@
-/** The guarded inline config again, so shell wrappers can restore it after a profile replaces it. */
-export const ORCA_OPENCODE_CONFIG_CONTENT_ENV = 'ORCA_OPENCODE_CONFIG_CONTENT'
-
-export const OPENCODE_CONFIG_CONTENT_POSIX_RESTORE = `[[ -n "\${ORCA_OPENCODE_CONFIG_CONTENT:-}" ]] && export OPENCODE_CONFIG_CONTENT="\${ORCA_OPENCODE_CONFIG_CONTENT}"`
-
-export const OPENCODE_CONFIG_CONTENT_POWERSHELL_RESTORE = `if ($env:ORCA_OPENCODE_CONFIG_CONTENT) { $env:OPENCODE_CONFIG_CONTENT = $env:ORCA_OPENCODE_CONFIG_CONTENT }`

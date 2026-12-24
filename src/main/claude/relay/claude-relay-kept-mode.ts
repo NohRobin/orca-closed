@@ -26,8 +26,9 @@ export const CLAUDE_RELAY_KEEP: ProviderRelayKeepSpec = {
 
 /** The note a relay launched with no permission flag carries: Claude runs the user's own settings. */
 const OWN_SETTINGS_NOTE = 'own-settings'
-/** The note's word for the key of the MCP servers the agent launched with. */
-const TOOLS_NOTE = 'tools='
+/** The note's word for the key of the MCP servers the agent launched with. Builds that did not check
+ *  the model address wrote `tools=`, so the agents they left running are replaced once. */
+const TOOLS_NOTE = 'internal-tools='
 
 /** The keep spec for a launch's arguments and MCP-set key, noting a launch that left the mode to
  *  Claude's settings, and the servers it was given. */

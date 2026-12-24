@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { parseWslUncPath, toLinuxPath } from '../../../shared/file-access/wsl-paths'
-import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/opencode-config-content-env'
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/agent-guard-env-restore'
 import { OPENCODE_INTERNAL_MODEL_REFUSAL } from '../../../shared/agent-launch/choices/opencode-model-refusals'
 import {
   tokenizeStartupCommand,

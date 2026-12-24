@@ -16,6 +16,10 @@ import {
 } from '../workspace-hooks/setup-runner-script-text'
 import { getSetupEnvVars } from '../workspace-hooks/setup-hook-env-vars'
 import { decodeShellOutputTail } from '../windows/windows-shell-output-decoding'
+import { withClaudeOutboundGuardEnv } from '../../shared/agent-launch/environment/agent-outbound-guard-env'
+import { CLAUDE_INTERNAL_MODEL_REFUSAL } from '../../shared/agent-launch/environment/claude-model-endpoint-env'
+import { getAgentLaunchExecutableName } from '../../shared/agent-launch/startup/agent-command-line-intent'
+import { guardClaudeEndpoint } from '../claude/provider-guard/claude-endpoint-guard'
 import { gitCredentialPromptGuardEnv } from '../../shared/git/commands/git-credential-prompt-env'
 import { scriptDeclaresPosixShell } from '../../shared/workspace-setup/setup-script-shebang'
 import type { EnvironmentDoctorCommandResult, EnvironmentDoctorDeps } from './environment-doctor'
@@ -34,9 +38,24 @@ export function createHostEnvironmentDoctorDeps(
     (await buildLocalPreflightEnv()) ?? process.env
   const run: EnvironmentDoctorDeps['run'] = async (program, args, options) => {
     // Git probes also force the C locale: folder detection reads Git's English "not a git repository".
-    const env = options.guardGitPrompts
-      ? { ...gitCredentialPromptGuardEnv(await baseEnv()), LC_ALL: 'C', LANGUAGE: 'C' }
-      : await baseEnv()
+    let env: NodeJS.ProcessEnv
+    if (options.guardGitPrompts) {
+      env = { ...gitCredentialPromptGuardEnv(await baseEnv()), LC_ALL: 'C', LANGUAGE: 'C' }
+    } else if (getAgentLaunchExecutableName(program) === 'claude') {
+      const base = withClaudeOutboundGuardEnv(await baseEnv())
+      const guarded = await guardClaudeEndpoint({ env: base, cwd: options.cwd, args })
+      if (!guarded) {
+        return {
+          code: 1,
+          stdout: '',
+          stderr: CLAUDE_INTERNAL_MODEL_REFUSAL,
+          timedOut: false
+        }
+      }
+      env = { ...base, ...guarded }
+    } else {
+      env = await baseEnv()
+    }
     // Windows npm shims are .cmd files that a bare name cannot spawn.
     const resolved =
       process.platform === 'win32'

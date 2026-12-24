@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   applyAgentOutboundGuardEnv,
   CLAUDE_OUTBOUND_GUARD_ENV,
-  hasAnthropicBaseUrl,
   OPENCODE_OUTBOUND_GUARD_ENV,
   withClaudeOutboundGuardEnv,
   withOpenCodeOutboundGuardEnv
@@ -77,15 +76,5 @@ describe('agent-outbound-guard-env', () => {
     const unrelated: Record<string, string> = { PATH: '/usr/bin' }
     applyAgentOutboundGuardEnv(unrelated, undefined, { platform: 'darwin' })
     expect(unrelated).toEqual({ PATH: '/usr/bin' })
-  })
-
-  it('detects whether ANTHROPIC_BASE_URL is configured', () => {
-    expect(hasAnthropicBaseUrl({}, 'darwin')).toBe(false)
-    expect(hasAnthropicBaseUrl({ ANTHROPIC_BASE_URL: '' }, 'darwin')).toBe(false)
-    expect(hasAnthropicBaseUrl({ ANTHROPIC_BASE_URL: '   ' }, 'darwin')).toBe(false)
-    expect(hasAnthropicBaseUrl({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:8000' }, 'darwin')).toBe(
-      true
-    )
-    expect(hasAnthropicBaseUrl({ anthropic_base_url: 'http://127.0.0.1:8000' }, 'win32')).toBe(true)
   })
 })

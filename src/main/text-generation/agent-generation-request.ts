@@ -19,6 +19,7 @@ import type { ResolvedSourceControlAiGenerationParams } from '../../shared/sourc
 import { openCodeVariantRetryPlan } from '../../shared/text-generation/launch/opencode-generation-command'
 import { runLocalPlanForAgent } from './execution/source-control-local-generation'
 import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from './execution/source-control-generation-limits'
+import { guardClaudeGeneration } from './execution/claude-generation-guard'
 import { managedGenerationBinary } from './execution/managed-generation-binary'
 import { runCancelableLocalGeneration } from './execution/source-control-generation-lanes'
 import { runOpenCodeTextTask } from '../opencode/text-tasks/opencode-text-task'
@@ -99,10 +100,20 @@ export async function runGenerationRequest(input: {
     args: plan.args.map(generationArgumentText)
   })
   const plan = localPlan(planned)
-  const launch = (
-    plan: CommitMessagePlan<GenerationArgument>
-  ): Promise<InternalTextGenerationResult> =>
-    input.target.kind === 'remote'
+  const launch = async (
+    requested: CommitMessagePlan<GenerationArgument>
+  ): Promise<InternalTextGenerationResult> => {
+    const plan = await guardClaudeGeneration(requested, {
+      agentId: params.agentId,
+      cwd: input.target.cwd,
+      ...(input.target.kind === 'remote'
+        ? { remote: true }
+        : { env: input.target.env, wslDistro: input.target.wslDistro })
+    })
+    if (!plan) {
+      return { success: false, ...textGenerationFailure('claudeInternalModelRequired') }
+    }
+    return input.target.kind === 'remote'
       ? runRemoteSourceControlPlan({
           plan: plainPlan(plan),
           target: input.target,
@@ -127,6 +138,7 @@ export async function runGenerationRequest(input: {
             shouldExecute: input.shouldExecute,
             ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
           })
+  }
   const execute = (
     plan: CommitMessagePlan<GenerationArgument>
   ): Promise<InternalTextGenerationResult> =>

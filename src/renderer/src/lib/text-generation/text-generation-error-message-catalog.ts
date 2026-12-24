@@ -131,6 +131,11 @@ export const TEXT_GENERATION_ERROR_COPY: Partial<
       'sourceControl.textGeneration.errors.openCodeInternalModelRequired',
       TEXT_GENERATION_FAILURE_COPY.openCodeInternalModelRequired
     ),
+  claudeInternalModelRequired: () =>
+    translate(
+      'sourceControl.textGeneration.errors.claudeInternalModelRequired',
+      TEXT_GENERATION_FAILURE_COPY.claudeInternalModelRequired
+    ),
   agentAccountPrepareFailed: (values) =>
     translate(
       'sourceControl.textGeneration.errors.agentAccountPrepareFailed',

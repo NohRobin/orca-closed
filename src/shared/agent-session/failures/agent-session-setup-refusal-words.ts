@@ -18,6 +18,8 @@ export const SETUP_REFUSAL_SENTENCES = {
   codexSystemHomeMissing: (_context, _fact, _surface, say) => say('codexSystemHomeMissing'),
   openCodeInternalModelRequired: (_context, _fact, _surface, say) =>
     say('openCodeInternalModelRequired'),
+  claudeInternalModelRequired: (_context, _fact, _surface, say) =>
+    say('claudeInternalModelRequired'),
   runtimeNotInstalled: namingAgent('runtimeNotInstalled'),
   autoPermissionUnavailable: namingAgent('autoPermissionUnavailable'),
   fullAccessAsRoot: namingAgent('fullAccessAsRoot'),

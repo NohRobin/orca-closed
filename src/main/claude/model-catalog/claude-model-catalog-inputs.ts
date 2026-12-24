@@ -1,23 +1,30 @@
 import { join } from 'node:path'
-import { hasConfiguredAnthropicBaseUrl } from '../configuration/claude-anthropic-base-url'
+import { guardClaudeEndpoint } from '../provider-guard/claude-endpoint-guard'
 import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
 import { AgentModelCatalogListingStoppedError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
 import { agentModelCatalogInputStamp } from '../../native-chat/agent-model-catalog/agent-model-catalog-input-stamp'
 
-/** Skip background Claude listings without ANTHROPIC_BASE_URL or while login renewal is due. */
-export async function assertClaudeListingAllowed(
-  env: NodeJS.ProcessEnv,
-  signal?: AbortSignal,
-  configDir?: string
-): Promise<void> {
-  if (!(await hasConfiguredAnthropicBaseUrl(env, { platform: process.platform, configDir }))) {
+/** The environment for a background Claude listing; stops it without an internal model address or
+ *  while login renewal is due. */
+export async function guardClaudeListing(
+  env: Record<string, string>,
+  listing: { cwd: string; args: readonly string[]; signal?: AbortSignal }
+): Promise<Record<string, string>> {
+  const { signal } = listing
+  const guarded = await guardClaudeEndpoint({
+    env,
+    cwd: listing.cwd,
+    args: listing.args
+  })
+  if (!guarded) {
     throw new AgentModelCatalogListingStoppedError(
-      'Claude catalog probe skipped without ANTHROPIC_BASE_URL'
+      'Claude catalog probe skipped without an internal ANTHROPIC_BASE_URL'
     )
   }
   if (await claudeLoginRenewalDue(env, undefined, signal)) {
     throw new AgentModelCatalogListingStoppedError('Claude login renewal is due')
   }
+  return { ...env, ...guarded }
 }
 
 export async function claudeModelCatalogInputStamp(

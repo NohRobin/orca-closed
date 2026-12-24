@@ -6,6 +6,9 @@
     "updateServer": "Bu çalışma alanının sunucusunda Orca’yı güncelleyip tekrar deneyin.",
     "checkSettings": "Aracının başlatma ayarlarını kontrol edip tekrar deneyin.",
     "invalidArgs": "{{value0}} için CLI bağımsız değişkenlerinde kapatılmamış bir tırnak var. Düzeltip yeniden deneyin.",
+    "claude": {
+      "internalModelRequired": "Claude Code başlatılmadı çünkü model adresi eksik veya şirket ağınızın dışında. Oturum açmış olsanız bile harici modeller engellenir. ANTHROPIC_BASE_URL değerini, bir ortam değişkeninde ya da Claude Code'un settings.json dosyasındaki \"env\" altında dahili bir adrese (LiteLLM gibi) veya localhost'a ayarlayın. Harici adresleri ve Bedrock ya da Vertex gibi harici sağlayıcıları kaldırıp yeniden deneyin. Bir şirket adresi tanınmazsa onu ORCA_INTERNAL_MODEL_HOSTS ortam değişkenine ekleyin."
+    },
     "opencode": {
       "updateRequired": "OpenCode bu sürümde seçilen modelle güvenli biçimde başlatılamıyor. OpenCode'u desteklenen bir sürüme güncelleyin veya model seçimini kaldırın.",
       "invalidConfig": "Bu model seçimi OpenCode başlatma yapılandırmasına uygulanamadı. OpenCode başlatma yapılandırmasını kontrol edip yeniden deneyin veya model seçimini kaldırın.",
@@ -18357,6 +18360,7 @@
         "runtimeNotInstalled": "Bu sohbetin çalıştığı bilgisayarda {{agent}} yüklü değil. Orca'nın güncel bir sürümünde sohbet içinden yükleyin.",
         "fullAccessAsRoot": "{{agent}}, root olarak çalışırken Tam erişim iznini kullanmaz. Bu sohbeti çalıştıran bilgisayarda Ayarlar → Ajanlar bölümünden {{agent}} için başka bir izin seçin, ardından yeni bir sohbet başlatın.",
         "botToolsNeedStatusHooks": "{{agent}} botları ajan durumu hook'larına ihtiyaç duyar: bir botun araçları bunlar sayesinde bot olarak çalışır. Ayarlar → Ajanlar bölümünden {{agent}} için açın, ardından yeni bir sohbet başlatın.",
+        "claudeInternalModelRequired": "Claude Code başlatılmadı çünkü model adresi eksik veya şirket ağınızın dışında. Oturum açmış olsanız bile harici modeller engellenir. ANTHROPIC_BASE_URL değerini, bir ortam değişkeninde ya da Claude Code'un settings.json dosyasındaki \"env\" altında dahili bir adrese (LiteLLM gibi) veya localhost'a ayarlayın. Harici adresleri ve Bedrock ya da Vertex gibi harici sağlayıcıları kaldırıp yeniden deneyin. Bir şirket adresi tanınmazsa onu ORCA_INTERNAL_MODEL_HOSTS ortam değişkenine ekleyin.",
         "openCodeInternalModelRequired": "Kullanılabilecek dahili veya yerel bir model olmadığı için OpenCode başlatılmadı. Harici olarak barındırılan modeller engellendi. opencode.json dosyasına şirket ağınızdaki (LiteLLM gibi) veya localhost üzerindeki bir modeli ekleyip yeniden deneyin. Bir şirket adresi tanınmazsa ORCA_INTERNAL_MODEL_HOSTS ortam değişkenine yazın.",
         "launchPreparationFailed": "Orca, bu sohbeti çalıştıran bilgisayarda {{agent}} başlatmayı hazırlayamadı.",
         "conversationOpenInTerminal": "{{agent}} bu sohbeti zaten başka bir terminalde yürütüyor. Burada devam etmek için o terminalde {{agent}} uygulamasından çıkın veya terminali kapatın.",
@@ -22242,6 +22246,7 @@
         "claudeCliCannotRunToolFree": "Claude Code'un güncellenmesi gerekiyor.",
         "dictationCleanupAgentUnsupported": "Yapay zekâ ile düzeltme için Ayarlar -> Ses -> Düzeltme bölümünde desteklenen bir ajan seçin. Desteklenen ajanlar: {{agents}} veya Özel komut.",
         "agentCannotGenerateDictationCleanup": "“{{agent}}” ajanı dikte düzeltmesini desteklemiyor. Desteklenen ajanlar: {{agents}} veya Özel komut.",
+        "claudeInternalModelRequired": "Claude Code başlatılmadı çünkü model adresi eksik veya şirket ağınızın dışında. Oturum açmış olsanız bile harici modeller engellenir. ANTHROPIC_BASE_URL değerini, bir ortam değişkeninde ya da Claude Code'un settings.json dosyasındaki \"env\" altında dahili bir adrese (LiteLLM gibi) veya localhost'a ayarlayın. Harici adresleri ve Bedrock ya da Vertex gibi harici sağlayıcıları kaldırıp yeniden deneyin. Bir şirket adresi tanınmazsa onu ORCA_INTERNAL_MODEL_HOSTS ortam değişkenine ekleyin.",
         "openCodeInternalModelRequired": "Kullanılabilecek dahili veya yerel bir model olmadığı için OpenCode başlatılmadı. Harici olarak barındırılan modeller engellendi. opencode.json dosyasına şirket ağınızdaki (LiteLLM gibi) veya localhost üzerindeki bir modeli ekleyip yeniden deneyin. Bir şirket adresi tanınmazsa ORCA_INTERNAL_MODEL_HOSTS ortam değişkenine yazın.",
         "agentAccountPrepareFailed": "Commit mesajı oluşturmak için seçilen aracı hesabı hazırlanamadı.",
         "branchNameEmptyAfterSanitization": "Oluşturulan dal adı temizlendikten sonra boş kaldı.",

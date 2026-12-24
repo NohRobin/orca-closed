@@ -3,6 +3,7 @@ import type {
   EnvironmentDoctorCheck,
   EnvironmentDoctorResult
 } from '../../shared/workspace-setup/environment-doctor/environment-doctor-types'
+import { CLAUDE_INTERNAL_MODEL_REFUSAL } from '../../shared/agent-launch/environment/claude-model-endpoint-env'
 import { tuiAgentDisplayName } from '../../shared/agent-launch/catalog/tui-agent-display-names'
 import { inferRepoToolRequirements } from './repo-tool-requirements'
 import {
@@ -132,6 +133,15 @@ async function checkAgents(
       })
       if (result.code === 0) {
         return check('agents', `agent.${agent}`, 'pass', `${name} is installed and signed in.`)
+      }
+      if (agent === 'claude' && result.stderr.includes(CLAUDE_INTERNAL_MODEL_REFUSAL)) {
+        return check(
+          'agents',
+          `agent.${agent}`,
+          'warn',
+          `${name} is installed, but no internal model address is configured.`,
+          { remediation: CLAUDE_INTERNAL_MODEL_REFUSAL }
+        )
       }
       // A CLI too old for the status verb also lands here, so this never fails the run.
       return check(

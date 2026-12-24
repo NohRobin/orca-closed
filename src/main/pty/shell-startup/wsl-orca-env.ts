@@ -1,4 +1,8 @@
-import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/opencode-config-content-env'
+import {
+  CLAUDE_INTERNAL_MODEL_TOKEN,
+  ORCA_CLAUDE_MODEL_URL_ENV
+} from '../../../shared/agent-launch/environment/claude-model-endpoint-env'
+import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../shared/agent-launch/environment/agent-guard-env-restore'
 import {
   ORCA_SCRUB_SAFE_PANE_ENV,
   ORCA_SCRUB_SAFE_LAUNCH_ENV
@@ -120,6 +124,11 @@ export function addOrcaWslInteropEnv(env: Record<string, string>): void {
     ...(env[ORCA_OPENCODE_CONFIG_CONTENT_ENV]
       ? ['OPENCODE_CONFIG_CONTENT/u', `${ORCA_OPENCODE_CONFIG_CONTENT_ENV}/u`]
       : []),
+    // The Windows user's own address and token stay out of the guest unless Orca checked them for it.
+    ...(env[ORCA_CLAUDE_MODEL_URL_ENV]
+      ? ['ANTHROPIC_BASE_URL/u', `${ORCA_CLAUDE_MODEL_URL_ENV}/u`]
+      : []),
+    ...(env.ANTHROPIC_AUTH_TOKEN === CLAUDE_INTERNAL_MODEL_TOKEN ? ['ANTHROPIC_AUTH_TOKEN/u'] : []),
     'ORCA_WSL_HOOK_RELAY_VERSION/u',
     'ORCA_WSL_HOOK_INSTANCE/u',
     `${ORCA_IMAGE_PROTOCOL_ENV}/u`,

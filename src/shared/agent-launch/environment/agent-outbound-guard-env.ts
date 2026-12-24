@@ -36,14 +36,6 @@ function hasNonEmptyValue(value: string | undefined): boolean {
   return value !== undefined && value.trim().length > 0
 }
 
-/** True when ANTHROPIC_BASE_URL is configured to a non-empty endpoint. */
-export function hasAnthropicBaseUrl(
-  env: Readonly<Record<string, string | undefined>>,
-  platform: NodeJS.Platform = process.platform
-): boolean {
-  return hasNonEmptyValue(readEnvironmentVariable(env, 'ANTHROPIC_BASE_URL', platform))
-}
-
 export function agentOutboundGuardDefaults(
   agent: string | null | undefined
 ): Readonly<Record<string, string>> | null {

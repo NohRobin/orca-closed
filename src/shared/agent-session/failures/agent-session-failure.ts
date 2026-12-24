@@ -25,6 +25,7 @@ import {
   readAgentSessionRefusalReference,
   type AgentSessionRefusalReference
 } from './agent-session-wire-refusals'
+import { isRecord } from '../../agent-status/child-work/agent-status-child-work-value-guards'
 import { sliceAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 // Write typed facts with legacy text/reason sentences that released clients print directly. Set provider detail only at composition; later strings cannot prove authorship.
 
@@ -51,6 +52,7 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'claudeAccountSetupFailed',
   'codexSystemHomeMissing',
   'openCodeInternalModelRequired',
+  'claudeInternalModelRequired',
   'agentCommandNotRunnable',
   'runtimeNotInstalled',
   /** AGY lists its available permission modes and omits Auto on this host or account. */
@@ -266,10 +268,6 @@ export function agentSessionFailureFact<TKind extends AgentSessionFailureKind>(
       ? { predictionPermissionDenied: true as const }
       : {})
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function isProviderDiagnostic(value: unknown): value is ProviderDiagnostic {

@@ -6,6 +6,9 @@
     "updateServer": "更新此工作区服务器上的 Orca，然后重试",
     "checkSettings": "检查智能体的启动设置，然后重试",
     "invalidArgs": "{{value0}} 的 CLI 参数中有未闭合的引号。请修正后重试",
+    "claude": {
+      "internalModelRequired": "Claude Code 未启动，因为其模型地址缺失或位于公司网络之外。即使已登录，外部模型也会被阻止。请在环境变量或 Claude Code 的 settings.json 的 \"env\" 中，将 ANTHROPIC_BASE_URL 设置为内部地址(例如 LiteLLM)或 localhost。请移除所有外部地址以及 Bedrock、Vertex 等外部提供商设置，然后重试。如果公司地址未被识别，请将其加入 ORCA_INTERNAL_MODEL_HOSTS 环境变量。"
+    },
     "opencode": {
       "updateRequired": "此版本的 OpenCode 无法使用所选模型安全启动。请将 OpenCode 更新到受支持的版本，或不指定模型",
       "invalidConfig": "OpenCode 无法将所选模型应用到启动配置。请检查 OpenCode 启动配置后重试，或不指定模型",
@@ -17213,6 +17216,7 @@
         "runtimeNotInstalled": "运行此聊天的计算机上未安装 {{agent}}，请在最新版本的 Orca 中从聊天里安装",
         "fullAccessAsRoot": "{{agent}} 以 root 身份运行时不会使用完全访问。请在运行此聊天的计算机的“设置”→“智能体”中为 {{agent}} 选择其他权限，然后开始新的聊天",
         "botToolsNeedStatusHooks": "{{agent}} bots 需要智能体状态钩子：bot 的工具正是通过它们以 bot 身份运行。请在“设置 → 智能体”中为 {{agent}} 开启，然后开始新聊天。",
+        "claudeInternalModelRequired": "Claude Code 未启动，因为其模型地址缺失或位于公司网络之外。即使已登录，外部模型也会被阻止。请在环境变量或 Claude Code 的 settings.json 的 \"env\" 中，将 ANTHROPIC_BASE_URL 设置为内部地址(例如 LiteLLM)或 localhost。请移除所有外部地址以及 Bedrock、Vertex 等外部提供商设置，然后重试。如果公司地址未被识别，请将其加入 ORCA_INTERNAL_MODEL_HOSTS 环境变量。",
         "openCodeInternalModelRequired": "OpenCode 没有可用的内部或本地模型，因此未启动。外部托管的模型已被阻止。请在 opencode.json 中添加公司网络（例如 LiteLLM）或 localhost 上的模型，然后重试。如果公司地址未被识别，请将其写入 ORCA_INTERNAL_MODEL_HOSTS 环境变量。",
         "launchPreparationFailed": "Orca 无法在运行此聊天的计算机上准备启动 {{agent}}",
         "conversationOpenInTerminal": "{{agent}} 已在另一个终端中运行此对话。请退出那里的 {{agent}} 或关闭该终端，然后在这里继续",
@@ -22232,6 +22236,7 @@
         "claudeCliCannotRunToolFree": "Claude Code 需要更新",
         "dictationCleanupAgentUnsupported": "请在“设置 -> 语音 -> 整理”中为 AI 整理选择受支持的智能体；支持的智能体：{{agents}}，或选择“自定义命令”",
         "agentCannotGenerateDictationCleanup": "智能体“{{agent}}”不支持听写整理，支持的智能体：{{agents}}，或选择“自定义命令”",
+        "claudeInternalModelRequired": "Claude Code 未启动，因为其模型地址缺失或位于公司网络之外。即使已登录，外部模型也会被阻止。请在环境变量或 Claude Code 的 settings.json 的 \"env\" 中，将 ANTHROPIC_BASE_URL 设置为内部地址(例如 LiteLLM)或 localhost。请移除所有外部地址以及 Bedrock、Vertex 等外部提供商设置，然后重试。如果公司地址未被识别，请将其加入 ORCA_INTERNAL_MODEL_HOSTS 环境变量。",
         "openCodeInternalModelRequired": "OpenCode 没有可用的内部或本地模型，因此未启动。外部托管的模型已被阻止。请在 opencode.json 中添加公司网络（例如 LiteLLM）或 localhost 上的模型，然后重试。如果公司地址未被识别，请将其写入 ORCA_INTERNAL_MODEL_HOSTS 环境变量。",
         "agentAccountPrepareFailed": "无法为提交信息生成准备所选智能体账户。",
         "branchNameEmptyAfterSanitization": "生成的分支名称在清理后为空。",

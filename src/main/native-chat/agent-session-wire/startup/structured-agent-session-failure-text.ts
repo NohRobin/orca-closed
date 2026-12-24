@@ -50,6 +50,7 @@ const TYPED_START_REFUSALS = [
   'claudeAccountSetupFailed',
   'codexSystemHomeMissing',
   'openCodeInternalModelRequired',
+  'claudeInternalModelRequired',
   'agentCommandNotRunnable',
   'runtimeNotInstalled',
   'autoPermissionUnavailable',
@@ -71,9 +72,15 @@ function typedStartRefusal(
 /** Pre-spawn reasons whose start failure is named by the reason itself, not inferred from the class. */
 function namedPreSpawnRefusal(
   error: unknown
-): 'codexSystemHomeMissing' | 'openCodeInternalModelRequired' | undefined {
+):
+  | 'codexSystemHomeMissing'
+  | 'openCodeInternalModelRequired'
+  | 'claudeInternalModelRequired'
+  | undefined {
   return isAgentSessionPreSpawnError(error) &&
-    (error.reason === 'codexSystemHomeMissing' || error.reason === 'openCodeInternalModelRequired')
+    (error.reason === 'codexSystemHomeMissing' ||
+      error.reason === 'openCodeInternalModelRequired' ||
+      error.reason === 'claudeInternalModelRequired')
     ? error.reason
     : undefined
 }

@@ -34,7 +34,7 @@ async function spawnedBinary(
   await runGenerationRequest({
     params: { agentId, model: 'sonnet', agentCommandOverride },
     prompt: 'Name this chat.',
-    target: { kind: 'local', cwd: '/repo', env: { PATH: '/empty', HOME: '/home' } },
+    target: { kind: 'local', cwd: '/repo', env: CLAUDE_ENV },
     operation: 'conversation-name',
     spawnAgent: (input) => {
       spawned.push(input.binary)
@@ -42,6 +42,14 @@ async function spawnedBinary(
     }
   })
   return spawned[0]
+}
+
+// Claude starts only on an internal model.
+const CLAUDE_ENV = {
+  PATH: '/empty',
+  HOME: '/home',
+  USERPROFILE: '/home',
+  ANTHROPIC_BASE_URL: 'http://localhost:4000'
 }
 
 describe('managed agent copies in text tasks', () => {
@@ -78,7 +86,7 @@ describe('managed agent copies in text tasks', () => {
     const run = runGenerationRequest({
       params: { agentId: 'claude', model: 'sonnet' },
       prompt: 'Write a commit message.',
-      target: { kind: 'local', cwd: '/repo', env: { PATH: '/empty', HOME: '/home' } },
+      target: { kind: 'local', cwd: '/repo', env: CLAUDE_ENV },
       operation: 'commit-message',
       spawnAgent
     })
@@ -142,7 +150,7 @@ describe('managed agent copies in text tasks', () => {
     const run = runGenerationRequest({
       params: { agentId: 'claude', model: 'sonnet' },
       prompt: 'Write a commit message.',
-      target: { kind: 'local', cwd: '/repo', env: { PATH: '/empty', HOME: '/home' } },
+      target: { kind: 'local', cwd: '/repo', env: CLAUDE_ENV },
       operation: 'commit-message',
       spawnAgent
     })
@@ -168,7 +176,7 @@ describe('managed agent copies in text tasks', () => {
     const run = runGenerationRequest({
       params: { agentId: 'claude', model: 'sonnet' },
       prompt: 'Write a commit message.',
-      target: { kind: 'local', cwd: '/repo', env: { PATH: '/empty', HOME: '/home' } },
+      target: { kind: 'local', cwd: '/repo', env: CLAUDE_ENV },
       operation: 'commit-message',
       spawnAgent
     })

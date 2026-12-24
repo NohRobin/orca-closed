@@ -96,6 +96,8 @@ export const AGENT_SESSION_REFUSAL_REASONS = {
     'codexSystemHomeMissing',
     /** OpenCode has no internal or local provider, and its hosted ones are blocked. */
     'openCodeInternalModelRequired',
+    /** Claude Code's model address is missing or external. */
+    'claudeInternalModelRequired',
     /** Settings → Agents → Command names no program this host can run. */
     'agentCommandNotRunnable',
     /** The runtime Orca installs for the agent is not installed on this host. */

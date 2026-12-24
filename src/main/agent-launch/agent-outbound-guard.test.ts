@@ -9,6 +9,10 @@ import {
 } from '../../shared/agent-launch/environment/agent-outbound-guard-env'
 import { buildClaudeChildProcessEnv } from '../claude/child-process/claude-child-process-environment'
 import { OPENCODE_INTERNAL_MODEL_REFUSAL } from '../../shared/agent-launch/choices/opencode-model-refusals'
+import {
+  CLAUDE_BLOCKED_MODEL_URL,
+  CLAUDE_INTERNAL_MODEL_REFUSAL
+} from '../../shared/agent-launch/environment/claude-model-endpoint-env'
 import { assemblePtySpawnLaunchOptions } from '../ipc/pty/spawn/spawn-options-assembly'
 import { scrubOpenCodeAcpEnvironment } from '../opencode/acp/opencode-acp-environment'
 import { prepareLocalCommitMessageAgentEnv } from '../text-generation/execution/commit-message-agent-environment'
@@ -46,7 +50,11 @@ describe('agent outbound guard environment injection', () => {
 
     const claude = await assemblePtySpawnLaunchOptions({
       args: { cols: 80, rows: 24, launchAgent: 'claude' },
-      env: {},
+      env: {
+        HOME: '/nonexistent/orca-home',
+        USERPROFILE: '/nonexistent/orca-home',
+        ANTHROPIC_BASE_URL: 'http://localhost:4000'
+      },
       envToDelete: [],
       launchCommand: 'claude',
       cwd: undefined,
@@ -129,6 +137,66 @@ describe('agent outbound guard environment injection', () => {
       const launched = await spawn('opencode')
       expect(inline(launched.env).enabled_providers).toEqual(['local'])
       expect(launched.env?.ORCA_OPENCODE_CONFIG_CONTENT).toBe(launched.env?.OPENCODE_CONFIG_CONTENT)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('starts Claude Code in a terminal only on an internal model and closes plain shells', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-claude-pty-guard-'))
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://api.anthropic.com')
+    const spawn = (
+      launchCommand: string | undefined,
+      extra: { env?: Record<string, string>; connectionId?: string } = {}
+    ) =>
+      assemblePtySpawnLaunchOptions({
+        args: { cols: 80, rows: 24, connectionId: extra.connectionId },
+        env: {
+          HOME: root,
+          USERPROFILE: root,
+          SHELL: '/bin/zsh',
+          PATH: root,
+          ANTHROPIC_API_KEY: 'external-key',
+          ...extra.env
+        },
+        envToDelete: ['ANTHROPIC_BASE_URL'],
+        launchCommand,
+        cwd: root,
+        isDaemonHostSpawn: true,
+        preAdoptedStablePane: false,
+        isNewSession: true,
+        launchRuntime: 'host',
+        expectedWslDistro: null,
+        requestedAgentTeamsPath: undefined,
+        shellOverride: undefined,
+        paneKey: null,
+        sessionId: undefined,
+        spawnIntent: undefined,
+        store: undefined,
+        claudeAuth: null
+      })
+    const internal = { ANTHROPIC_BASE_URL: 'http://localhost:4000' }
+    try {
+      await expect(spawn('claude')).rejects.toThrow(CLAUDE_INTERNAL_MODEL_REFUSAL)
+      await expect(spawn('claude --resume x')).rejects.toThrow(CLAUDE_INTERNAL_MODEL_REFUSAL)
+      await expect(
+        spawn('ANTHROPIC_BASE_URL=https://api.anthropic.com claude', { env: internal })
+      ).rejects.toThrow(CLAUDE_INTERNAL_MODEL_REFUSAL)
+      await expect(spawn('claude', { env: internal, connectionId: 'host' })).rejects.toThrow(
+        CLAUDE_INTERNAL_MODEL_REFUSAL
+      )
+      const shell = await spawn(undefined)
+      expect(shell.env?.ANTHROPIC_BASE_URL).toBe(CLAUDE_BLOCKED_MODEL_URL)
+      expect(shell.spawnOptions.envToDelete).not.toContain('ANTHROPIC_BASE_URL')
+
+      await writeFile(join(root, '.zshrc'), 'export ANTHROPIC_BASE_URL=http://localhost:4000\n')
+      expect((await spawn(undefined)).env?.ANTHROPIC_BASE_URL).toBeUndefined()
+      const launched = await spawn('claude')
+      expect(launched.env).toMatchObject({
+        ...internal,
+        ORCA_CLAUDE_MODEL_URL: internal.ANTHROPIC_BASE_URL
+      })
+      expect(launched.env?.ANTHROPIC_API_KEY).toBe('external-key')
     } finally {
       await rm(root, { recursive: true, force: true })
     }

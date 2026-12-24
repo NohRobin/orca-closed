@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/i18n'
 import type { Translate } from '../../i18n/use-translate'
+import { CLAUDE_INTERNAL_MODEL_REFUSAL } from '../../../../shared/agent-launch/environment/claude-model-endpoint-env'
 import {
   OPENCODE_INTERNAL_MODEL_REFUSAL,
   OPENCODE_MODEL_CONFIG_REFUSAL,
@@ -35,6 +36,8 @@ export function unwrapIpcErrorMessage(
   switch (unwrapped) {
     case OPENCODE_INTERNAL_MODEL_REFUSAL:
       return t('agentLaunch.opencode.internalModelRequired', OPENCODE_INTERNAL_MODEL_REFUSAL)
+    case CLAUDE_INTERNAL_MODEL_REFUSAL:
+      return t('agentLaunch.claude.internalModelRequired', CLAUDE_INTERNAL_MODEL_REFUSAL)
     case OPENCODE_MODEL_VERSION_REFUSAL:
       return t('agentLaunch.opencode.updateRequired', OPENCODE_MODEL_VERSION_REFUSAL)
     case OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL:

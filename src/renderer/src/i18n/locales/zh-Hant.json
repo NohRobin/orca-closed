@@ -6,6 +6,9 @@
     "updateServer": "更新此工作區伺服器上的 Orca，然後再試一次。",
     "checkSettings": "檢查代理程式的啟動設定，然後再試一次。",
     "invalidArgs": "{{value0}} 的 CLI 引數中有未閉合的引號。請修正後再試一次。",
+    "claude": {
+      "internalModelRequired": "Claude Code 未啟動，因為其模型位址缺少或位於公司網路之外。即使已登入，外部模型也會遭到封鎖。請在環境變數或 Claude Code 的 settings.json 的 \"env\" 中，將 ANTHROPIC_BASE_URL 設為內部位址(例如 LiteLLM)或 localhost。請移除所有外部位址以及 Bedrock、Vertex 等外部供應商設定，然後重試。如果公司位址未被辨識，請將其加入 ORCA_INTERNAL_MODEL_HOSTS 環境變數。"
+    },
     "opencode": {
       "updateRequired": "此版本的 OpenCode 無法使用所選模型安全啟動。請將 OpenCode 更新至受支援的版本，或不要指定模型。",
       "invalidConfig": "OpenCode 無法將所選模型套用至啟動設定。請檢查 OpenCode 的啟動設定後重試，或不要指定模型。",
@@ -18371,6 +18374,7 @@
         "runtimeNotInstalled": "執行此聊天的電腦上未安裝 {{agent}}。請在新版 Orca 中從聊天裡安裝。",
         "fullAccessAsRoot": "{{agent}} 以 root 身分執行時不會使用「完整存取權」。請在執行此聊天的電腦上，前往「設定 → 代理程式」為 {{agent}} 選擇其他權限，然後開始新的聊天。",
         "botToolsNeedStatusHooks": "{{agent}} 機器人需要代理程式狀態鉤子：機器人的工具正是透過它們以機器人身分運作。請在「設定 → 代理程式」中為 {{agent}} 開啟，然後開始新的聊天。",
+        "claudeInternalModelRequired": "Claude Code 未啟動，因為其模型位址缺少或位於公司網路之外。即使已登入，外部模型也會遭到封鎖。請在環境變數或 Claude Code 的 settings.json 的 \"env\" 中，將 ANTHROPIC_BASE_URL 設為內部位址(例如 LiteLLM)或 localhost。請移除所有外部位址以及 Bedrock、Vertex 等外部供應商設定，然後重試。如果公司位址未被辨識，請將其加入 ORCA_INTERNAL_MODEL_HOSTS 環境變數。",
         "openCodeInternalModelRequired": "OpenCode 沒有可用的內部或本機模型，因此未啟動。外部託管的模型已被封鎖。請在 opencode.json 中加入公司網路（例如 LiteLLM）或 localhost 上的模型，然後重試。如果公司位址未被識別，請將其寫入 ORCA_INTERNAL_MODEL_HOSTS 環境變數。",
         "launchPreparationFailed": "Orca 無法在執行此聊天的電腦上準備啟動 {{agent}}。",
         "conversationOpenInTerminal": "{{agent}} 已在另一個終端機中執行此對話。請在該處結束 {{agent}} 或關閉該終端機，以便在此繼續。",
@@ -22257,6 +22261,7 @@
         "claudeCliCannotRunToolFree": "Claude Code 需要更新。",
         "dictationCleanupAgentUnsupported": "請在「設定 -> 語音 -> 整理」中為 AI 整理選擇支援的代理程式。支援的代理程式：{{agents}}，也可選擇「自訂命令」。",
         "agentCannotGenerateDictationCleanup": "代理程式「{{agent}}」不支援聽寫整理。支援的代理程式：{{agents}}，也可選擇「自訂命令」。",
+        "claudeInternalModelRequired": "Claude Code 未啟動，因為其模型位址缺少或位於公司網路之外。即使已登入，外部模型也會遭到封鎖。請在環境變數或 Claude Code 的 settings.json 的 \"env\" 中，將 ANTHROPIC_BASE_URL 設為內部位址(例如 LiteLLM)或 localhost。請移除所有外部位址以及 Bedrock、Vertex 等外部供應商設定，然後重試。如果公司位址未被辨識，請將其加入 ORCA_INTERNAL_MODEL_HOSTS 環境變數。",
         "openCodeInternalModelRequired": "OpenCode 沒有可用的內部或本機模型，因此未啟動。外部託管的模型已被封鎖。請在 opencode.json 中加入公司網路（例如 LiteLLM）或 localhost 上的模型，然後重試。如果公司位址未被識別，請將其寫入 ORCA_INTERNAL_MODEL_HOSTS 環境變數。",
         "agentAccountPrepareFailed": "無法準備所選代理程式帳戶來產生提交訊息。",
         "branchNameEmptyAfterSanitization": "產生的分支名稱在清理後為空白。",

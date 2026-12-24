@@ -6,6 +6,9 @@
     "updateServer": "Mettez à jour Orca sur le serveur de cet espace de travail, puis réessayez.",
     "checkSettings": "Vérifiez les paramètres de lancement de l’agent, puis réessayez.",
     "invalidArgs": "Les arguments CLI de {{value0}} contiennent un guillemet non fermé. Corrigez-les, puis réessayez.",
+    "claude": {
+      "internalModelRequired": "Claude Code n’a pas démarré, car l’adresse de son modèle est absente ou se trouve hors du réseau de votre entreprise. Les modèles externes sont bloqués, même si vous êtes connecté. Définissez ANTHROPIC_BASE_URL sur une adresse interne (comme LiteLLM) ou localhost, dans une variable d’environnement ou sous \"env\" dans le fichier settings.json de Claude Code. Supprimez toute adresse externe et tout fournisseur externe comme Bedrock ou Vertex, puis réessayez. Si une adresse de l’entreprise n’est pas reconnue, ajoutez-la à la variable d’environnement ORCA_INTERNAL_MODEL_HOSTS."
+    },
     "opencode": {
       "updateRequired": "Cette version d’OpenCode ne peut pas démarrer de façon sûre avec le modèle choisi. Mettez OpenCode à jour vers une version compatible ou ne précisez pas de modèle.",
       "invalidConfig": "OpenCode n’a pas pu appliquer ce modèle à la configuration de lancement. Vérifiez la configuration de lancement d’OpenCode et réessayez, ou ne précisez pas de modèle.",
@@ -18153,6 +18156,7 @@
         "runtimeNotInstalled": "{{agent}} n'est pas installé sur l'ordinateur qui exécute ce chat. Installez-le depuis le chat dans une version récente d'Orca.",
         "fullAccessAsRoot": "{{agent}} n'utilisera pas l'Accès complet tant qu'il s'exécute en tant que root. Choisissez une autre autorisation pour {{agent}} dans Paramètres → Agents pour l'ordinateur qui exécute ce chat, puis démarrez un nouveau chat.",
         "botToolsNeedStatusHooks": "Les bots {{agent}} ont besoin des Hooks de statut des agents : c'est grâce à eux que les outils d'un bot agissent en tant que ce bot. Activez-les pour {{agent}} dans Paramètres → Agents, puis démarrez une nouvelle discussion.",
+        "claudeInternalModelRequired": "Claude Code n’a pas démarré, car l’adresse de son modèle est absente ou se trouve hors du réseau de votre entreprise. Les modèles externes sont bloqués, même si vous êtes connecté. Définissez ANTHROPIC_BASE_URL sur une adresse interne (comme LiteLLM) ou localhost, dans une variable d’environnement ou sous \"env\" dans le fichier settings.json de Claude Code. Supprimez toute adresse externe et tout fournisseur externe comme Bedrock ou Vertex, puis réessayez. Si une adresse de l’entreprise n’est pas reconnue, ajoutez-la à la variable d’environnement ORCA_INTERNAL_MODEL_HOSTS.",
         "openCodeInternalModelRequired": "OpenCode n'a pas démarré, car aucun modèle interne ou local n'est disponible. Les modèles hébergés à l'extérieur sont bloqués. Ajoutez à opencode.json un modèle du réseau de votre entreprise (comme LiteLLM) ou de localhost, puis réessayez. Si une adresse de l'entreprise n'est pas reconnue, indiquez-la dans la variable d'environnement ORCA_INTERNAL_MODEL_HOSTS.",
         "launchPreparationFailed": "Orca n'a pas pu préparer le démarrage de {{agent}} sur l'ordinateur qui exécute ce chat.",
         "conversationOpenInTerminal": "{{agent}} exécute déjà cette conversation dans un autre terminal. Quittez {{agent}} là-bas ou fermez ce terminal pour continuer ici.",
@@ -22679,6 +22683,7 @@
         "claudeCliCannotRunToolFree": "Claude Code doit être mis à jour.",
         "dictationCleanupAgentUnsupported": "Choisissez un agent compatible pour la correction par IA dans Paramètres -> Voix -> Correction. Agents compatibles : {{agents}}, ou Commande personnalisée.",
         "agentCannotGenerateDictationCleanup": "L’agent « {{agent}} » ne prend pas en charge la correction de la dictée. Agents compatibles : {{agents}}, ou Commande personnalisée.",
+        "claudeInternalModelRequired": "Claude Code n’a pas démarré, car l’adresse de son modèle est absente ou se trouve hors du réseau de votre entreprise. Les modèles externes sont bloqués, même si vous êtes connecté. Définissez ANTHROPIC_BASE_URL sur une adresse interne (comme LiteLLM) ou localhost, dans une variable d’environnement ou sous \"env\" dans le fichier settings.json de Claude Code. Supprimez toute adresse externe et tout fournisseur externe comme Bedrock ou Vertex, puis réessayez. Si une adresse de l’entreprise n’est pas reconnue, ajoutez-la à la variable d’environnement ORCA_INTERNAL_MODEL_HOSTS.",
         "openCodeInternalModelRequired": "OpenCode n'a pas démarré, car aucun modèle interne ou local n'est disponible. Les modèles hébergés à l'extérieur sont bloqués. Ajoutez à opencode.json un modèle du réseau de votre entreprise (comme LiteLLM) ou de localhost, puis réessayez. Si une adresse de l'entreprise n'est pas reconnue, indiquez-la dans la variable d'environnement ORCA_INTERNAL_MODEL_HOSTS.",
         "agentAccountPrepareFailed": "Impossible de préparer le compte d'agent sélectionné pour générer des messages de commit.",
         "branchNameEmptyAfterSanitization": "Le nom de branche généré était vide après nettoyage.",

@@ -2,7 +2,7 @@ import { StringDecoder } from 'node:string_decoder'
 import { isMissingProviderExecutable } from '../../provider-process/provider-executable-missing'
 import { mergeCommandEnvironment } from '../../../shared/shell/launch/command-environment'
 import { withAgentOutboundGuardEnv } from '../../../shared/agent-launch/environment/agent-outbound-guard-env'
-import { hasConfiguredAnthropicBaseUrl } from '../../claude/configuration/claude-anthropic-base-url'
+import { guardClaudeGeneration } from '../execution/claude-generation-guard'
 import type { CommandTemplateBackslash } from '../../../shared/source-control/ai/generation/commit-message-prompt'
 import {
   getAgentModelProbeSpec,
@@ -92,16 +92,6 @@ export async function discoverModelsLocal(
     : withAgentOutboundGuardEnv(mergedEnv ?? process.env, input.agentId, {
         platform: process.platform
       })
-  if (
-    input.agentId === 'claude' &&
-    !input.options.wslDistro &&
-    !(await hasConfiguredAnthropicBaseUrl(env ?? process.env, { platform: process.platform }))
-  ) {
-    return {
-      success: false,
-      error: 'Claude model discovery skipped without ANTHROPIC_BASE_URL.'
-    }
-  }
   // A listing that renews the login can exit before saving it; pickers keep their saved list.
   if (
     input.agentId === 'claude' &&
@@ -112,13 +102,27 @@ export async function discoverModelsLocal(
   }
   const attempt = await runClaudeBackgroundAttempts({
     agentId: input.agentId,
-    run: (strictMcp): ReturnType<typeof discoverModelsOnce> => {
+    run: async (strictMcp): ReturnType<typeof discoverModelsOnce> => {
       const rebuilt = strictMcp
         ? planned
         : planModelDiscovery(spec, input.agentCommandOverride, input.backslash, strictMcp)
-      return rebuilt.ok
-        ? discoverModelsOnce(probe, spec, rebuilt.plan, env)
-        : Promise.resolve({ result: { success: false as const, error: rebuilt.error } })
+      if (!rebuilt.ok) {
+        return { result: { success: false, error: rebuilt.error } }
+      }
+      const plan = await guardClaudeGeneration(rebuilt.plan, {
+        agentId: input.agentId,
+        cwd: input.options.cwd ?? process.cwd(),
+        env,
+        wslDistro: input.options.wslDistro
+      })
+      return plan
+        ? discoverModelsOnce(probe, spec, plan, env)
+        : {
+            result: {
+              success: false,
+              error: 'Claude model discovery skipped without an internal ANTHROPIC_BASE_URL.'
+            }
+          }
     },
     failedExit: (outcome) => (outcome.result.success ? undefined : outcome.failedExit)
   })
@@ -154,7 +158,7 @@ async function discoverModelsOnce(
           binary,
           args: plan.args,
           cwd: input.options.cwd,
-          env: input.options.wslDistro ? input.env : env,
+          env: input.options.wslDistro ? input.env : { ...env, ...plan.env },
           commandEnv: plan.env,
           wslDistro: input.options.wslDistro,
           stdinMode: plan.stdinPayload === null ? 'ignore' : 'pipe',

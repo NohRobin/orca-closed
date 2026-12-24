@@ -46,6 +46,7 @@ export type AgentSessionPreSpawnReason = Extract<
   | 'claudeAccountSetupFailed'
   | 'codexSystemHomeMissing'
   | 'openCodeInternalModelRequired'
+  | 'claudeInternalModelRequired'
   | 'agentCommandNotRunnable'
   | 'cliMissing'
   | 'runtimeNotInstalled'

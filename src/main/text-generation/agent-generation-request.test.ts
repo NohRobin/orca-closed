@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
 import { runGenerationRequest } from './agent-generation-request'
 import type { CommitMessageGenerationTarget } from './source-control-text-generation-types'
+
+// These cover the retry ladder; the model address check would refuse the scripted remote CLI.
+vi.mock('./execution/claude-generation-guard', () => ({
+  guardClaudeGeneration: async (plan: unknown) => plan
+}))
 
 // Mirrors the published CLIs' commander errors (2.0.42 checks choices before unknown options).
 function preEffortClaude(options: { hasDontAsk: boolean; rejectsSessionFlag?: boolean }) {
