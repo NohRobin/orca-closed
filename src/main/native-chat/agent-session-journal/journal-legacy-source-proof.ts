@@ -1,4 +1,7 @@
-import { JOURNAL_DOMAIN_PROFILE_TABLES } from './database/journal-domain-profile-columns'
+import {
+  JOURNAL_DOMAIN_PROFILE_TABLES,
+  UNCOPIED_PROFILE_TABLES
+} from './database/journal-domain-profile-columns'
 import {
   JournalLegacyRetentionError,
   legacyInventoryRefusal,
@@ -22,7 +25,7 @@ import type Database from '../../sqlite/sync-database'
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
 
 const PROFILE_TABLES = new Set([
-  ...JOURNAL_DOMAIN_PROFILE_TABLES.map(({ name }) => name),
+  ...[...JOURNAL_DOMAIN_PROFILE_TABLES, ...UNCOPIED_PROFILE_TABLES].map(({ name }) => name),
   'sqlite_sequence'
 ])
 const CONTENT_TABLES: readonly string[] = [

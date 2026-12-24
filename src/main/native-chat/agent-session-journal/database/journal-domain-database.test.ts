@@ -197,35 +197,20 @@ it('copies opaque profile metadata in source order from the committed WAL, witho
   expect(sourceHashes(stateDirectory)).toEqual(before)
 })
 
-it('copies tables whose rowid is an INTEGER PRIMARY KEY alongside tables without one', async () => {
+it('imports an original that still has the pull-request tables this build dropped', async () => {
   const stateDirectory = directory()
   const source = legacy(stateDirectory)
-  source.exec(`INSERT INTO pr_check_events VALUES(7,'host/owner/repo#1','sha',1,'passed',100,200,1);
+  seedSource(source)
+  source.exec(`CREATE TABLE IF NOT EXISTS pr_check_contexts(pr_key TEXT, head_sha TEXT, context TEXT,
+      last_state TEXT, last_run_id TEXT, pending_seen INTEGER);
     INSERT INTO pr_check_contexts VALUES('host/owner/repo#1','sha','build','success','run',0)`)
   const current = open(await initializeJournalDomainDatabase(stateDirectory))
-  expect(current.prepare('SELECT rowid AS rowid,* FROM pr_check_events').all()).toEqual([
-    {
-      rowid: 7,
-      id: 7,
-      pr_key: 'host/owner/repo#1',
-      head_sha: 'sha',
-      occurrence: 1,
-      verdict: 'passed',
-      completed_at: 100,
-      observed_at: 200,
-      is_current_head: 1
-    }
+  expect(current.prepare('SELECT record_json FROM agent_session_records').all()).toEqual([
+    { record_json: '{"title":"original"}' }
   ])
-  expect(current.prepare('SELECT * FROM pr_check_contexts').all()).toEqual([
-    {
-      pr_key: 'host/owner/repo#1',
-      head_sha: 'sha',
-      context: 'build',
-      last_state: 'success',
-      last_run_id: 'run',
-      pending_seen: 0
-    }
-  ])
+  expect(source.prepare('SELECT context FROM pr_check_contexts').get()).toEqual({
+    context: 'build'
+  })
 })
 
 it('copies the original rows as saved when a receipt outlived its chat record', async () => {

@@ -1,7 +1,6 @@
-export const JOURNAL_DOMAIN_PROFILE_TABLES: readonly {
-  name: string
-  columns: readonly string[]
-}[] = [
+type ProfileTable = { name: string; columns: readonly string[] }
+
+export const JOURNAL_DOMAIN_PROFILE_TABLES: readonly ProfileTable[] = [
   { name: 'agent_session_records', columns: ['session_id', 'record_json'] },
   { name: 'agent_session_operations', columns: ['operation_key', 'row_json'] },
   { name: 'agent_session_retired_claim_keys', columns: ['key_id', 'retired_at'] },
@@ -22,7 +21,11 @@ export const JOURNAL_DOMAIN_PROFILE_TABLES: readonly {
     ]
   },
   { name: 'agent_session_attachment_claims', columns: ['upload_id', 'session_id', 'claimed_at'] },
-  { name: 'agent_session_attachment_sweeps', columns: ['upload_id', 'started_at'] },
+  { name: 'agent_session_attachment_sweeps', columns: ['upload_id', 'started_at'] }
+]
+
+/** Pull-request tables other Orca builds saved; this build has no such feature, so it never copies them. */
+export const UNCOPIED_PROFILE_TABLES: readonly ProfileTable[] = [
   {
     name: 'pr_chat_actions',
     columns: [

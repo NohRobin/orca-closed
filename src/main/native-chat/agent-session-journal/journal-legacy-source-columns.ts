@@ -1,4 +1,7 @@
-import { JOURNAL_DOMAIN_PROFILE_TABLES } from './database/journal-domain-profile-columns'
+import {
+  JOURNAL_DOMAIN_PROFILE_TABLES,
+  UNCOPIED_PROFILE_TABLES
+} from './database/journal-domain-profile-columns'
 
 // Maps, not objects: a table named like an Object member (`constructor`) must find nothing.
 const SOURCE_COLUMNS = new Map(
@@ -26,7 +29,10 @@ const RETIRED_SOURCE_TABLES = new Map([
   ['queued_message_pauses', 'session_id reason epoch sequence recorded_at']
 ])
 const PROFILE_COLUMNS = new Map(
-  JOURNAL_DOMAIN_PROFILE_TABLES.map(({ name, columns }) => [name, new Set<string>(columns)])
+  [...JOURNAL_DOMAIN_PROFILE_TABLES, ...UNCOPIED_PROFILE_TABLES].map(({ name, columns }) => [
+    name,
+    new Set<string>(columns)
+  ])
 )
 
 /** A table only older builds created, whose rows no build reads. */
