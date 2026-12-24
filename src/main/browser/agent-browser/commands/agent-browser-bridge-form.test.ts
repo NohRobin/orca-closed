@@ -116,11 +116,13 @@ function openForm() {
   })
   const bridge = new AgentBrowserBridge(mockBrowserManager())
   bridge.setActiveTab(100)
+  const read = (selector: string, key: string): unknown =>
+    Reflect.get(document.querySelector(selector)!, key)
   const state = () => ({
-    name: document.querySelector<never>('#name')!['value'],
-    city: document.querySelector<never>('#city')!['value'],
-    agree: document.querySelector<never>('#agree')!['checked'],
-    code: document.querySelector<never>('#code')!['value']
+    name: read('#name', 'value'),
+    city: read('#city', 'value'),
+    agree: read('#agree', 'checked'),
+    code: read('#code', 'value')
   })
   return { bridge, document, guest, state }
 }
@@ -196,9 +198,9 @@ describe('fillForm', () => {
 
   it('reports an earlier field that a later one reset', async () => {
     const { bridge, document } = openForm()
-    const name = document.querySelector<never>('#name')!
+    const name = document.querySelector('#name')!
     document.querySelector('#city')!.addEventListener('change', () => {
-      name['value'] = '' as never
+      Reflect.set(name, 'value', '')
     })
     expect(await bridge.fillForm(STEPS, undefined, 'tab-1')).toMatchObject({
       total: 4,
