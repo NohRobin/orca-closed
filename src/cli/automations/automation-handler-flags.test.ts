@@ -75,7 +75,7 @@ describe('automations --prompt', () => {
     const flags = new Map([
       ['name', 'Daily review'],
       ['trigger', 'daily'],
-      ['provider', 'codex'],
+      ['provider', 'claude'],
       ['prompt', ' \t\n']
     ])
     const create = () =>
@@ -125,7 +125,7 @@ describe('automations create --base-branch', () => {
     const flags = new Map([
       ['name', 'Daily review'],
       ['trigger', 'daily'],
-      ['provider', 'codex'],
+      ['provider', 'claude'],
       ['prompt', 'Review changes'],
       ['base-branch', value]
     ])

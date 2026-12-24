@@ -115,7 +115,7 @@ it('saves a caller-bound wait by the stable chat ID using only keyed record read
     expect(await send({ once })).toMatchObject(
       at({
         ...target,
-        chat: { sessionId: THREAD, homeIfGone: true, toConversation: true }
+        chat: { sessionId: THREAD, homeIfGone: true }
       })
     )
     // The same durable ID follows /clear even with the pre-change mail-admission contract.

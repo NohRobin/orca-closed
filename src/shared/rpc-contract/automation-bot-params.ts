@@ -17,13 +17,15 @@ export const AutomationBotTarget = lazyZodSchema(() =>
   })
 )
 
-export const AutomationEventTriggers = lazyZodSchema(() => z.array(z.never()).max(0))
+export const AutomationEventTriggers = lazyZodSchema(() => z.array(z.never()).max(0).optional())
 
 export const AutomationOnceParam = lazyZodSchema(() =>
-  z.object({
-    by: z.number().finite().positive().optional(),
-    waitFor: z.string().min(1).max(200).optional()
-  })
+  z
+    .object({
+      by: z.number().finite().positive().optional(),
+      waitFor: z.string().min(1).max(200).optional()
+    })
+    .optional()
 )
 
 export const AutomationOnce = AutomationOnceParam

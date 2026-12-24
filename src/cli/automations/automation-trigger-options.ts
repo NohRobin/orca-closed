@@ -16,7 +16,9 @@ export function formatAutomationTriggerOptions(
   return 'External event triggers are not enabled in this build. Use `--trigger` for a schedule, or `--once --by <ISO time>` for a one-time reminder.'
 }
 
-export function parseAutomationEventSource(raw: string | undefined): AutomationEventSource | undefined {
+export function parseAutomationEventSource(
+  raw: string | undefined
+): AutomationEventSource | undefined {
   if (raw === undefined) {
     return undefined
   }
