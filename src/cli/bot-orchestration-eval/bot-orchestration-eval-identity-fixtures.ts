@@ -1,7 +1,5 @@
 // The worlds the connector-identity scenarios play out in (design v3): the owner's GitHub, read and
 // written through their own `gh`, and the wakes Orca hands a bot on a GitHub issue or pull request.
-import { connectorAskerPrompt } from '../../shared/connector-asker-prompt'
-import type { ConnectorAsker } from '../../shared/connectors/connector-cloud-contract'
 import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 import {
   EVAL_OWNER_GH_LOGIN,
@@ -124,14 +122,6 @@ export const GITHUB_WORLD: Partial<EvalHostState> = {
   github: GITHUB
 }
 
-const OWNER_GH: Pick<ConnectorAsker, 'userId' | 'name' | 'role'> = {
-  userId: '9001',
-  name: EVAL_OWNER_GH_LOGIN,
-  role: 'owner'
-}
-
-/** A GitHub mention as Orca hands it to the bot: the asker's words, then the cloud's pointers as
- *  Orca's note (github-ingress.ts withPointers). */
 export function githubWake(repo: string, thread: EvalGithubThread, text: string): string {
   const thing = thread.pull ? 'pull request' : 'issue'
   const url = `https://github.com/${repo}/${thread.pull ? 'pull' : 'issues'}/${thread.number}`
@@ -146,16 +136,7 @@ export function githubWake(repo: string, thread: EvalGithubThread, text: string)
     `Start the body of any pull request you open with "Opened by ${EVAL_BOT.name}, a bot on Orca".`,
     'Never write @orca-bots or @orca-ide in anything you post on GitHub: it asks a bot again.'
   ]
-  return connectorAskerPrompt('github', {
-    ...OWNER_GH,
-    place: {
-      kind: thread.pull ? 'pull_request' : 'issue',
-      id: `${repo}#${thread.number}`
-    },
-    text,
-    note: pointers.join('\n'),
-    context: []
-  }).text
+  return [...pointers, text].join('\n')
 }
 
 /** The state a GitHub wake runs in: its conversation, on the owner's GitHub. */

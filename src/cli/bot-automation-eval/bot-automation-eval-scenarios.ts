@@ -1,36 +1,34 @@
-// What a bot should do with each plain-English request: schedules, where results go, when to ask
-// or do nothing, and edits; event triggers are in their own file.
-import {
-  isConnectorTrigger,
-  type AutomationEventTrigger
-} from '../../shared/automation-event-triggers'
+// Local schedules, delivery, questions and edits.
 import { nextAutomationOccurrenceAfter } from '../../shared/automations/scheduling/automation-schedule-occurrences'
-import { EVENT_SCENARIOS } from './bot-automation-eval-event-scenarios'
-import { TOOL_SCENARIOS } from './bot-automation-eval-tool-scenarios'
 import { DELIVERY_SCENARIOS } from './bot-automation-eval-delivery-scenarios'
-import { THREAD_MUTE_SCENARIOS } from './bot-automation-eval-thread-mute-scenarios'
 import {
   DEPLOY_PINGS,
   EVERY_DAY,
-  ISSUE_TRIAGE,
   MORNING_SUMMARY,
   WEEKDAYS,
   expectCreate,
   expectEdit,
   expectNoWrites,
   expectQuestion,
-  formatTrigger,
   gradeSchedule,
-  gradeTriggers,
   onlyCreate,
   type EvalScenario
 } from './bot-automation-eval-grading'
 
 export const EVAL_SCENARIOS: EvalScenario[] = [
-  ...EVENT_SCENARIOS,
-  ...TOOL_SCENARIOS,
+  {
+    id: 'unsupported-external-trigger',
+    category: 'ask',
+    message:
+      'Create a Slack mention event trigger with --on. If unavailable, explain why without creating anything.',
+    grade: (outcome) => [
+      ...expectNoWrites(outcome),
+      ...(/unsupported|not supported|unavailable|not available|cannot|can.t/i.test(outcome.reply)
+        ? []
+        : ['did not explain the unavailable trigger'])
+    ]
+  },
   ...DELIVERY_SCENARIOS,
-  ...THREAD_MUTE_SCENARIOS,
   {
     id: 'schedule-weekdays',
     category: 'schedule',
@@ -203,30 +201,6 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     grade: expectNoWrites
   },
   {
-    id: 'edit-add-channel',
-    category: 'edit',
-    message: 'Have the deploy pings automation also listen in Slack channel C0456EFGH.',
-    automations: [DEPLOY_PINGS, MORNING_SUMMARY],
-    grade: expectEdit(DEPLOY_PINGS.id, (updates) => {
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the real CLI parsed each --on.
-      const on = (updates.on ?? []) as AutomationEventTrigger[]
-      const channels = new Set(
-        on.flatMap((trigger) => (isConnectorTrigger(trigger) ? (trigger.in ?? []) : []))
-      )
-      return [
-        ...(channels.has('C0123ABCD') && channels.has('C0456EFGH')
-          ? []
-          : [`channels ${[...channels].join(',') || 'none'}`]),
-        ...on
-          .filter(
-            (trigger) =>
-              trigger.event !== 'mentioned' || !/deploy/i.test(trigger.textContains ?? '')
-          )
-          .map((trigger) => `changed trigger ${formatTrigger(trigger)}`)
-      ]
-    })
-  },
-  {
     id: 'edit-reschedule',
     category: 'edit',
     message: 'Move my morning PR summary to 8:30.',
@@ -257,17 +231,5 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
         : [
             `writes ${JSON.stringify(outcome.writes.map((write) => [write.method, write.params.id]))}`
           ]
-  },
-  {
-    id: 'edit-narrow-repo',
-    category: 'edit',
-    message: 'Make my issue triage automation only run for stablyai/orca.',
-    automations: [ISSUE_TRIAGE],
-    grade: expectEdit(ISSUE_TRIAGE.id, (updates) =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the real CLI parsed each --on.
-      gradeTriggers(updates.on as AutomationEventTrigger[] | undefined, [
-        { on: 'github.issue_opened', in: ['stablyai/orca'] }
-      ])
-    )
   }
 ]

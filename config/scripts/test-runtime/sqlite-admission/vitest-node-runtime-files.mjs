@@ -23,7 +23,6 @@ const NODE_RUNTIME_INCLUDE = [
   // Stubs Node's tcp_wrap binding to fail a dial at once; Bun has no process.binding('tcp_wrap').
   'src/main/host/pinned-address-fetch.test.ts',
   // Node ws honors options.agent (matching Electron main and orcad); Bun's built-in ws ignores agent.
-  'src/shared/network/websocket/env-proxy-websocket-agent.test.ts',
   // Node https.request honors custom Agent.createConnection and tls.setDefaultCACertificates (matching orcad); Bun's does not.
   'src/main/network/node-env-proxy-fetch.test.ts',
   'src/main/network/node-env-proxy-fetch.performance.test.ts',

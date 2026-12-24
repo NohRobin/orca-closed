@@ -54,7 +54,6 @@ const prWaitFired = (actor: string, text: string, asker: 'member' | 'other') =>
       source: 'github',
       event: 'comment',
       key: `comment:${actor}`,
-      subject: 'stablyai/orca#36700',
       occurredAt: Date.UTC(2026, 10, 10, 15),
       actor,
       place: 'stablyai/orca#36700',

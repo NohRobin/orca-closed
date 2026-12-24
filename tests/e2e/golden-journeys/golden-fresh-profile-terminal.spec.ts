@@ -60,11 +60,8 @@ async function assertSettingsBoundary(page: Page): Promise<void> {
   })
   expect(after.theme).toBe('dark')
   expect(after.telemetry).toEqual(before)
-  expect(consent).toMatchObject({
-    installId: before.installId,
-    onboardingAgentSurfaceCohort: 'treatment',
-    optedIn: false
-  })
+  // Nothing is ever sent in the closed-network build, so the opt-in call changes nothing.
+  expect(consent).toEqual(before)
 }
 
 async function assertHydrationGuard(page: Page): Promise<void> {
@@ -98,20 +95,17 @@ async function assertBoundaryRetryGuard(page: Page): Promise<void> {
     .poll(() => page.evaluate(() => Boolean(window.__store!.getState().activeOrcaProfileId)))
     .toBe(true)
   const profileId = await page.evaluate(() => window.__store!.getState().activeOrcaProfileId)
-  await expect
-    .poll(() => page.evaluate(() => Boolean(window.__store!.getState().preflightStatus)))
-    .toBe(true)
   await page.evaluate(() => {
     const store = window.__store!
-    store.setState(({ preflightStatus }) => ({
-      preflightStatus: {
-        ...preflightStatus!,
-        get gh() {
-          // Other surfaces read the same status. Inject the failure only inside the lazy onboarding chunk.
+    store.setState(({ settings }) => ({
+      settings: {
+        ...settings!,
+        get defaultTuiAgent() {
+          // Other surfaces read the same setting. Inject the failure only inside the lazy onboarding chunk.
           if (new Error('Locate the onboarding renderer').stack?.includes('OnboardingFlow')) {
             throw new Error('Isolated onboarding render failure')
           }
-          return preflightStatus!.gh
+          return settings!.defaultTuiAgent
         }
       }
     }))
@@ -120,8 +114,7 @@ async function assertBoundaryRetryGuard(page: Page): Promise<void> {
     .getByRole('alert', { includeHidden: true })
     .filter({ hasText: 'Onboarding hit an error.' })
   await expect(boundary).toBeVisible()
-  await page.getByRole('button', { name: 'Don’t send', exact: true }).click()
-  await page.evaluate(() => window.__store!.setState({ settings: null, preflightStatus: null }))
+  await page.evaluate(() => window.__store!.setState({ settings: null }))
   await boundary.getByRole('button', { name: 'Retry', exact: true }).click()
 
   const settingsError = page.getByText('Could not load your settings.', { exact: true })
@@ -288,7 +281,7 @@ for (const arm of ['control', 'treatment'] as const) {
         await orcaPage.evaluate(async () => (await window.api.settings.get()).agentDefaultSurface)
       ).toBe(surfaceBefore)
       await configureGoldenStubAgent(orcaPage)
-      await modal.getByRole('button', { name: /^Codex\b/ }).click()
+      await modal.getByRole('button', { name: /^Claude\b/ }).click()
       await completeOnboarding(orcaPage)
       await assertLiveHomeTerminal(electronApp, orcaPage)
       if (arm === 'treatment') {

@@ -36,7 +36,7 @@ describe('localization coverage audit', () => {
     walk(JSON.parse(readFileSync('src/renderer/src/i18n/locales/en.json', 'utf8')))
     for (const file of [
       'src/shared/bots/bot-mcp-apps.ts',
-      'src/shared/composio/composio-curated-apps.ts'
+      'src/shared/bots/bot-template-catalog/planning.ts'
     ]) {
       const hits = scan(file, readFileSync(file, 'utf8'), { catalogEnglish: english })
       expect(hits.filter((hit) => hit.startsWith('catalog-data:'))).toEqual([])

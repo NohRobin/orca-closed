@@ -75,8 +75,7 @@ const USER_VISIBLE_OBJECT_NAMES = new Set(['toast'])
 // allowlisted by path.
 const DEFAULT_SOURCE_ROOTS = [
   path.join('src', 'renderer', 'src'),
-  path.join('src', 'shared', 'bots'),
-  path.join('src', 'shared', 'composio')
+  path.join('src', 'shared', 'bots')
 ]
 
 function normalizePath(root, filePath) {

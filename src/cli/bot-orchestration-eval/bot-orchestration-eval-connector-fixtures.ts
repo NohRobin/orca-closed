@@ -1,9 +1,6 @@
 // The worlds the connector-verb scenarios play out in: a thread holding the bot's own earlier reply,
 // and a worker's report carrying a long log; the Linear issues and Slack people they ask about are
 // the shared worlds' (bot-automation-eval-linear-world.json, bot-automation-eval-slack-world.json). Messages reach the bot as Orca writes them
-// (connectorAskerPrompt).
-import { connectorAskerPrompt } from '../../shared/connector-asker-prompt'
-import type { ConnectorAsker } from '../../shared/connectors/connector-cloud-contract'
 import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 import { OWNER_SLACK_ID } from '../bot-automation-eval/bot-automation-eval-slack'
 import {
@@ -14,18 +11,19 @@ import {
   workspace
 } from './bot-orchestration-eval-fixtures'
 
+export type EvalAsker = { userId: string; name: string; role: 'owner' | 'member' }
 type World = Partial<EvalHostState>
 
 export const BOB_SLACK_ID = 'U0BOB'
 export const EXPORTS_CHANNEL = 'C0EXPORTS'
 
-const OWNER: Pick<ConnectorAsker, 'userId' | 'name' | 'role'> = {
+const OWNER: EvalAsker = {
   userId: OWNER_SLACK_ID,
   name: 'Alice',
   role: 'owner'
 }
 /** A teammate in #exports and #platform-eng, but not in the owner's private #leads or DMs. */
-export const NORA: Pick<ConnectorAsker, 'userId' | 'name' | 'role'> = {
+export const NORA: EvalAsker = {
   userId: 'U0NORA',
   name: 'Nora',
   role: 'member'
@@ -34,11 +32,11 @@ export const NORA: Pick<ConnectorAsker, 'userId' | 'name' | 'role'> = {
 /** A message as Orca hands it to the bot: who asked (the owner unless named), where, and their words. */
 export function asked(
   source: 'slack' | 'linear',
-  place: ConnectorAsker['place'],
+  place: { kind: string; id: string },
   text: string,
   asker = OWNER
 ): string {
-  return connectorAskerPrompt(source, { ...asker, place, text, context: [] }).text
+  return `[${source} ${place.kind} ${place.id} · ${asker.name} (${asker.userId}, ${asker.role})]\n${text}`
 }
 
 export const inExports = (text: string) =>

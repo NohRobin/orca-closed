@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { createStore, type StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { GitHubSlice } from './github-slice-contract'
@@ -37,8 +38,14 @@ export const createGitHubSlice: StateCreator<AppState, [], [], GitHubSlice> = (s
     fetchPRCheckDetails: async () => null,
     fetchPRComments: async () => [],
     readPRComments: async () => null,
-    addPRConversationComment: async () => ({ ok: false, error: 'GitHub integration removed' }),
-    addPRReviewCommentReply: async () => ({ ok: false, error: 'GitHub integration removed' }),
+    addPRConversationComment: async () => ({
+      ok: false,
+      error: translate('sourceControl.removedProvider.github', 'GitHub integration removed')
+    }),
+    addPRReviewCommentReply: async () => ({
+      ok: false,
+      error: translate('sourceControl.removedProvider.github', 'GitHub integration removed')
+    }),
     setPRCommentReaction: async () => false,
     resolveReviewThread: async () => false,
     initGitHubCache: async () => {},

@@ -26,7 +26,6 @@ export const STRUCTURED_CHAT_LANES = [
   { directory: ['src', 'main', 'backend'] },
   { directory: ['src', 'main', 'native-chat'] },
   { directory: ['src', 'main', 'claude'] },
-  { directory: ['src', 'main', 'codex'] },
   { directory: ['src', 'shared'] },
   { directory: ['src', 'packages', 'process-host', 'src'] },
   {
@@ -35,8 +34,7 @@ export const STRUCTURED_CHAT_LANES = [
   },
   { directory: ['src', 'main', 'provider-process'] },
   { directory: ['src', 'main', 'acp'] },
-  { directory: ['src', 'main', 'jsonl-rpc'] },
-  { directory: ['src', 'main', 'pi'], basename: /^rpc-/ }
+  { directory: ['src', 'main', 'jsonl-rpc'] }
 ]
 
 export function collectStructuredChatEntryPoints(root = ROOT) {

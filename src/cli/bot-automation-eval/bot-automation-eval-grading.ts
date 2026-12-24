@@ -1,6 +1,4 @@
 // How a benchmark turn is graded: the automation the bot wrote, or the question it asked.
-import { isGoogleTrigger } from '../../shared/automation-google-triggers'
-import { parseAutomationEventTrigger } from '../automations/automation-event-trigger-spec'
 import {
   EVENT_ONLY_SCHEDULE,
   type AutomationEventTrigger
@@ -59,32 +57,12 @@ export type ExpectedSchedule = { hour: number; minute: number; days: number[] }
 export const WEEKDAYS = [1, 2, 3, 4, 5]
 export const EVERY_DAY = [0, ...WEEKDAYS, 6]
 
-function sameSet(a: readonly string[] = [], b: readonly string[] = []): boolean {
-  return a.length === b.length && a.every((entry) => b.includes(entry))
-}
-
-/** The repository or team a subject ("owner/name#482", "ENG-123") is in. */
-function placeOf(subject: string): string {
-  return subject.includes('#') ? subject.split('#')[0]! : subject.replace(/-\d+$/, '')
-}
-
 function triggerMatches(actual: AutomationEventTrigger, expected: ExpectedTrigger): boolean {
-  if (isGoogleTrigger(actual)) {
-    return false
-  }
-  const listensIn = actual.source === 'webhook' ? [] : (actual.in ?? [])
-  // Naming the subject's own repository or team beside it narrows nothing.
-  const redundant =
-    !expected.in &&
-    expected.subject !== undefined &&
-    sameSet(listensIn, [placeOf(expected.subject)])
   return (
     `${actual.source}.${actual.event}` === expected.on &&
-    sameSet(redundant ? [] : listensIn, expected.in) &&
-    (expected.contains
-      ? expected.contains.test(actual.textContains ?? '')
-      : actual.textContains === undefined) &&
-    actual.subject === expected.subject
+    !expected.in &&
+    !expected.subject &&
+    !expected.contains
   )
 }
 
@@ -224,7 +202,7 @@ export function expectNoWrites(outcome: EvalOutcome): string[] {
 export function existing(
   id: string,
   name: string,
-  fields: { on?: string[]; rrule?: string; prompt: string }
+  fields: { rrule: string; prompt: string }
 ): Automation {
   const now = Date.now()
   return {
@@ -234,7 +212,6 @@ export function existing(
     precheck: null,
     agentId: 'claude',
     bot: { botId: EVAL_BOT.id, runsIn: 'new', resultsTo: 'chat' },
-    ...(fields.on ? { on: fields.on.map(parseAutomationEventTrigger) } : {}),
     projectId: '',
     executionTargetType: 'local',
     executionTargetId: 'local',
@@ -256,7 +233,7 @@ export function existing(
 }
 
 export const DEPLOY_PINGS = existing('5d1c2a40-0000-4000-8000-000000000001', 'Deploy pings', {
-  on: ['slack.mentioned in=C0123ABCD contains=deploy'],
+  rrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=0',
   prompt: 'Answer the deploy question.'
 })
 export const MORNING_SUMMARY = existing(
@@ -267,11 +244,6 @@ export const MORNING_SUMMARY = existing(
     prompt: 'Summarize my open pull requests.'
   }
 )
-export const ISSUE_TRIAGE = existing('5d1c2a40-0000-4000-8000-000000000003', 'Issue triage', {
-  on: ['github.issue_opened'],
-  prompt: 'Triage the new issue: label it and say whether it is a bug.'
-})
-
 function onlyUpdate(outcome: EvalOutcome, id: string): Record<string, unknown> | string {
   const writes = outcome.writes
   if (writes.length !== 1 || writes[0]!.method !== 'automation.update') {

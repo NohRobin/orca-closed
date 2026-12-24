@@ -2,13 +2,8 @@
 // recorded stand-in host, so nothing reaches a real Orca.
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import type { Automation } from '../../shared/automations/automation-definition'
-import { randomBytes, randomUUID } from 'node:crypto'
-import {
-  EVENT_ONLY_SCHEDULE,
-  isWebhookTrigger,
-  type AutomationEventTrigger
-} from '../../shared/automation-event-triggers'
-import { webhookRuleId } from '../../shared/connector-webhook-contract'
+import { randomUUID } from 'node:crypto'
+import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
 import { nextAutomationOccurrenceAfter } from '../../shared/automations/scheduling/automation-schedule-occurrences'
 import { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -19,11 +14,7 @@ import {
   LOOK_AROUND_REFUSAL
 } from '../../main/bots/bot-look-around-policy'
 import { serveOrchestration } from '../bot-orchestration-eval/bot-orchestration-eval-orca'
-import { serveConnector } from './bot-automation-eval-connector'
 import { installDeliveryUploads, serveDeliveries } from './bot-automation-eval-artifacts'
-import { wakingThreadRef } from './bot-automation-eval-waking-thread'
-import { serveOwnerLinear } from './bot-automation-eval-owner-linear'
-import { serveBotConnectors } from './bot-automation-eval-bot-connectors'
 import { serveBots } from '../bot-orchestration-eval/bot-orchestration-eval-bots'
 import {
   evalWorkRecord,
@@ -31,14 +22,6 @@ import {
   recordEvalWorkerStart,
   serveEvalWork
 } from '../bot-orchestration-eval/bot-orchestration-eval-work'
-import {
-  CONNECTOR_OFFER_SOURCES,
-  googleOfferReply,
-  connectorOfferReply,
-  type ConnectorOfferSource
-} from '../../shared/bots/bot-connector-offer'
-import { googleBotConnectState } from '../../shared/google/google-bot-connect-state'
-
 const statePath = process.env.ORCA_EVAL_STATE ?? ''
 const logPath = process.env.ORCA_EVAL_LOG ?? ''
 const invocation = { id: randomUUID(), argv: process.argv.slice(2) }
@@ -94,30 +77,6 @@ function saved(state: EvalHostState, params: Record<string, unknown>, id: string
   return automation
 }
 
-// A host mints each new webhook's id when it saves the rule.
-function withHookIds(on: unknown): unknown {
-  if (!Array.isArray(on)) {
-    return on
-  }
-  return on.map((rule: AutomationEventTrigger) =>
-    isWebhookTrigger(rule) && !rule.id.startsWith('wh-')
-      ? { ...rule, id: webhookRuleId(`wh_${randomBytes(8).toString('hex')}`) }
-      : rule
-  )
-}
-
-// The real CLI checked the source before calling.
-function parseConnectorOfferSource(source: unknown): ConnectorOfferSource {
-  const found = CONNECTOR_OFFER_SOURCES.find((entry) => entry === source)
-  if (!found) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      `Offer one of: ${CONNECTOR_OFFER_SOURCES.join(', ')}`
-    )
-  }
-  return found
-}
-
 function find(state: EvalHostState, id: unknown): Automation {
   const automation = state.automations.find((entry) => entry.id === id)
   if (!automation) {
@@ -140,27 +99,15 @@ function serve(method: string, params: Record<string, unknown>): unknown {
   if (orchestration !== undefined) {
     return orchestration
   }
-  const botConnectors = serveBotConnectors(state, method, params, io)
-  if (botConnectors !== undefined) {
-    return botConnectors
-  }
-  const linear = serveOwnerLinear(state, method, params, io)
-  if (linear !== undefined) {
-    return linear
-  }
   const delivered = serveDeliveries(state, method, params, io, invocation)
   if (delivered !== undefined) {
     return delivered
-  }
-  const connector = serveConnector(state, method, params, io)
-  if (connector !== undefined) {
-    return connector
   }
   switch (method) {
     case 'status.get':
       return { capabilities: [] }
     case 'bots.list':
-      return { bots: state.bots, webhooks: state.webhooks === true }
+      return { bots: state.bots, webhooks: false }
     case 'automation.list':
       return { automations: state.automations }
     case 'automation.show':
@@ -168,7 +115,7 @@ function serve(method: string, params: Record<string, unknown>): unknown {
     case 'automation.create': {
       const automation = saved(
         state,
-        { ...params, on: withHookIds(params.on) },
+        params,
         `a${state.automations.length + 1}-0000-4000-8000-eval`
       )
       // With its id, so grading can fold the bot's own later edits of it into what it made.
@@ -185,7 +132,7 @@ function serve(method: string, params: Record<string, unknown>): unknown {
       // An absent field keeps its value, as on a real host.
       const changed = Object.entries(updates).filter(([, value]) => value !== undefined)
       const next = { ...current, ...Object.fromEntries(changed) }
-      const automation = saved(state, { ...next, on: withHookIds(next.on) }, current.id)
+      const automation = saved(state, next, current.id)
       state.automations = state.automations.map((entry) =>
         entry.id === current.id ? automation : entry
       )
@@ -198,32 +145,6 @@ function serve(method: string, params: Record<string, unknown>): unknown {
       state.automations = state.automations.filter((entry) => entry.id !== params.id)
       writeFileSync(statePath, JSON.stringify(state))
       return { removed: true, id: params.id }
-    case 'connector.reply':
-      record({ kind: 'write', method, params, result: { target: wakingThreadRef(state) } })
-      return { status: 'posted' }
-    case 'bots.connector.offer': {
-      const bot = state.bots[0]!
-      const source = parseConnectorOfferSource(params.source)
-      // The stand-in bot has no Google and its computer no Google app.
-      const answer: ReturnType<typeof connectorOfferReply> =
-        source === 'google'
-          ? googleOfferReply(
-              googleBotConnectState({ allowed: false, client: null, accounts: [] }),
-              { headless: false, botName: bot.name }
-            )
-          : connectorOfferReply(
-              bot,
-              source,
-              typeof params.workspace === 'string' ? params.workspace : undefined
-            )
-      // As the host answers: the card's kind is not part of the reply.
-      const { addAccess: _addAccess, ...reply } = answer
-      // Only a card shown is an effect worth grading.
-      if (reply.offered) {
-        record({ kind: 'write', method, params })
-      }
-      return reply
-    }
     case 'repo.list':
       return { repos: state.repos }
   }

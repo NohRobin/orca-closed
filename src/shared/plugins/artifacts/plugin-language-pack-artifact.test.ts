@@ -12,7 +12,6 @@ function catalogReplacing(path: string, text: string): Record<string, unknown> {
 
 const PERMISSION_PILL_KEYS = [
   'components.native-chat.composer.permissionAcceptEdits',
-  'components.native-chat.composer.permissionAcceptEditsAntigravityDescription',
   'components.native-chat.composer.permissionAcceptEditsDescription',
   'components.native-chat.composer.permissionAgentSettings',
   'components.native-chat.composer.permissionAgentSettingsUnnamedHint',
@@ -25,7 +24,6 @@ const PERMISSION_PILL_KEYS = [
   'components.native-chat.composer.permissionAutoDescription',
   'components.native-chat.composer.permissionFromAgentSettings',
   'components.native-chat.composer.permissionFullAccess',
-  'components.native-chat.composer.permissionFullAccessCodexDescription',
   'components.native-chat.composer.permissionFullAccessDescription',
   'components.native-chat.composer.permissionFullAccessSharedDescription',
   'components.native-chat.composer.permissions',

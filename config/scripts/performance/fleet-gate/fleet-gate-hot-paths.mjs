@@ -25,7 +25,6 @@ const LAUNCH_PATH_PREFIXES = [
   'src/main/claude/sdk-transport/',
   'src/main/claude/structured/launch/',
   'src/main/claude/structured/startup/',
-  'src/main/codex/structured/session-lifecycle/',
   'src/main/acp/process/',
   'src/main/acp/session/start/',
   'src/main/pty/process-retirement/',

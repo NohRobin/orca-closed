@@ -9,7 +9,6 @@ import { runProcess } from '@orca/process-host'
 import { BOT_FIRST_RUN_RULES, buildBotPreamble } from '../../main/bots/bot-preamble'
 import { parseClaude, parseCodex } from './bot-orchestration-eval-agent-stream'
 import { isBotCreatedKickoff } from '../../shared/bot-created-kickoff'
-import type { ConnectorVerdict } from '../bot-automation-eval/bot-automation-eval-connector'
 import {
   agentArgs,
   agentSessionFolder,
@@ -47,7 +46,11 @@ export type EvalTurn = {
 
 /** A recorded write and, for a worker start or send, what the stand-in made of it. */
 export type EvalRecordedWrite = EvalWrite & {
-  result?: WorkerStartVerdict | SendVerdict | ConnectorVerdict | { suggested: true }
+  result?:
+    | WorkerStartVerdict
+    | SendVerdict
+    | { target: string; state?: string; refused?: true }
+    | { suggested: true }
 }
 
 export type EvalTurnOutcome = {

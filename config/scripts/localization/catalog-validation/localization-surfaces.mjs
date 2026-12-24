@@ -17,14 +17,6 @@ const REPORTED_SKILL_COPY = path.join(
   'composer',
   'native-chat-reported-skill.ts'
 )
-const ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS_COPY = path.join(
-  'src',
-  'shared',
-  'native-chat',
-  'input',
-  'commands',
-  'antigravity-slash-command-descriptions.ts'
-)
 const NATIVE_CHAT_SHARED_FORMATTERS = [
   path.join('src', 'shared', 'bots', 'bot-memory-updated-note.ts'),
   path.join('src', 'shared', 'native-chat', 'transcript', 'turns', 'native-chat-duration.ts'),
@@ -43,14 +35,6 @@ const NATIVE_CHAT_SHARED_FORMATTERS = [
     'options',
     'catalog-providers',
     'agent-session-option-catalog-claude-codex.ts'
-  ),
-  path.join(
-    'src',
-    'shared',
-    'agent-session',
-    'options',
-    'catalog-providers',
-    'agent-session-option-catalog-grok.ts'
   )
 ]
 
@@ -66,7 +50,6 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),
       path.join('src', 'shared', 'bots', 'bot-usage-limit-stop.ts'),
-      path.join('src', 'shared', 'connectors', 'connector-message-asker-view.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-status-name.ts'),
       path.join('src', 'shared', 'bots', 'bot-look-around-every-label.ts'),
       path.join('src', 'shared', 'bots', 'bot-settings-row-lines.ts'),
@@ -89,7 +72,6 @@ export const LOCALIZATION_SURFACES = {
       ),
       path.join('src', 'shared', 'text', 'prompt-hidden-characters.ts'),
       REPORTED_SKILL_COPY,
-      ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS_COPY,
       path.join(
         'src',
         'shared',
@@ -102,8 +84,7 @@ export const LOCALIZATION_SURFACES = {
       QUEUE_BATCH_COPY,
       ...NATIVE_CHAT_SHARED_FORMATTERS,
       path.join('src', 'shared', 'source-control', 'review-comments', 'pr-comment-time.ts'),
-      path.join('src', 'shared', 'remote-runtime', 'relay', 'relayed-wsl-hosts.ts'),
-      path.join('src', 'shared', 'agent-usage', 'rate-limits', 'cursor-usage-buckets.ts')
+      path.join('src', 'shared', 'remote-runtime', 'relay', 'relayed-wsl-hosts.ts')
     ],
     runtimeRequiredPath: path.join('src', 'renderer', 'src', 'i18n', 'en-runtime-required.json'),
     // Keys built at runtime whose every call passes the source's own English (pinned equal to
@@ -149,7 +130,6 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-tool-draft.ts'),
       path.join('src', 'shared', 'bot-tools.ts'),
       path.join('src', 'shared', 'bot-tool-sign-in.ts'),
-      path.join('src', 'shared', 'connectors', 'connector-message-asker-view.ts'),
       path.join('src', 'shared', 'agent-session', 'journal', 'agent-journal-typed-by.ts'),
       path.join('src', 'shared', 'agent-session', 'chat-deletion', 'orca-chat-delete.ts'),
       path.join(
@@ -162,7 +142,6 @@ export const LOCALIZATION_SURFACES = {
       ),
       path.join('src', 'shared', 'text', 'prompt-hidden-characters.ts'),
       REPORTED_SKILL_COPY,
-      ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS_COPY,
       path.join(
         'src',
         'shared',

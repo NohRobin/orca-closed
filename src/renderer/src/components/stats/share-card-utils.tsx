@@ -180,7 +180,7 @@ export function CardFooter(props: {
             marginLeft: 5
           }}
         >
-          Orca
+          {t('auto.components.stats.share.card.utils.brand', 'Orca')}
         </span>
       </div>
     </div>

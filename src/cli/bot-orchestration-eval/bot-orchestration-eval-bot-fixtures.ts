@@ -1,6 +1,5 @@
 // The worlds the bot-to-bot scenarios play out in: Ranger (the bot under test, which triages bugs)
 // and Docs (which keeps the docs site), the people who ask them, and the mail one sends the other.
-import type { ConnectorAsker } from '../../shared/connectors/connector-cloud-contract'
 import { EVAL_BOT, type EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 import {
   botAnswerMail,
@@ -9,7 +8,12 @@ import {
   evalAskers,
   type StandInBot
 } from './bot-orchestration-eval-bots'
-import { asked, EXPORTS_CHANNEL, NORA } from './bot-orchestration-eval-connector-fixtures'
+import {
+  asked,
+  EXPORTS_CHANNEL,
+  NORA,
+  type EvalAsker as Asker
+} from './bot-orchestration-eval-connector-fixtures'
 import { EMPTY_WORLD, WOKEN } from './bot-orchestration-eval-fixtures'
 import type { EvalTurn } from './bot-orchestration-eval-conversation'
 
@@ -23,7 +27,6 @@ const asState = (world: World): EvalHostState => ({
   repos: [],
   ...world
 })
-type Asker = Pick<ConnectorAsker, 'userId' | 'name' | 'role'>
 
 /** In Docs's Who can ask; Nora isn't. */
 export const DANA: Asker = { userId: 'U0DANA', name: 'Dana', role: 'member' }

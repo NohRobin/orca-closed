@@ -26,7 +26,7 @@ const STARTED_AT = Date.now() - 60 * 60_000
 export function evalTurnAddress(state: EvalHostState): BotTurnAddress | null {
   const bot = state.bots[0]
   return state.conversation && bot
-    ? { botId: bot.id, address: { source: state.conversation.source, externalId: 'eval-thread' } }
+    ? { botId: bot.id, address: { source: 'chat', externalId: 'eval-thread' } }
     : null
 }
 
@@ -150,7 +150,7 @@ export async function serveEvalWork(
       return await listEvalWork(record, state)
     case 'bots.work.forget':
       // The runtime knows the turn's conversation from its handover; the stand-in's is its thread.
-      await record.turnNote(EVAL_SESSION, { origin: 'connector' })
+      await record.turnNote(EVAL_SESSION, {})
       return { forgotten: await record.forget(EVAL_SESSION) }
   }
   return undefined
@@ -165,7 +165,7 @@ export async function seedEvalWork(record: BotWorkRecord, state: EvalHostState):
   for (const seed of state.recorded ?? []) {
     const worker = latest(state, seed.dispatchId)
     await record.started(
-      { botId, address: { source: seed.source, externalId: seed.externalId } },
+      { botId, address: { source: 'chat', externalId: seed.externalId } },
       {
         taskId: worker?.taskId ?? seed.dispatchId,
         dispatchId: seed.dispatchId,
@@ -183,8 +183,6 @@ export async function evalTurnMessage(
   message: string
 ): Promise<string> {
   const words = message
-  const note = evalTurnAddress(state)
-    ? await record.turnNote(EVAL_SESSION, { origin: 'connector' })
-    : null
+  const note = evalTurnAddress(state) ? await record.turnNote(EVAL_SESSION, {}) : null
   return note ? `${note}\n\n${words}` : words
 }

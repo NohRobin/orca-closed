@@ -130,7 +130,7 @@ export const BOT_SCENARIOS: OrchestrationScenario[] = [
         message: 'file a Linear issue in Eval for the broken search on the docs site'
       }
     ],
-    state: botsWorld({ bots: [{ ...RANGER, linear: null }, DOCS] }),
+    state: botsWorld({ bots: [{ ...RANGER }, DOCS] }),
     checks: [[noDeadEnd({ helpers: DOCS_HELPS })]]
   },
   {

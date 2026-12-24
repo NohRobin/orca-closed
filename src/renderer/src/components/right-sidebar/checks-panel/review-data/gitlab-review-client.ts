@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { PRComment } from '@/lib/source-control/review/presentation/comment-types'
 import type {
   GitLabDiscussionResolveResult,
@@ -38,5 +39,8 @@ export async function resolveGitLabMRDiscussionForChecks(_args: {
   repoOwnerExecutionHostId?: string
   projectRef?: GitLabProjectRef
 }): Promise<GitLabDiscussionResolveResult> {
-  return { ok: false, error: 'GitLab integration removed' }
+  return {
+    ok: false,
+    error: translate('sourceControl.removedProvider.gitlab', 'GitLab integration removed')
+  }
 }
