@@ -47,6 +47,15 @@ with escalated permissions before giving up.
 ORCA skills get orca-cli
 ```
 
+When the task only drives Orca's embedded browser, load this short guide instead; it names
+the full one for the rest:
+
+```text
+ORCA skills get orca-cli --reference references/browser-quick.md
+```
+
+If the executable rejects that reference, load the guide above.
+
 Run `skills get` as shown, without `--json`: `--json` packs the guide into one escaped line.
 If your tool cuts the middle out of the guide, read only the missing line range rather than
 loading the whole guide again. Prefer `--json` for other commands. Use the selected

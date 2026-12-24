@@ -36,6 +36,7 @@ export const CLI_COMMAND_NAMES = [
   'extension',
   'file',
   'fill',
+  'fill-form',
   'find',
   'focus',
   'forward',

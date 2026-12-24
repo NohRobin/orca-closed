@@ -36,6 +36,7 @@ export class RuntimeBrowserCommands {
   readonly browserSaveImage: RuntimeBrowserPageMenu['browserSaveImage']
   readonly browserReadImage: RuntimeBrowserPageMenu['browserReadImage']
   readonly browserFill: RuntimeBrowserElementActions['browserFill']
+  readonly browserFillForm: RuntimeBrowserElementActions['browserFillForm']
   readonly browserType: RuntimeBrowserElementActions['browserType']
   readonly browserSelect: RuntimeBrowserElementActions['browserSelect']
   readonly browserScroll: RuntimeBrowserElementActions['browserScroll']
@@ -187,6 +188,7 @@ export class RuntimeBrowserCommands {
     this.browserSaveImage = pageMenu.browserSaveImage.bind(pageMenu)
     this.browserReadImage = pageMenu.browserReadImage.bind(pageMenu)
     this.browserFill = elements.browserFill.bind(elements)
+    this.browserFillForm = elements.browserFillForm.bind(elements)
     this.browserType = elements.browserType.bind(elements)
     this.browserSelect = elements.browserSelect.bind(elements)
     this.browserScroll = elements.browserScroll.bind(elements)

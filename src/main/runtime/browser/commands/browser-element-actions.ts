@@ -1,4 +1,5 @@
 import type {
+  BrowserFillFormResult,
   BrowserFillResult,
   BrowserScrollResult,
   BrowserSelectResult,
@@ -13,6 +14,7 @@ import type {
   BrowserKeypressResult,
   BrowserSelectAllResult
 } from '../../../../shared/browser/runtime/runtime-browser-contracts'
+import type { BrowserFormStep } from '../../../../shared/rpc-contract/browser/browser-form-params'
 import type { BrowserCommandTargetParams } from './browser-command-contracts'
 import type { AgentBrowserPassthroughCaller } from '../../../browser/agent-browser/protocol/agent-browser-passthrough-paths'
 import type { RuntimeBrowserCommandTargets } from './browser-command-targets'
@@ -36,6 +38,15 @@ export class RuntimeBrowserElementActions {
     return this.targets
       .requireAgentBrowserBridge()
       .fill(params.element, params.value, target.worktreeId, target.browserPageId)
+  }
+
+  async browserFillForm(
+    params: { steps: readonly BrowserFormStep[] } & BrowserCommandTargetParams
+  ): Promise<BrowserFillFormResult> {
+    const target = await this.targets.resolveBrowserCommandTarget(params)
+    return this.targets
+      .requireAgentBrowserBridge()
+      .fillForm(params.steps, target.worktreeId, target.browserPageId)
   }
 
   async browserType(

@@ -4,6 +4,7 @@ import { writeCliScreenshotTempFile } from '../screenshots/cli-screenshot-temp-f
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { formatBrowserAnnotationsAsMarkdown } from '../../shared/browser/annotations/browser-annotation-output'
 import type {
+  BrowserFillFormResult,
   BrowserPasskeyRequest,
   BrowserProfileListResult,
   BrowserPdfResult,
@@ -23,6 +24,8 @@ export function formatSnapshot(result: BrowserSnapshotResult): string {
   const header = [
     `page: ${result.browserPageId}`,
     ...(location ? [location] : []),
+    ...(result.scopeMissing ? ['--selector matched nothing, so this is the whole page'] : []),
+    ...(result.outsideScope ?? []).map((notice) => `outside --selector: ${notice}`),
     ...(result.passkeyRequest ? [formatPasskeyRequest(result.passkeyRequest)] : [])
   ].join('\n')
   const body = formatSnapshotBody(result.snapshot)
@@ -60,6 +63,28 @@ function formatSnapshotBody(snapshot: BrowserSnapshotResult['snapshot']): string
     return `${summary}; delete ${range}`
   }
   return [`${summary}; replace ${range} with:`, ...change.lines].join('\n')
+}
+
+export function formatFillForm(result: BrowserFillFormResult): string {
+  const lines = [`Filled ${result.filled.length} of ${result.total} fields`]
+  const { stopped } = result
+  if (stopped) {
+    lines.push(
+      `Stopped at ${stopped.element} (${stopped.code}): ${stopped.message}`,
+      ...(stopped.mayHaveChanged ? [`${stopped.element} may have changed; read it first`] : []),
+      ...(stopped.notRun.length > 0 ? [`Not filled: ${stopped.notRun.join(', ')}`] : []),
+      'Run `snapshot` and check the page before filling the rest. Do not submit yet.'
+    )
+  }
+  if (result.mismatched) {
+    lines.push(
+      `Holds a different value than given: ${result.mismatched.join(', ')}. Check before submitting.`
+    )
+  }
+  if (result.pageChanged) {
+    lines.push(`Not read back: ${result.pageChanged}. Run \`snapshot\` before going on.`)
+  }
+  return lines.join('\n')
 }
 
 export type SavedBrowserScreenshot = Omit<BrowserScreenshotResult, 'data'> & {

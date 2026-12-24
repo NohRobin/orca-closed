@@ -22,6 +22,7 @@ export const ORCA_BROWSER_CLI_COMMAND_KEYS = {
     'click',
     'dblclick',
     'fill',
+    'fill-form',
     'type',
     'select',
     'check',

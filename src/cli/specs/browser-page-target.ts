@@ -30,6 +30,7 @@ const EXPECT_URL_COMMANDS = new Set([
   'drag',
   'eval',
   'fill',
+  'fill-form',
   'find',
   'focus',
   'forward',

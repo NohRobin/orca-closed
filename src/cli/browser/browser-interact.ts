@@ -28,6 +28,7 @@ import { getBrowserCommandTarget } from './browser-command-target'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { BROWSER_MOUSE_CLICK_EXPECT_URL_CAPABILITY } from '../../shared/browser/runtime/browser-runtime-capabilities'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { fillFormHandler } from './browser-fill-form'
 import {
   dispatchPositionedMouseButton,
   getOptionalElementTargetFlag,
@@ -98,6 +99,7 @@ export const BROWSER_INTERACT_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, (v) => `Filled ${v.filled}`)
   },
+  'fill-form': fillFormHandler,
   type: async ({ flags, client, cwd, json }) => {
     const input = getRequiredStringFlag(flags, 'input')
     const target = await getBrowserCommandTarget(flags, cwd, client)

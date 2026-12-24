@@ -41,6 +41,7 @@ const BROWSER_COMMAND_NAMES = [
   'browserClick',
   'browserGoto',
   'browserFill',
+  'browserFillForm',
   'browserType',
   'browserSelect',
   'browserScroll',

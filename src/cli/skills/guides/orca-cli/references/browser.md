@@ -13,7 +13,7 @@ Choosing what to look at, cheapest first:
 
 - `snapshot --interactive` lists only controls and links with their refs, often under half the size of the whole tree. It leaves out page text, including error and status messages.
 - `--delta` is the cheap second look, for example after a `wait` with no action in between: it returns only what changed since the last `--delta` snapshot of that page, as "no change" or which lines of that tree to replace and with what. Each page keeps one baseline: a navigation, a large change, or a `--delta` call with different flags returns the whole tree again and replaces it. `--full` asks for the whole tree and restarts the baseline.
-- `--selector <css>` limits the tree to one part of the page, `--depth <n>` limits nesting, `--compact` drops empty structure, and `--urls` adds link targets.
+- `--selector <css>` limits the tree to one part of the page (a selector that matches nothing returns the whole page with `scopeMissing: true`; `outsideScope` lists dialogs, alerts and statuses shown elsewhere), `--depth <n>` limits nesting, `--compact` drops empty structure, and `--urls` adds link targets.
 - To read page text, run `exec --command "read"` (the page as Markdown) or a plain `snapshot` (the whole tree with its text).
 - `screenshot` saves a PNG of the visible page and prints its path; open that file to see the page. In Orca's desktop browser its pixels are CSS pixels, so x/y read off it work with `ORCA mouse click --x <n> --y <n>` (and `mouse move`/`down`/`up`). `full-screenshot` saves the whole page the same way. `--annotate` labels each control with its ref, and `--if-changed` saves nothing when the page looks the same as last time.
 
@@ -35,6 +35,7 @@ ORCA click --page <browserPageId> --selector '<css|xpath=...>' --json
 ORCA mouse click --page <browserPageId> --x <n> --y <n> --json
 ORCA fill --page <browserPageId> --element <ref> --value <text> --json
 <secret reader> | ORCA fill --page <browserPageId> --element <ref> --value-stdin --json
+ORCA fill-form --page <browserPageId> --steps '[{"op":"fill","element":"@e1","value":"Kim"},{"op":"check","element":"@e2"}]' --json
 ORCA type --page <browserPageId> --input <text> --json
 ORCA select --page <browserPageId> --element <ref> --value <value> --json
 ORCA check --page <browserPageId> --element <ref> --json
@@ -88,6 +89,7 @@ Browser rules:
 - Prefer `wait --text`, `--url`, `--selector`, or `--load` after async page changes instead of bare timeouts. Avoid `--load networkidle` except on pages known to go quiet: polling, websockets and streaming keep it from ever resolving.
 - Anything not listed above goes through `ORCA exec --page <browserPageId> --command "<agent-browser command>"`, which takes agent-browser's own command syntax (for example `"get text @e3"` or `"is visible @e3"`) and prints JSON. It has no `help` command.
 - `upload` takes the file input itself or the button that opens a file picker, in any frame, including cross-origin iframes; Orca catches the picker and sets the files on its input. Use `ORCA upload`, not `ORCA exec --command "upload ..."`. On server-hosted pages pass the file input's ref.
+- `fill-form` sets up to 32 independent fields of one screen in one call: ops `fill`, `select` (option value or label), `check` and `uncheck`. It never clicks, submits or retries. Every field is found and checked first, so a stale ref or unknown option fails with nothing filled. While filling it stops at the first field that fails, or when the page navigates, changes its URL or opens a dialog, and returns `stopped` (`element`, `code`, `message`, `mayHaveChanged`) with the untouched fields in `notRun`. `mismatched` names fields that hold another value once all are set, for example after the page reformatted one; `pageChanged` means the page moved on before they could be read back. All three exit 1: snapshot, then fix only those fields. Submit with a separate `click`. Pages hosted by another desktop or a server's own browser refuse it; use `fill`, `select` and `check` there.
 - `fill` sets a field's whole value in one step, at any size. `type` presses real keys into the focused element, so `minlength`/`maxlength`, key handlers, Enter and Tab act as they would for a person; `ORCA focus` the element first. Use `type` when the page reacts to keystrokes.
 - Fill passwords and other secrets with `--value-stdin`, not `--value`: argv is visible to `ps` and shell history. One trailing newline is dropped.
 - On server-hosted pages `fill` and `type` still insert text the engine's own way. If either does nothing on a custom input there, try `ORCA focus --page <browserPageId> --element @e1 --json` then `ORCA inserttext --page <browserPageId> --text "text" --json`.

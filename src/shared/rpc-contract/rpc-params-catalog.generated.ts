@@ -252,6 +252,7 @@ import {
 } from './browser/browser-core-params'
 import { ExtensionList, ExtensionReload } from './browser/browser-extension-params'
 import { DropFiles, MouseClick } from './browser/browser-extras-params'
+import { FillForm } from './browser/browser-form-params'
 import {
   GrabAwait,
   GrabCancel,
@@ -1261,6 +1262,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.extensionReload': ExtensionReload,
   'browser.fileChooserAnswer': FileChooserAnswer,
   'browser.fill': Fill,
+  'browser.fillForm': FillForm,
   'browser.find': Find,
   'browser.findInPage': FindInPage,
   'browser.focus': Element,

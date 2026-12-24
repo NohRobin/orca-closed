@@ -76,6 +76,17 @@ export const BROWSER_BASIC_COMMAND_SPECS: CommandSpec[] = withBrowserPageTarget(
     notes: ['--value-stdin drops one trailing newline and rejects empty input.']
   },
   {
+    path: ['fill-form'],
+    summary: 'Set several independent fields of one screen; never clicks or submits',
+    usage:
+      'orca fill-form --page <browserPageId> (--steps <json> | --steps-stdin) [--worktree <selector>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'steps', 'steps-stdin', 'worktree'],
+    notes: [
+      'Steps: [{"op":"fill"|"select","element":"@e1","value":"…"},{"op":"check"|"uncheck","element":"@e2"}]',
+      'Every field is checked first. It stops at the first failure or page change, never retries, and exits 1 when any field is not as asked.'
+    ]
+  },
+  {
     path: ['type'],
     summary: 'Type text at the current browser focus',
     usage: 'orca type --input <text> [--worktree <selector>] [--json]',

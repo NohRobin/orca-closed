@@ -70,6 +70,10 @@ export type BrowserSnapshotResult = {
   browserPageId: string
   snapshot: string | BrowserSnapshotDelta
   domFallback?: string
+  /** `--selector` matched nothing, so the snapshot is the whole page. */
+  scopeMissing?: true
+  /** Dialogs, alerts and statuses shown outside the `--selector` part. */
+  outsideScope?: string[]
   refs: BrowserSnapshotRef[]
   url: string
   title: string
@@ -102,6 +106,23 @@ export type BrowserActionEffects = {
 export type BrowserClickResult = { clicked: string }
 export type BrowserGotoResult = { url: string; title: string }
 export type BrowserFillResult = { filled: string }
+export type BrowserFillFormResult = {
+  /** Fields set, in order. */
+  filled: string[]
+  total: number
+  /** The step that ended the command early; `notRun` fields were not touched. */
+  stopped?: {
+    element: string
+    code: string
+    message: string
+    mayHaveChanged: boolean
+    notRun: string[]
+  }
+  /** Fields that no longer hold the value they were given once every field was set. */
+  mismatched?: string[]
+  /** Every field was set, then the page moved on, so they were not read back. */
+  pageChanged?: string
+}
 export type BrowserTypeResult = { typed: boolean }
 export type BrowserSelectResult = { selected: string }
 export type BrowserScrollResult = { scrolled: 'up' | 'down' }

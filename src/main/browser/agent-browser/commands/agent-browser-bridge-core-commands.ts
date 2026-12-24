@@ -26,6 +26,11 @@ import { assertRemoteCliPageAccess } from '../../routing/input-ownership/remote-
 import { agentBrowserSnapshotArgs } from '../protocol/agent-browser-snapshot-arguments'
 import { runPageRead } from '../command-queue/agent-browser-page-read-lane'
 import { enrichSnapshotWithDomInteractiveFallback } from '../observation/agent-browser-snapshot-dom-fallback'
+import {
+  isSnapshotScopeMissing,
+  readNoticesOutsideScope,
+  refsShownInTree
+} from '../observation/agent-browser-snapshot-scope'
 import { getBrowserPasskeyRequest } from '../../webauthn/browser-passkey-requests'
 import { whenBrowserExtensionsReadyForPage } from '../../extensions/profile-sessions/browser-extension-page-start'
 import { isRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
@@ -47,13 +52,23 @@ export abstract class AgentBrowserBridgeCoreCommands extends AgentBrowserBridgeQ
       const beforeUrl = wc.getURL()
       wc.on('did-navigate', onDocNavigate)
       let liveTarget = target
+      let readOptions = options
       try {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: agent-browser's snapshot --json answers the snapshot and refs of BrowserSnapshotResult; page fields are set below.
         const result = (await runPageRead(target.browserPageId, async () => {
           // A process swap while the read waited its turn replaces the guest and drops its session.
           liveTarget = this.resolveCommandTarget(worktreeId, target.browserPageId)
           await this.ensureSession(sessionName, liveTarget.browserPageId, liveTarget.webContentsId)
-          return this.execAgentBrowser(sessionName, agentBrowserSnapshotArgs(options))
+          try {
+            return await this.execAgentBrowser(sessionName, agentBrowserSnapshotArgs(options))
+          } catch (error) {
+            if (!options.selector || !isSnapshotScopeMissing(error)) {
+              throw error
+            }
+            // The guessed part is not on the page, so read all of it rather than cost another call.
+            readOptions = { ...options, selector: undefined }
+            return await this.execAgentBrowser(sessionName, agentBrowserSnapshotArgs(readOptions))
+          }
         })) as BrowserSnapshotResult
         // The agent now holds this tree, so its next action diffs against a fresh baseline.
         this.forgetDeltaBaseline(sessionName)
@@ -62,23 +77,31 @@ export abstract class AgentBrowserBridgeCoreCommands extends AgentBrowserBridgeQ
         assertRemoteCliPageAccess(liveWc.id)
         const currentUrl = liveWc.getURL()
         const currentTitle = liveWc.getTitle()
+        const skip =
+          this.isSessionScopedToChildFrame(sessionName) ||
+          docNavigated ||
+          liveWc !== wc ||
+          currentUrl !== beforeUrl
+        const isStale = (): boolean =>
+          docNavigated || liveWc.isDestroyed() || liveWc.getURL() !== currentUrl
         const { snapshot, domFallback } = await enrichSnapshotWithDomInteractiveFallback(
           liveWc,
           result.snapshot,
-          options,
-          {
-            skip:
-              this.isSessionScopedToChildFrame(sessionName) ||
-              docNavigated ||
-              liveWc !== wc ||
-              currentUrl !== beforeUrl,
-            isStale: () => docNavigated || liveWc.isDestroyed() || liveWc.getURL() !== currentUrl
-          }
+          readOptions,
+          { skip, isStale }
         )
+        const outsideScope =
+          readOptions.selector && !skip
+            ? await readNoticesOutsideScope(liveWc, readOptions.selector, isStale)
+            : []
         return {
           ...result,
           snapshot,
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a subset of the refs agent-browser answered.
+          refs: refsShownInTree(snapshot, result.refs) as BrowserSnapshotResult['refs'],
           ...(domFallback ? { domFallback } : {}),
+          ...(options.selector && !readOptions.selector ? { scopeMissing: true } : {}),
+          ...(outsideScope.length > 0 ? { outsideScope } : {}),
           browserPageId: target.browserPageId,
           url: redactKagiSessionToken(currentUrl),
           title: redactKagiSessionToken(currentTitle),

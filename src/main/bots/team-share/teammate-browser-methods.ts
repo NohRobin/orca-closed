@@ -55,6 +55,7 @@ export const TEAMMATE_BROWSER_METHODS = {
     'browser.exec',
     'browser.fileChooserAnswer',
     'browser.fill',
+    'browser.fillForm',
     'browser.find',
     'browser.findInPage',
     'browser.focus',

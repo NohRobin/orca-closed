@@ -17,7 +17,7 @@ import {
 import { acquireElectronDebugger } from '../../cdp/debugger/electron-debugger-lease'
 import { assertExpectedPageUrlForStep } from '../../cdp/input/browser-expected-page-url'
 import { sendGuestCdpCommand } from '../../cdp/debugger/guest-cdp-command'
-import { AgentBrowserBridgeInputCommands } from './agent-browser-bridge-input-commands'
+import { AgentBrowserBridgeFormCommands } from './agent-browser-bridge-form-commands'
 import { isEmbeddedGuest } from '../../cdp/input/guest-direct-key-input'
 import { enablePageFocusEmulation } from '../../cdp/input/agent-input-focus-guard'
 import { waitForGuestFirstPaint } from '../../cdp/debugger/guest-first-paint'
@@ -42,7 +42,7 @@ type CdpPointerEventParams = {
 }
 
 /** Coordinate input needs no snapshot and can bypass the helper. */
-export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBridgeInputCommands {
+export abstract class AgentBrowserBridgePointerCommands extends AgentBrowserBridgeFormCommands {
   private async dispatchPointerEvent<T extends object>(
     sessionName: string,
     target: ResolvedBrowserCommandTarget,

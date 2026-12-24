@@ -42,6 +42,10 @@ type ClientAutomationRoute = {
 export async function routeRuntimeBrowserClientAutomation(
   options: ClientAutomationRoute
 ): Promise<ClientHostedBrowserRpcRoute> {
+  if (options.method === 'browser.fillForm') {
+    await refuseClientPageFillForm(options)
+    return { handled: false }
+  }
   const method = BrowserClientAutomationMethod.safeParse(options.method)
   if (!method.success || !isRecord(options.params)) {
     return { handled: false }
@@ -80,6 +84,24 @@ export async function routeRuntimeBrowserClientAutomation(
     return await runOnClientPage(options, method.data, requestParams, page, agent)
   } finally {
     settle?.()
+  }
+}
+
+// Released desktops do not know this method, so name the commands they do run.
+async function refuseClientPageFillForm(options: ClientAutomationRoute): Promise<void> {
+  const page = isRecord(options.params)
+    ? await resolveTargetPage(
+        options.params,
+        options.pages,
+        options.resolveWorkspace,
+        options.resolvePageAlias
+      )
+    : null
+  if (page) {
+    throw new BrowserError(
+      'browser_command_unavailable',
+      'fill-form does not run on a page another desktop hosts. Nothing was filled; use fill, select and check for each field.'
+    )
   }
 }
 
