@@ -118,6 +118,7 @@ const api = {
   worktrees: worktreesApi,
   workspaceCleanup: workspaceCleanupApi,
   workspaceSpace: workspaceSpaceApi,
+  projectTools: (request) => ipcRenderer.invoke('projectTools:request', request),
   workspacePorts: workspacePortsApi,
   linkPreview: linkPreviewApi,
   pty: ptyApi,

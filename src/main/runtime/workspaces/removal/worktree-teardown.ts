@@ -1,3 +1,4 @@
+import { closeProject } from '../../../project-tools/runner'
 import type { IPtyProvider } from '../../../providers/pty/provider-contract'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import {
@@ -76,6 +77,9 @@ export async function killAllProcessesForWorktree(
   worktreeId: string,
   deps: WorktreeTeardownDeps
 ): Promise<WorktreeTeardownResult> {
+  if (!deps.resolvedConnectionId && !deps.resolvedRuntimeEnvironmentId) {
+    await closeProject(deps.resolvedWorktreeId ?? worktreeId)
+  }
   const sweepBudgetMs = Math.max(1, deps.timeoutMs ?? WORKTREE_PROCESS_SWEEP_TIMEOUT_MS)
   const deadline = Date.now() + sweepBudgetMs
   const deadlineError = new Error(

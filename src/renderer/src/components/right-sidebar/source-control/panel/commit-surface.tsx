@@ -1,3 +1,4 @@
+import { ProjectTools } from '@/components/project-tools/ProjectTools'
 import { useStore } from 'zustand'
 import { githubCreationImageUploadAddress } from '@/components/github/github-creation-image-upload-address'
 import { CreateHostedReviewComposer } from '../../hosted-review/creation/CreateHostedReviewComposer'
@@ -148,54 +149,59 @@ export function SourceControlCommitSurface({
   }
 
   return (
-    <CommitArea
-      worktreeId={activeWorktreeId}
-      connectionId={activeConnectionId}
-      repoId={activeRepo.id}
-      launchPlatform={activeSourceControlLaunchPlatform}
-      commitMessage={commitMessage}
-      commitError={commitError}
-      commitFailureRecoveryPrompt={commitFailureRecoveryPrompt}
-      pushRecovery={pushRecovery}
-      remoteActionError={
-        pushRecovery || hideTwinsSyncStop ? null : (remoteActionError?.message ?? null)
-      }
-      divergedTwinsNotice={divergedTwinsNotice}
-      createPrIntentNotice={createPrIntentNotice}
-      isCommitting={isCommitting}
-      isFixingCommitFailureWithAI={isLaunchingCommitFailureAgent}
-      isFixingPushFailureWithAI={isLaunchingPushFailureAgent}
-      isCreatingPr={isCreatingPr || isCreatePrIntentInFlight}
-      isCreatePrIntentInFlight={isCreatePrIntentInFlight}
-      groupId={activeGroupId ?? activeWorktreeId}
-      showComposer={!showGenericEmptyState}
-      sourceControlAiActionsVisible={sourceControlAiActionsVisible}
-      aiAgentConfigured={resolvedCommitMessageAi?.ok === true}
-      isGenerating={isGenerating}
-      generateError={generateError}
-      stagedCount={grouped.staged.length}
-      hasPartiallyStagedChanges={hasPartiallyStagedChanges}
-      hasUnresolvedConflicts={unresolvedConflicts.length > 0}
-      isRemoteOperationActive={isRemoteOperationActive || isAbortingOperation}
-      inFlightRemoteOpKind={inFlightRemoteOpKind}
-      primaryAction={primaryAction}
-      dropdownItems={dropdownItems}
-      fixCommitFailureRecipe={getLaunchActionRecipe('fixCommitFailure')}
-      fixPushFailureRecipe={getLaunchActionRecipe('fixPushFailure')}
-      onCommitMessageChange={(value) => {
-        if (!activeWorktreeId) {
-          return
+    <>
+      {activeWorktreeId && !activeConnectionId && (
+        <ProjectTools key={activeWorktreeId} id={activeWorktreeId} quality />
+      )}
+      <CommitArea
+        worktreeId={activeWorktreeId}
+        connectionId={activeConnectionId}
+        repoId={activeRepo.id}
+        launchPlatform={activeSourceControlLaunchPlatform}
+        commitMessage={commitMessage}
+        commitError={commitError}
+        commitFailureRecoveryPrompt={commitFailureRecoveryPrompt}
+        pushRecovery={pushRecovery}
+        remoteActionError={
+          pushRecovery || hideTwinsSyncStop ? null : (remoteActionError?.message ?? null)
         }
-        updateCommitDraft(value)
-      }}
-      onGenerate={handleGenerateCommitMessageClick}
-      onCancelGenerate={handleCancelGenerate}
-      onSaveLaunchActionDefault={saveLaunchActionDefault}
-      onOpenSourceControlAiSettings={openSourceControlAiSettings}
-      onFixCommitFailureWithAI={handleFixCommitFailureWithAI}
-      onFixPushFailureWithAI={handleFixPushFailureWithAI}
-      onPrimaryAction={handlePrimaryClick}
-      onDropdownAction={handleActionInvoke}
-    />
+        divergedTwinsNotice={divergedTwinsNotice}
+        createPrIntentNotice={createPrIntentNotice}
+        isCommitting={isCommitting}
+        isFixingCommitFailureWithAI={isLaunchingCommitFailureAgent}
+        isFixingPushFailureWithAI={isLaunchingPushFailureAgent}
+        isCreatingPr={isCreatingPr || isCreatePrIntentInFlight}
+        isCreatePrIntentInFlight={isCreatePrIntentInFlight}
+        groupId={activeGroupId ?? activeWorktreeId}
+        showComposer={!showGenericEmptyState}
+        sourceControlAiActionsVisible={sourceControlAiActionsVisible}
+        aiAgentConfigured={resolvedCommitMessageAi?.ok === true}
+        isGenerating={isGenerating}
+        generateError={generateError}
+        stagedCount={grouped.staged.length}
+        hasPartiallyStagedChanges={hasPartiallyStagedChanges}
+        hasUnresolvedConflicts={unresolvedConflicts.length > 0}
+        isRemoteOperationActive={isRemoteOperationActive || isAbortingOperation}
+        inFlightRemoteOpKind={inFlightRemoteOpKind}
+        primaryAction={primaryAction}
+        dropdownItems={dropdownItems}
+        fixCommitFailureRecipe={getLaunchActionRecipe('fixCommitFailure')}
+        fixPushFailureRecipe={getLaunchActionRecipe('fixPushFailure')}
+        onCommitMessageChange={(value) => {
+          if (!activeWorktreeId) {
+            return
+          }
+          updateCommitDraft(value)
+        }}
+        onGenerate={handleGenerateCommitMessageClick}
+        onCancelGenerate={handleCancelGenerate}
+        onSaveLaunchActionDefault={saveLaunchActionDefault}
+        onOpenSourceControlAiSettings={openSourceControlAiSettings}
+        onFixCommitFailureWithAI={handleFixCommitFailureWithAI}
+        onFixPushFailureWithAI={handleFixPushFailureWithAI}
+        onPrimaryAction={handlePrimaryClick}
+        onDropdownAction={handleActionInvoke}
+      />
+    </>
   )
 }

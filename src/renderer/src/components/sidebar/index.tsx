@@ -1,3 +1,4 @@
+import { DevelopmentButton } from '@/components/project-tools/ProjectTools'
 import React, { useEffect, useMemo } from 'react'
 import { DndContext, pointerWithin } from '@dnd-kit/core'
 import { useAppStore } from '@/store/index'
@@ -249,6 +250,7 @@ function Sidebar({
       />
       {!isPairedWebClientWindow() && (
         <>
+          <DevelopmentButton />
           <SeveredTerminalDaemonBanner />
           <StalledTerminalDaemonBanner />
         </>
