@@ -39,6 +39,7 @@ import {
   useNativeChatSideChatForkPointReport
 } from './messages/actions/use-native-chat-side-chat'
 import { useNativeChatTranscriptScroll } from './viewport/scroll/use-native-chat-transcript-scroll'
+import { useNativeChatTurnToggle } from './messages/disclosure/use-native-chat-turn-toggle'
 import { useNativeChatOlderHistoryAutoload } from './viewport/history/use-native-chat-older-history-autoload'
 import { NativeChatOlderHistoryRow } from './viewport/history/NativeChatOlderHistoryRow'
 import { useNativeChatMessageRail } from './viewport/rail/use-native-chat-message-rail'
@@ -224,6 +225,7 @@ export function NativeChatMessageList({
     typography,
     transcriptKey
   })
+  const [turnToggleRevision, onToggleExpandedTurn] = useNativeChatTurnToggle(toggleExpandedTurn)
   const transcriptScroll = useNativeChatTranscriptScroll({
     scrollRef,
     contentRef,
@@ -231,7 +233,7 @@ export function NativeChatMessageList({
     isWorking: working,
     showsTailRow: tailRow !== null,
     isVisible,
-    expandedTurnIds,
+    turnToggleRevision,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
     isAlignPending: transcriptWindow.isAlignPending,
     scrollToEnd: transcriptWindow.scrollToEnd,
@@ -241,6 +243,7 @@ export function NativeChatMessageList({
     reconcileReaderScroll: transcriptWindow.reconcileReaderScroll,
     onLeaveEnd: historyRetention.leaveEnd,
     onReturnToEnd: historyRetention.returnToEnd,
+    onToggleResumesFollowing: historyRetention.resumeLive,
     transcriptKey
   })
   const { showJump, onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
@@ -321,7 +324,7 @@ export function NativeChatMessageList({
     latestTurnKey,
     deliveryNotices,
     runtimeContext,
-    onToggleExpandedTurn: toggleExpandedTurn,
+    onToggleExpandedTurn,
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
     onRevealDiff: navigation.revealDiff
