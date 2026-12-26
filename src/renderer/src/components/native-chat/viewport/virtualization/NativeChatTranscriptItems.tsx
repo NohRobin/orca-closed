@@ -64,6 +64,7 @@ export function NativeChatTranscriptItems({
     [context, placed]
   )
   const { sizerRef, virtualItems, scrollMargin, measureRow, totalSize } = window
+  const firstStart = virtualItems[0]?.start ?? scrollMargin
   const { railJump, revealIndex } = navigationRequest ?? {}
   const transcript = useRef<HTMLDivElement>(null)
   const setTranscript = useCallback(
@@ -90,16 +91,23 @@ export function NativeChatTranscriptItems({
                 data-native-chat-gallery-root=""
                 className="relative w-full"
               >
+                {/* Removing a focused row can force layout while the old window is being unmounted. */}
+                <div aria-hidden style={{ height: Math.max(0, firstStart - scrollMargin) }} />
                 {virtualItems.map((item, position) => {
                   const slot = slots[item.index]
                   if (!slot) {
                     return null
                   }
-                  const previousEnd = virtualItems[position - 1]?.end ?? scrollMargin
+                  const previous = virtualItems[position - 1]
                   const leavesWhole = nativeChatSlotLeavesWhole(slot)
                   return (
                     <Fragment key={item.key}>
-                      <div aria-hidden style={{ height: Math.max(0, item.start - previousEnd) }} />
+                      {previous && (
+                        <div
+                          aria-hidden
+                          style={{ height: Math.max(0, item.start - previous.end) }}
+                        />
+                      )}
                       {/* A leaving row's negative top margin passes through to close the gap before it. */}
                       <div
                         data-index={item.index}
