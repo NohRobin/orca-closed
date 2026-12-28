@@ -122,7 +122,8 @@ export function launchSleepingAgentSession(
     automaticResumeClaim: {
       worktreeId: record.worktreeId,
       launchAgent: record.agent,
-      providerSession: record.providerSession
+      providerSession: record.providerSession,
+      recordPaneKey: record.paneKey
     },
     ...(options?.suppressNavigation ? { activate: false, recordInteraction: false } : {})
   })
