@@ -2,7 +2,13 @@
 // app to open them, so both read a link the way Gitea 28 does: names start at the wiki's root, `-` is a
 // space, and `/wiki/raw/…` is a file.
 
-import { docsLinks, docsWebAddress, repositoryWebAddress } from './docs-links'
+import {
+  canonicalPath,
+  decoded,
+  docsLinks,
+  docsWebAddress,
+  repositoryWebAddress
+} from './docs-links'
 
 export type WikiPageName = { path: string; title: string }
 
@@ -46,14 +52,6 @@ const nameKey = (name: string): string =>
     .replace(DASH_MARKER, '')
     .replaceAll('-', ' ')
     .toLowerCase()
-
-function decoded(segment: string): string {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
-  }
-}
 
 /** The path below the root, or null when `..` leaves it. */
 function normalizedPath(segments: readonly string[]): string | null {
@@ -119,6 +117,7 @@ export function wikiLinks(pages: readonly WikiPageName[], origin: WikiOrigin): W
     }
   }
   const wiki = URL.parse(wikiWebAddress(origin) ?? '')
+  const own = wiki && `${canonicalPath(wiki.pathname)}/`
 
   const pageAt = (path: string): string | undefined =>
     byPath.get(path.normalize('NFC')) ?? byName.get(nameKey(path))
@@ -127,7 +126,7 @@ export function wikiLinks(pages: readonly WikiPageName[], origin: WikiOrigin): W
     const [, written = '', fragment] = /^([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/s.exec(address) ?? []
     const segments = written.split('/')
     if (segments[0] === 'raw' && fromRoot) {
-      const path = normalizedPath(segments.slice(1).map(decoded))
+      const path = normalizedPath(segments.slice(1).flatMap((part) => decoded(part).split('/')))
       return path ? { kind: 'file', path } : { kind: 'missing' }
     }
     const folders = fromRoot ? [[]] : [[], from.title.split('/').slice(0, -1)]
@@ -161,15 +160,19 @@ export function wikiLinks(pages: readonly WikiPageName[], origin: WikiOrigin): W
       if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password) {
         return { kind: 'blocked' }
       }
-      return wiki && url.origin === wiki.origin && url.pathname.startsWith(`${wiki.pathname}/`)
-        ? inWiki(url.pathname.slice(wiki.pathname.length + 1) + url.hash, from, true)
+      const path = canonicalPath(url.pathname)
+      return own && url.origin === wiki.origin && path.startsWith(own)
+        ? inWiki(path.slice(own.length) + url.hash, from, true)
         : { kind: 'web', url: url.href }
     }
     if (address.startsWith('/')) {
-      const own = wiki && `${wiki.pathname}/`
-      return own && address.startsWith(own)
-        ? inWiki(address.slice(own.length), from, true)
-        : inWiki(address.slice(1), from, true)
+      const end = address.search(/[?#]|$/)
+      const path = canonicalPath(address.slice(0, end))
+      return inWiki(
+        path.slice(own && path.startsWith(own) ? own.length : 1) + address.slice(end),
+        from,
+        true
+      )
     }
     return inWiki(address, from)
   }
@@ -181,15 +184,15 @@ export function wikiLinks(pages: readonly WikiPageName[], origin: WikiOrigin): W
       if (!address || address.startsWith('//') || /[\\\u0000-\u001f]/.test(address)) {
         return null
       }
-      const raw = wiki ? `${wiki.pathname}/raw/` : null
-      let path = address.split(/[?#]/, 1)[0]!
+      const raw = own && `${own}raw/`
+      let path = canonicalPath(address.split(/[?#]/, 1)[0]!)
       if (SCHEME.test(address)) {
         const url = URL.parse(address)
         if (!url || !raw || url.origin !== wiki?.origin || url.username || url.password) {
           return null
         }
         // Inspect the original path: URL parsing strips dot segments before validation.
-        path = path.replace(/^https?:\/\/[^/]+/i, '')
+        path = canonicalPath(address.split(/[?#]/, 1)[0]!.replace(/^https?:\/\/[^/]+/i, ''))
         if (!path.startsWith(raw)) {
           return null
         }

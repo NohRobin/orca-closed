@@ -79,3 +79,18 @@ it.each([
 ])('knows a drawing by its content: %s', (text, info) => {
   expect(wikiImageInfo(Buffer.from(text))).toEqual(info)
 })
+
+it("knows a Korean wiki's own addresses, and keeps raw files inside it", () => {
+  const home = { path: 'Home.md', title: 'Home' }
+  const links = wikiLinks([home], { url: 'http://git.test/팀/문서' })
+  for (const site of ['http://git.test', '']) {
+    expect(links.resolve(`${site}/팀/문서/wiki/Home`, home)).toEqual({
+      kind: 'page',
+      path: 'Home.md'
+    })
+    expect(links.imagePath(`${site}/팀/문서/wiki/raw/그림.png`, home)).toBe('그림.png')
+    expect(links.resolve(`${site}/팀/문서/wiki/raw/..%2f..%2fsecret.txt`, home)).toEqual({
+      kind: 'missing'
+    })
+  }
+})
