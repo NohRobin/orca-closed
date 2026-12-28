@@ -139,10 +139,6 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   })
   const settings = input.getSettings?.()
   const env = { ...openCodeLaunch.env }
-  // A model picked for this launch extends the guarded config, and the copy must carry it too.
-  if (env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] && env.OPENCODE_CONFIG_CONTENT) {
-    env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] = env.OPENCODE_CONFIG_CONTENT
-  }
   const effectiveLaunchAgent =
     launchAgent ?? getAgentLaunchExecutableName(openCodeLaunch.command ?? input.launchCommand)
   applyAgentOutboundGuardEnv(env, effectiveLaunchAgent, {
@@ -163,6 +159,10 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     shell,
     connectionId
   })
+  // The launch's model and MCP servers extend the guarded config, and the copy shells restore must carry them too.
+  if (env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] && env.OPENCODE_CONFIG_CONTENT) {
+    env[ORCA_OPENCODE_CONFIG_CONTENT_ENV] = env.OPENCODE_CONFIG_CONTENT
+  }
   const pluginDir = !connectionId ? env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
   const viewedCommand =
     pluginDir && mcp.command
