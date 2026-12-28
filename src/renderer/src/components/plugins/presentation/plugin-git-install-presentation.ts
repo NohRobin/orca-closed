@@ -1,6 +1,9 @@
 // @protected-copy: which Git commit an install pins.
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { isGitAccessFailure } from '../../../../../shared/git/remotes/git-access-failure'
+import { externalPluginGitHost } from '../../../../../shared/plugins/installation/plugin-git-external-host'
+import { gitSourceErrorText } from '@/components/settings/git-sources/git-source-words'
 import type { PluginGitInstallInputError } from '../../../../../shared/plugins/installation/plugin-git-install-input'
 import type {
   PluginGitResolution,
@@ -27,7 +30,12 @@ export function pluginGitInputErrorMessage(reason: PluginGitInstallInputError): 
     case 'invalid-git-url':
       return translate(
         'auto.components.settings.PluginInstallDialog.gitUrlInvalid',
-        'Use a repository link like https://github.com/owner/repo, owner/repo, or an SSH URL.'
+        'Use the full repository address, like http://gitea.example.internal:3000/team/plugin, or an SSH address.'
+      )
+    case 'incomplete-git-url':
+      return translate(
+        'auto.components.settings.PluginInstallDialog.gitUrlIncomplete',
+        'Enter the full address with http:// or https://, like http://gitea.example.internal:3000/team/plugin. owner/repo alone doesn’t name a server.'
       )
   }
 }
@@ -35,16 +43,32 @@ export function pluginGitInputErrorMessage(reason: PluginGitInstallInputError): 
 export function pluginGitResolutionErrorMessage(
   resolution: Exclude<PluginGitSourceResolution, { ok: true }>
 ): string {
-  return resolution.reason === 'ref-not-found'
-    ? translate(
-        'auto.components.settings.PluginInstallDialog.gitRefNotFound',
-        'This repository has no tag or branch named {{value0}}.',
-        { value0: resolution.ref }
-      )
-    : translate(
-        'auto.components.settings.PluginInstallDialog.gitUnreachable',
-        "Couldn't read this repository. Check the URL and that your Git account can access it."
-      )
+  if (resolution.reason === 'ref-not-found') {
+    return translate(
+      'auto.components.settings.PluginInstallDialog.gitRefNotFound',
+      'This repository has no tag or branch named {{value0}}.',
+      { value0: resolution.ref }
+    )
+  }
+  return (
+    pluginGitConnectionErrorMessage(resolution.error) ??
+    translate(
+      'auto.components.settings.PluginInstallDialog.gitUnreachable',
+      "Couldn't read this repository. Check the URL and that your Git account can access it."
+    )
+  )
+}
+
+/** The fix for a server outside the company network or a refused sign-in; null for other failures. */
+export function pluginGitConnectionErrorMessage(cause: unknown): string | null {
+  const detail = cause instanceof Error ? cause.message : String(cause)
+  const host = externalPluginGitHost(detail)
+  if (host) {
+    return gitSourceErrorText({ code: 'external-address', detail: host }, translate)
+  }
+  return isGitAccessFailure(detail)
+    ? gitSourceErrorText({ code: 'access', detail: '' }, translate)
+    : null
 }
 
 export function pluginGitResolutionSummary(

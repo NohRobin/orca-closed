@@ -131,7 +131,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 32768,
-          "description": "HTTPS or SSH URL of the plugin repository.",
+          "description": "HTTPS or SSH URL of the plugin repository, or an http:// one inside the company network.",
           "x-orca-since": "1.4.245",
           "examples": [
             "https://github.com/acme/orca-gleam-syntax.git"

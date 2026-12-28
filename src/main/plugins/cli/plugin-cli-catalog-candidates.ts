@@ -70,7 +70,7 @@ export function matchesCatalogSelector(
 function catalogNextSteps(): string[] {
   return [
     '`orca plugin catalog list` shows the catalogs on this Orca host.',
-    'Install straight from the repository instead: `orca plugin install <owner>/<repo>`.'
+    'Install straight from the repository instead: `orca plugin install <git-url>`.'
   ]
 }
 

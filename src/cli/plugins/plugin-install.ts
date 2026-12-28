@@ -88,7 +88,7 @@ export function classifyPluginInstallSource(ctx: HandlerContext, value: string):
     if (ref) {
       throw new RuntimeClientError(
         'invalid_argument',
-        '--ref does not apply to a catalog id; the catalog picks the version. To pin one, install from owner/repo with --ref.'
+        '--ref does not apply to a catalog id; the catalog picks the version. To pin one, install from its repository address with --ref.'
       )
     }
     return { kind: 'catalog', pluginKey: value, ...(catalog ? { catalog } : {}) }

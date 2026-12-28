@@ -31,11 +31,6 @@ function hostAndPath(url: string): { host: string; path: string } | null {
   return parsed ? { host: parsed.host, path: parsed.pathname } : null
 }
 
-/** Git over plain HTTP, common inside a company; the same rules as HTTPS otherwise. */
-function isAllowedGitAddress(url: string): boolean {
-  return isAllowedPluginGitUrl(url.replace(/^http:/i, 'https:'))
-}
-
 /** The address as registered; `id` depends on it alone, so registering it again finds its installs. */
 export function parseGitSourceAddress(input: string, refInput: string): GitSourceAddress {
   // A wiki's own address stands for its repository's, with only the wiki wanted.
@@ -47,7 +42,7 @@ export function parseGitSourceAddress(input: string, refInput: string): GitSourc
   }
   // The parsed form, so Git reads the same scheme, host and escapes these checks did.
   const url = web ? parsed!.href : typed
-  const place = isAllowedGitAddress(url) ? hostAndPath(url) : null
+  const place = isAllowedPluginGitUrl(url) ? hostAndPath(url) : null
   const segments =
     place?.path
       .replace(/\.git$/, '')
@@ -93,7 +88,7 @@ export async function resolveInternalGitAddress(
   await assertInternalAddress(url, resolveHost)
   const resolved = await runPluginGit(pluginGitResolveUrlArgs(url), tmpdir())
   if (resolved !== url) {
-    if (!isAllowedGitAddress(resolved)) {
+    if (!isAllowedPluginGitUrl(resolved)) {
       throw new GitSourceError('url-invalid')
     }
     await assertInternalAddress(resolved, resolveHost)

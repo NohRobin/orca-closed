@@ -20,6 +20,7 @@ import { readGitCommandFailureText } from '../../../shared/git/commands/git-comm
 import { MAX_PLUGIN_TOTAL_BYTES } from '../artifacts/plugin-content-hash'
 import { materializePluginGitTree, type PluginGitObjectFetcher } from './plugin-git-tree'
 import { gitProcessBytes, runPluginGit } from './plugin-git-process'
+import { checkPluginHttpHost, type CheckedPluginGitHost } from './plugin-git-http-host'
 import { directoryBytes } from './plugin-git-directory-bytes'
 import { PLUGIN_GIT_CLONE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -83,10 +84,10 @@ export function gitSupportsBlobFetch(): Promise<boolean> {
   return blobFetchSupport
 }
 
-/** Whether Git downloads `url` over HTTPS once the user's insteadOf rewrites apply. */
-export async function pluginGitUrlResolvesToHttps(url: string): Promise<boolean> {
+/** Whether Git downloads `url` over HTTP(S), not SSH, once the user's insteadOf rewrites apply. */
+export async function pluginGitUrlResolvesToHttp(url: string): Promise<boolean> {
   const resolved = await runPluginGit(pluginGitResolveUrlArgs(url), tmpdir())
-  return URL.parse(resolved)?.protocol === 'https:'
+  return /^https?:$/.test(URL.parse(resolved)?.protocol ?? '')
 }
 
 /** Thrown from a blobless read, or for a blob download the server refuses, to redo the read from a full download. */
@@ -112,15 +113,15 @@ export async function readPluginGitCommit<T>(
     workingDirectory: string
     maxDownloadBytes: number
     blobless?: boolean
-    /** Set once the caller has checked the host the address resolves to; only then may it be http. */
-    checkedHost?: { allowHttp: boolean }
+    /** Set once the caller has checked the host the address resolves to; an http one is checked here otherwise. */
+    checkedHost?: CheckedPluginGitHost
   },
   read: PluginGitCommitReader<T>
 ): Promise<{ commit: string; value: T }> {
-  const checkedHttp = input.checkedHost?.allowHttp && input.url.startsWith('http://')
-  if (!checkedHttp && !isAllowedPluginGitUrl(input.url)) {
-    throw new Error('plugin Git URL must use HTTPS or SSH')
+  if (!isAllowedPluginGitUrl(input.url)) {
+    throw new Error('plugin Git URL must use HTTPS, HTTP or SSH')
   }
+  const checkedHost = input.checkedHost ?? (await checkPluginHttpHost(input.url))
   const ref = input.ref.trim()
   if (PLUGIN_COMMIT_PATTERN.test(ref) && !SHA1_COMMIT_PATTERN.test(ref)) {
     throw new Error('SHA-256 plugin repositories are not supported')
@@ -131,7 +132,7 @@ export async function readPluginGitCommit<T>(
   }
   if (input.blobless && (await gitSupportsBlobFetch())) {
     try {
-      return await readPluginGitCommitOnce({ ...input, ref }, read, true)
+      return await readPluginGitCommitOnce({ ...input, checkedHost, ref }, read, true)
     } catch (error) {
       // Why: a server can accept a blobless clone yet refuse fetching blobs by id or by size,
       // and a read can need more blobs than it may fetch one round at a time.
@@ -140,7 +141,7 @@ export async function readPluginGitCommit<T>(
       }
     }
   }
-  return readPluginGitCommitOnce({ ...input, ref }, read, false)
+  return readPluginGitCommitOnce({ ...input, checkedHost, ref }, read, false)
 }
 
 async function readPluginGitCommitOnce<T>(
@@ -149,7 +150,7 @@ async function readPluginGitCommitOnce<T>(
     ref: string
     workingDirectory: string
     maxDownloadBytes: number
-    checkedHost?: { allowHttp: boolean }
+    checkedHost?: CheckedPluginGitHost
   },
   read: PluginGitCommitReader<T>,
   blobless: boolean
@@ -294,9 +295,9 @@ export async function checkoutPluginGitSource(input: {
     {
       ...input,
       maxDownloadBytes: input.maxDownloadBytes ?? PLUGIN_GIT_DOWNLOAD_MAX_BYTES,
-      // Why only a nested source over HTTPS: the repository's other files never have to arrive,
+      // Why only a nested source over HTTP(S): the repository's other files never have to arrive,
       // while SSH keeps one download, because a second SSH connection prompts for credentials again.
-      blobless: input.path !== undefined && (await pluginGitUrlResolvesToHttps(input.url))
+      blobless: input.path !== undefined && (await pluginGitUrlResolvesToHttp(input.url))
     },
     (repository, resolved, blobFetcher) =>
       materializePluginGitTree({

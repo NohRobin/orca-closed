@@ -11,7 +11,10 @@ import {
   isSamePluginSource,
   pluginSourceLabel
 } from '../../../shared/plugins/catalog/plugin-marketplace'
-import { parsePluginGitInstallInput } from '../../../shared/plugins/installation/plugin-git-install-input'
+import {
+  parsePluginGitInstallInput,
+  type PluginGitInstallInputError
+} from '../../../shared/plugins/installation/plugin-git-install-input'
 import type { PluginInstallSourceInfo } from '../../../shared/plugins/installation/plugin-install-source-info'
 import type { PluginInstallSource } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import type { RpcCallerIdentity } from '../../runtime/rpc/callers/rpc-caller-identity'
@@ -83,19 +86,22 @@ export function candidateHost(deps: PluginCliInstallDeps): PluginCliCandidateHos
   }
 }
 
-const GIT_INPUT_ERRORS: Record<string, string> = {
-  'missing-git-url': 'Pass a repository such as owner/repo or a Git URL.',
+export const GIT_INPUT_ERRORS: Record<PluginGitInstallInputError, string> = {
+  'missing-git-url':
+    'Pass a repository address such as http://gitea.example.internal:3000/team/plugin.',
   'git-url-credentials':
     "Remove the username or token from the URL. Orca uses the Orca host's own Git sign-in (credential helper or SSH agent).",
   'invalid-git-url':
-    'Use owner/repo, an https:// or ssh:// repository URL, git@host:owner/repo.git, or a release, tag, tree or file page URL.',
+    'Use a full repository address such as http://gitea.example.internal:3000/team/plugin, an https:// or ssh:// one, git@host:owner/repo.git, or a release, tag, branch or file page URL.',
+  'incomplete-git-url':
+    'Pass the full address with http:// or https://, such as http://gitea.example.internal:3000/team/plugin. owner/repo alone does not name a server.',
   'invalid-git-ref': "The version after @ or # isn't a valid tag, branch or commit name."
 }
 
 function parseGitSpec(input: string): { url: string; ref: string } {
   const parsed = parsePluginGitInstallInput(input)
   if (!parsed.ok) {
-    throw new PluginCliError('invalid_argument', GIT_INPUT_ERRORS[parsed.reason] ?? parsed.reason, {
+    throw new PluginCliError('invalid_argument', GIT_INPUT_ERRORS[parsed.reason], {
       input: parsed.reason === 'git-url-credentials' ? '(redacted)' : input,
       nextSteps: ['Fix the source and run the command again.']
     })

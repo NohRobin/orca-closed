@@ -7,6 +7,8 @@ export type PluginGitInstallInput = { url: string; ref: string }
 export type PluginGitInstallInputError =
   | 'missing-git-url'
   | 'git-url-credentials'
+  /** `owner/repo`, or an address without http:// or https://. */
+  | 'incomplete-git-url'
   | 'invalid-git-url'
   | 'invalid-git-ref'
 
@@ -40,8 +42,8 @@ export function isSafePluginGitRef(ref: string): boolean {
 }
 
 /**
- * What users paste: `owner/repo`, a repository URL with or without `.git`, an SSH URL, or a
- * GitHub/GitLab release, tag, branch, commit or file page. `#ref` still pins a version explicitly.
+ * What users paste: a repository URL with or without `.git`, an SSH URL, or a Gitea, GitHub or
+ * GitLab release, tag, branch, commit or file page. `#ref` still pins a version explicitly.
  */
 export function parsePluginGitInstallInput(input: string): PluginGitInstallInputParseResult {
   let value = input.trim()
@@ -57,13 +59,15 @@ export function parsePluginGitInstallInput(input: string): PluginGitInstallInput
   if (!value) {
     return { ok: false, reason: 'missing-git-url' }
   }
+  // Why refuse `owner/repo`: it named GitHub, which a closed network can't mean.
   if (SHORTHAND_PATTERN.test(value)) {
-    value = `https://github.com/${value}`
-  } else if (
-    !value.includes('://') &&
-    !SCP_PATTERN.test(value) &&
-    /^[^/\s]+\.[^/\s]+\//.test(value)
-  ) {
+    return { ok: false, reason: 'incomplete-git-url' }
+  }
+  if (!value.includes('://') && !SCP_PATTERN.test(value) && /^[^/\s]+\.[^/\s]+\//.test(value)) {
+    // Only a public forge is surely HTTPS; a company server may be either.
+    if (!getPublicForgeProviderForHost(value.split('/')[0]!)) {
+      return { ok: false, reason: 'incomplete-git-url' }
+    }
     value = `https://${value}`
   }
   const parsed = SCP_PATTERN.test(value) ? { url: value, ref: '' } : parseUrlInput(value)
@@ -90,14 +94,15 @@ function parseUrlInput(
   } catch {
     return { reason: 'invalid-git-url' }
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'ssh:') {
+  const web = url.protocol === 'https:' || url.protocol === 'http:'
+  if (!web && url.protocol !== 'ssh:') {
     return { reason: 'invalid-git-url' }
   }
   // Why refuse rather than strip: a token pasted here would otherwise land in the lockfile.
-  if (url.password || (url.protocol === 'https:' && url.username)) {
+  if (url.password || (web && url.username)) {
     return { reason: 'git-url-credentials' }
   }
-  if (url.protocol === 'ssh:') {
+  if (!web) {
     return { url: value, ref: '' }
   }
   const segments = url.pathname.split('/').filter(Boolean)
@@ -106,7 +111,7 @@ function parseUrlInput(
     return { reason: 'invalid-git-url' }
   }
   const repository = segments.slice(0, page.repositoryLength).join('/')
-  return { url: `https://${url.host}/${repository}`, ref: page.ref }
+  return { url: `${url.protocol}//${url.host}/${repository}`, ref: page.ref }
 }
 
 /** Repository path length and ref of a hosted page URL; null when no repository path remains. */
@@ -132,7 +137,36 @@ function pageRef(
       ref: GITLAB_PAGE_KINDS.has(kind) ? decodeRef(rest) : ''
     }
   }
+  const nested = nestedGiteaPageRef(segments, hostname)
+  if (nested) {
+    return nested
+  }
   return segments.length >= 2 ? { repositoryLength: segments.length, ref: '' } : null
+}
+
+/** A page of a Gitea installed under a path: /gitea/owner/repo/src/{branch,tag,commit}/<ref>. */
+function nestedGiteaPageRef(
+  segments: string[],
+  hostname: string
+): { repositoryLength: number; ref: string } | null {
+  if (getPublicForgeProviderForHost(hostname)) {
+    return null
+  }
+  const at = segments.findIndex(
+    (segment, index) =>
+      index > 2 &&
+      index + 2 < segments.length &&
+      ((segment === 'src' && ['branch', 'tag', 'commit'].includes(segments[index + 1]!)) ||
+        (segment === 'releases' && segments[index + 1] === 'tag'))
+  )
+  if (at === -1) {
+    return null
+  }
+  const oneSegment = segments[at + 1] === 'commit'
+  return {
+    repositoryLength: at,
+    ref: decodeRef(segments.slice(at + 2, oneSegment ? at + 3 : undefined))
+  }
 }
 
 function hasOnlyOwnerRepoPaths(hostname: string): boolean {

@@ -7,7 +7,7 @@ export type GitRepositoryIdentity = {
 }
 
 type ParsedGitUrl = {
-  protocol: 'https' | 'ssh'
+  protocol: 'https' | 'http' | 'ssh'
   username: string
   host: string
   port: string
@@ -19,6 +19,12 @@ type ParsedGitUrl = {
 // Why only these: a self-hosted server may serve `team/Plugin` and `team/plugin` as two repositories,
 // and may map different SSH users, protocols, leading `/` paths, or `.git` suffixes to distinct repos.
 const CASE_INSENSITIVE_GIT_HOSTS = new Set(['github.com', 'gitlab.com', 'bitbucket.org'])
+
+const GIT_PROTOCOLS = new Map<string, ParsedGitUrl['protocol']>([
+  ['https:', 'https'],
+  ['http:', 'http'],
+  ['ssh:', 'ssh']
+])
 
 function parseGitUrlParts(url: string): ParsedGitUrl | null {
   const trimmed = url.trim()
@@ -36,11 +42,12 @@ function parseGitUrlParts(url: string): ParsedGitUrl | null {
   }
   try {
     const parsed = new URL(trimmed)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'ssh:') {
+    const protocol = GIT_PROTOCOLS.get(parsed.protocol)
+    if (!protocol) {
       return null
     }
     return {
-      protocol: parsed.protocol === 'https:' ? 'https' : 'ssh',
+      protocol,
       username: parsed.username,
       host: parsed.hostname.toLowerCase(),
       port: parsed.port,
@@ -53,11 +60,15 @@ function parseGitUrlParts(url: string): ParsedGitUrl | null {
   }
 }
 
-/** Extracts the host and first owner segment from the HTTPS/SSH Git forms the
- * installer accepts. It is intentionally only a provenance parser. */
+/** Extracts the host and owner from the Git forms the installer accepts. It is intentionally only a
+ * provenance parser. The owner is the first path segment, but over http:// the one before the
+ * repository, since a company Gitea may sit under a path. */
 export function parseGitRepositoryIdentity(url: string): GitRepositoryIdentity | null {
   const parts = parseGitUrlParts(url)
-  return parts ? repositoryIdentity(parts.host, parts.rawPath) : null
+  const identity = parts && repositoryIdentity(parts.host, parts.rawPath)
+  return identity && parts.protocol === 'http'
+    ? { ...identity, owner: identity.path.split('/').at(-2)! }
+    : identity
 }
 
 function repositoryIdentity(host: string, repositoryPath: string): GitRepositoryIdentity | null {

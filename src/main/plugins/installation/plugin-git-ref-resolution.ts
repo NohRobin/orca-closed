@@ -11,6 +11,7 @@ import {
   PLUGIN_COMMIT_PATTERN
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import {
+  checkedHostGitConfigArgs,
   pluginGitConfigArgs,
   pluginGitListRefsArgs,
   pluginGitRemoteHeadArgs,
@@ -20,6 +21,7 @@ import type {
   PluginGitResolution,
   PluginGitSourceResolution
 } from '../../../shared/plugins/installation/plugin-git-resolution'
+import { checkPluginHttpHost, ExternalPluginGitHostError } from './plugin-git-http-host'
 import { runPluginGit } from './plugin-git-process'
 import { PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -128,6 +130,32 @@ export function parsePluginGitSingleRefCommit(output: string, ref: string): stri
   return branch ?? tag ?? null
 }
 
+/** Runs `ls-remote` under the download's `-c` policy, since it follows insteadOf rewrites too. */
+async function readRemote<T>(
+  url: string,
+  read: (list: (args: string[]) => Promise<string>) => Promise<T>
+): Promise<T> {
+  const checkedHost = await checkPluginHttpHost(url)
+  const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX))
+  const config = [
+    ...pluginGitConfigArgs(join(temporaryRoot, 'no-hooks')),
+    ...(checkedHost ? checkedHostGitConfigArgs(checkedHost.allowHttp) : [])
+  ]
+  try {
+    return await read((args) =>
+      runPluginGit(
+        [...config, ...args],
+        temporaryRoot,
+        undefined,
+        undefined,
+        checkedHost?.allowHttp
+      )
+    )
+  } finally {
+    await rm(temporaryRoot, { recursive: true, force: true })
+  }
+}
+
 /** Resolves one ref to its commit SHA without cloning; null lets callers fall back to a full fetch. */
 export async function resolvePluginGitRefCommit(input: {
   url: string
@@ -143,21 +171,9 @@ export async function resolvePluginGitRefCommit(input: {
   if (PLUGIN_COMMIT_PATTERN.test(ref)) {
     return null
   }
-  const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX))
-  try {
-    const output = await runPluginGit(
-      [
-        ...pluginGitConfigArgs(join(temporaryRoot, 'no-hooks')),
-        ...pluginGitResolveRefArgs(input.url, ref)
-      ],
-      temporaryRoot
-    )
-    return parsePluginGitSingleRefCommit(output, ref)
-  } catch {
-    return null
-  } finally {
-    await rm(temporaryRoot, { recursive: true, force: true })
-  }
+  return readRemote(input.url, async (list) =>
+    parsePluginGitSingleRefCommit(await list(pluginGitResolveRefArgs(input.url, ref)), ref)
+  ).catch(() => null)
 }
 
 /**
@@ -175,11 +191,7 @@ export async function resolvePluginGitSource(input: {
   if (SHA1_COMMIT_PATTERN.test(ref)) {
     return { ok: true, url: input.url, kind: 'commit', ref, commit: ref }
   }
-  const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX))
-  // Why the same -c policy as the download: ls-remote also follows insteadOf rewrites.
-  const listRemote = (args: string[]): Promise<string> =>
-    runPluginGit([...pluginGitConfigArgs(join(temporaryRoot, 'no-hooks')), ...args], temporaryRoot)
-  try {
+  return readRemote(input.url, async (listRemote): Promise<PluginGitSourceResolution> => {
     const refs = parsePluginGitRemoteRefs(await listRemote(pluginGitListRefsArgs(input.url)))
     const resolved = resolvePluginGitRefFromRemote(refs, ref)
     if (resolved) {
@@ -193,13 +205,10 @@ export async function resolvePluginGitSource(input: {
       return { ok: false, reason: 'unreachable', error: 'repository has no commits' }
     }
     return { ok: true, url: input.url, kind: 'default-branch', ref: head, commit: head }
-  } catch (error) {
-    return {
-      ok: false,
-      reason: 'unreachable',
-      error: error instanceof Error ? error.message : String(error)
-    }
-  } finally {
-    await rm(temporaryRoot, { recursive: true, force: true })
-  }
+  }).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error)
+    return error instanceof ExternalPluginGitHostError
+      ? { ok: false, reason: 'external-address', host: error.host, error: message }
+      : { ok: false, reason: 'unreachable', error: message }
+  })
 }

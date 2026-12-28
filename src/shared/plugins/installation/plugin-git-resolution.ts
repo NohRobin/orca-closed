@@ -9,3 +9,5 @@ export type PluginGitSourceResolution =
   | ({ ok: true; url: string } & PluginGitResolution)
   | { ok: false; reason: 'ref-not-found'; ref: string }
   | { ok: false; reason: 'unreachable'; error: string }
+  /** An http:// server outside the company network, which Orca never contacted. */
+  | { ok: false; reason: 'external-address'; host: string; error: string }

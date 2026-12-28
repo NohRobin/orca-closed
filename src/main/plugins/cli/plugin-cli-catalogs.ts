@@ -11,6 +11,7 @@ import { parsePluginGitInstallInput } from '../../../shared/plugins/installation
 import type { PluginMarketplaceSourceState } from '../catalog/plugin-marketplace-projection'
 import { matchesCatalogSelector, type PluginCliCatalogs } from './plugin-cli-catalog-candidates'
 import { gitFailure, type PluginCliCandidateHost } from './plugin-cli-install-candidates'
+import { GIT_INPUT_ERRORS } from './plugin-cli-install'
 import { assertPluginSystemEnabled } from '../development/plugin-dev-folders'
 
 export type PluginCliCatalogEntry = {
@@ -60,13 +61,9 @@ export async function addPluginCatalogFromCli(
   assertPluginSystemEnabled(deps.service)
   const parsed = parsePluginGitInstallInput(input.input)
   if (!parsed.ok) {
-    throw new PluginCliError(
-      'invalid_argument',
-      parsed.reason === 'git-url-credentials'
-        ? "Remove the username or token from the URL. Orca uses the Orca host's own Git sign-in."
-        : 'Pass the catalog repository as owner/repo, an https:// or ssh:// URL, or git@host:owner/repo.git.',
-      { nextSteps: ['Fix the URL and run the command again.'] }
-    )
+    throw new PluginCliError('invalid_argument', GIT_INPUT_ERRORS[parsed.reason], {
+      nextSteps: ['Fix the URL and run the command again.']
+    })
   }
   const source = { kind: 'git' as const, url: parsed.url, ref: input.ref ?? (parsed.ref || 'main') }
   const existing = (await deps.catalogs.marketplace.listSources()).find(

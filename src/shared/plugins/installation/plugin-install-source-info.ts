@@ -1,4 +1,5 @@
 import { pluginInstallTrustee, pluginRepositoryOrigin } from '../catalog/plugin-repository-link'
+import { isPlainHttpGitUrl, PLUGIN_PLAIN_HTTP_NOTICE } from './plugin-git-external-host'
 import { gitUrlPluginPublisher } from './plugin-publisher-derivation'
 
 /** Where a CLI install comes from, as Orca read it; shown so a person can judge the author. */
@@ -82,6 +83,9 @@ export function pluginInstallSourceLines(source: PluginInstallSourceInfo): strin
   }
   if (source.publisher) {
     lines.push(`Publisher: ${source.publisher}.`)
+  }
+  if (isPlainHttpGitUrl(source.url)) {
+    lines.push(PLUGIN_PLAIN_HTTP_NOTICE)
   }
   if (source.official) {
     return lines

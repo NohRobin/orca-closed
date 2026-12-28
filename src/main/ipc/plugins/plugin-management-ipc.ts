@@ -35,7 +35,11 @@ const installArgsSchema = lazyZodSchema(() =>
     z.object({ kind: z.literal('local-path'), path: z.string().min(1) }),
     z.object({
       kind: z.literal('git'),
-      url: z.string().trim().min(1).refine(isAllowedPluginGitUrl, 'git URL must use HTTPS or SSH'),
+      url: z
+        .string()
+        .trim()
+        .min(1)
+        .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS, HTTP or SSH'),
       // Why: installs must stay reproducible even when callers bypass renderer validation.
       ref: z.string().trim().min(1),
       /** The commit the dialog showed; install fails if the ref moved since. */
@@ -46,7 +50,11 @@ const installArgsSchema = lazyZodSchema(() =>
 
 const resolveGitSourceArgsSchema = lazyZodSchema(() =>
   z.object({
-    url: z.string().trim().min(1).refine(isAllowedPluginGitUrl, 'git URL must use HTTPS or SSH'),
+    url: z
+      .string()
+      .trim()
+      .min(1)
+      .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS, HTTP or SSH'),
     ref: z.string().trim().max(4096)
   })
 )

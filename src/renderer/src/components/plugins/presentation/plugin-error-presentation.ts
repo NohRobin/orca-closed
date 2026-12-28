@@ -1,12 +1,17 @@
 // @protected-copy: install refusals and trust-event errors.
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { pluginGitConnectionErrorMessage } from './plugin-git-install-presentation'
 
 function errorText(cause: unknown): string {
   return (cause instanceof Error ? cause.message : String(cause)).toLowerCase()
 }
 
 export function pluginInstallErrorMessage(cause: unknown): string {
+  const connection = pluginGitConnectionErrorMessage(cause)
+  if (connection) {
+    return connection
+  }
   const detail = errorText(cause)
   if (detail.includes('orca-plugin.json') && /(missing|unreadable|no )/.test(detail)) {
     return translate(

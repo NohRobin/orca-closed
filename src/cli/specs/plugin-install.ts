@@ -5,10 +5,10 @@ const EXIT_CODES_NOTE =
   'Exit codes: 0 ok, 1 error, 3 approval is needed (approval_required or approval_stale).'
 
 const SOURCE_NOTE =
-  'Sources: a catalog id (publisher.id), owner/repo[@ref] on GitHub, any https:// or ssh:// Git URL or git@host:owner/repo.git, a GitHub or GitLab release, tag or tree page URL, or a folder path. Without a version Orca installs the newest version tag (vX.Y.Z), else the default branch, always pinned to the exact commit.'
+  'Sources: a catalog id (publisher.id), a full Git address starting with http://, https:// or ssh://, git@host:owner/repo.git, a Gitea, GitHub or GitLab release, tag or branch page URL, or a folder path. Add #ref for a version. owner/repo alone is refused because it names no server; http:// works only for a server on the company network and is not encrypted. Without a version Orca installs the newest version tag (vX.Y.Z), else the default branch, always pinned to the exact commit.'
 
 const PRIVATE_NOTE =
-  "Git runs on the Orca host with that host's own credentials (credential helper such as `gh auth setup-git`, Git Credential Manager or osxkeychain, or the SSH agent) and never prompts. A repository it cannot read fails with git_auth_failed, which names the host and how to sign Git in there. URLs carrying a username or token are refused."
+  "Git runs on the Orca host with that host's own credentials (credential helper such as Git Credential Manager or osxkeychain, or the SSH agent) and never prompts. A repository it cannot read fails with git_auth_failed, which names the host and how to sign Git in there. URLs carrying a username or token are refused."
 
 const APPROVE_NOTE =
   'Content-only plugins (themes, icons, syntaxes, translations) install and enable without approval. Anything that runs code or acts in Orca fails with approval_required before anything is written; it lists what it would be granted, why, the publisher and repository, and the exact command to re-run with --approve <fingerprint>, which is bound to that plugin, version, files and access.'
@@ -18,7 +18,7 @@ export const PLUGIN_INSTALL_COMMAND_SPECS: CommandSpec[] = [
     path: ['plugin', 'install'],
     summary: 'Install a plugin from a catalog, a Git repository or a folder',
     usage:
-      'orca plugin install <publisher.id|owner/repo[@ref]|git-url|page-url|dir> [--ref <ref>] [--catalog <official|community|id|url>] [--approve <fingerprint>] [--json]',
+      'orca plugin install <publisher.id|git-url[#ref]|page-url|dir> [--ref <ref>] [--catalog <official|community|id|url>] [--approve <fingerprint>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'source', 'ref', 'catalog', 'approve'],
     positionalArgs: ['source'],
     notes: [
@@ -31,10 +31,10 @@ export const PLUGIN_INSTALL_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca plugin install acme.dusk-theme',
-      'orca plugin install acme/orca-dusk-theme',
-      'orca plugin install acme/notes-panel@v1.4.0 --json',
-      'orca plugin install https://github.com/acme/notes-panel/releases/tag/v1.4.0',
-      'orca plugin install git@github.com:acme/private-panel.git --approve ap1-…'
+      'orca plugin install http://gitea.example.internal:3000/acme/orca-dusk-theme',
+      'orca plugin install http://gitea.example.internal:3000/acme/notes-panel#v1.4.0 --json',
+      'orca plugin install https://gitea.example.internal/acme/notes-panel/releases/tag/v1.4.0',
+      'orca plugin install git@gitea.example.internal:acme/private-panel.git --approve ap1-…'
     ]
   },
   {
@@ -80,8 +80,7 @@ export const PLUGIN_INSTALL_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['plugin', 'catalog', 'add'],
     summary: 'Add a plugin catalog; needs --approve',
-    usage:
-      'orca plugin catalog add <owner/repo|git-url> [--ref <branch>] [--approve <fingerprint>] [--json]',
+    usage: 'orca plugin catalog add <git-url> [--ref <branch>] [--approve <fingerprint>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'source', 'ref', 'approve'],
     positionalArgs: ['source'],
     notes: [
@@ -90,8 +89,8 @@ export const PLUGIN_INSTALL_COMMAND_SPECS: CommandSpec[] = [
       EXIT_CODES_NOTE
     ],
     examples: [
-      'orca plugin catalog add acme/orca-catalog',
-      'orca plugin catalog add git@gitlab.com:acme/catalog.git --approve cat1-…'
+      'orca plugin catalog add http://gitea.example.internal:3000/acme/orca-catalog',
+      'orca plugin catalog add git@gitea.example.internal:acme/catalog.git --approve cat1-…'
     ]
   },
   {

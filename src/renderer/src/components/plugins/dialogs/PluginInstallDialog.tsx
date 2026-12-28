@@ -16,6 +16,7 @@ import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
 import type { PluginGitSourceResolution } from '../../../../../shared/plugins/installation/plugin-git-resolution'
+import { isPlainHttpGitUrl } from '../../../../../shared/plugins/installation/plugin-git-external-host'
 import { parsePluginInstallSource } from '../presentation/plugin-install-source'
 import { pluginInstallErrorMessage } from '../presentation/plugin-error-presentation'
 import {
@@ -220,7 +221,7 @@ export function PluginInstallDialog({
                 }}
                 placeholder={t(
                   'auto.components.settings.PluginInstallDialog.gitPlaceholder',
-                  'https://github.com/acme/orca-notes'
+                  'http://gitea.example.internal:3000/team/plugin'
                 )}
                 spellCheck={false}
                 aria-invalid={kind === 'git' && Boolean(error)}
@@ -239,6 +240,14 @@ export function PluginInstallDialog({
                   )}
                 </p>
               )}
+              {isPlainHttpGitUrl(gitUrl) ? (
+                <p className="text-xs text-status-warning-text" role="status">
+                  {t(
+                    'settings.gitSources.add.plainHttp',
+                    'With http, your sign-in details travel unencrypted. Use it only on the company network.'
+                  )}
+                </p>
+              ) : null}
             </TabsContent>
           </Tabs>
           {error ? (

@@ -112,7 +112,7 @@ export async function installPluginFromGit(input: {
   blockedPluginReason?: (pluginKey: string) => string | null
 }): Promise<PluginInstallResult> {
   if (!isAllowedPluginGitUrl(input.url)) {
-    return { ok: false, error: 'plugin Git URL must use HTTPS or SSH' }
+    return { ok: false, error: 'plugin Git URL must use HTTPS, HTTP or SSH' }
   }
   return serializePluginMutation(input.pluginsDir, async () => {
     // Why reuse: an install from before derived publishers keeps the key its data is stored under.

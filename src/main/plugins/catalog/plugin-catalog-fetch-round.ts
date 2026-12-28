@@ -3,7 +3,7 @@ import { gitExecFileAsyncBuffer } from '../../git/command-runner/git-exec-file'
 import { offlineGitEnv } from '../../git/command-runner/git-environment/git-process-env'
 import {
   gitSupportsBlobFetch,
-  pluginGitUrlResolvesToHttps
+  pluginGitUrlResolvesToHttp
 } from '../installation/plugin-git-repository'
 import {
   readPluginGitBatchBlobs,
@@ -34,9 +34,9 @@ export const CATALOG_BLOB_ROUND_MAX_BYTES = 32 * 1024 * 1024
 // A size-limited fetch resends every blob of the commit up to its limit, including ones already local.
 const CATALOG_TAIL_FETCH_MAX_BYTES = 32 * 1024 * 1024
 
-/** Whether a catalog read of `url` can stay blobless and fetch single blobs later: HTTPS and Git 2.29+. */
+/** Whether a catalog read of `url` can stay blobless and fetch single blobs later: HTTP(S) and Git 2.29+. */
 export async function pluginGitFetchesBlobsOnDemand(url: string): Promise<boolean> {
-  return (await gitSupportsBlobFetch()) && (await pluginGitUrlResolvesToHttps(url))
+  return (await gitSupportsBlobFetch()) && (await pluginGitUrlResolvesToHttp(url))
 }
 
 /** A regular file's size and, when it fit the largest requested limit, its bytes; null when absent. */

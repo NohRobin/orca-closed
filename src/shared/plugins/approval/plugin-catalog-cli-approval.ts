@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto'
 import { pluginRepositoryOrigin } from '../catalog/plugin-repository-link'
+import {
+  isPlainHttpGitUrl,
+  PLUGIN_PLAIN_HTTP_NOTICE
+} from '../installation/plugin-git-external-host'
 import { PLUGIN_APPROVAL_REQUIRED_CODE, PLUGIN_APPROVAL_STALE_CODE } from './plugin-cli-approval'
 
 /** Adding a catalog widens what Orca installs by name and auto-updates, so it needs `--approve` too. */
@@ -56,6 +60,7 @@ export function formatPluginCatalogApprovalMessage(
       ? 'That fingerprint is not for this catalog URL and branch. Review the catalog below.'
       : `Adding the catalog ${catalog.repository ?? catalog.url} (${catalog.ref}) needs approval.`,
     `Publisher: ${catalog.owner ?? 'unknown'}. Source: ${catalog.url} (${catalog.ref}).`,
+    ...(isPlainHttpGitUrl(catalog.url) ? [PLUGIN_PLAIN_HTTP_NOTICE] : []),
     'Approving it means:',
     ...request.grants.map((grant) => `- ${grant}`),
     `Why approval is needed: ${request.why}`,

@@ -86,4 +86,66 @@ describe('parsePluginGitInstallInput', () => {
       parsePluginGitInstallInput('https://gitlab.com/g/sub/src/branch/p/-/graphs/main')
     ).toEqual({ ok: true, url: 'https://gitlab.com/g/sub/src/branch/p', ref: '' })
   })
+
+  it.each([
+    [
+      'http://gitea.example.internal:3000/team/plugin',
+      'http://gitea.example.internal:3000/team/plugin',
+      ''
+    ],
+    [
+      'http://gitea.example.internal:3000/team/plugin.git',
+      'http://gitea.example.internal:3000/team/plugin.git',
+      ''
+    ],
+    [
+      'http://gitea.example.internal/gitea/team/plugin/',
+      'http://gitea.example.internal/gitea/team/plugin',
+      ''
+    ],
+    [
+      'http://gitea.example.internal/사내/팀/플러그인',
+      `http://gitea.example.internal/${encodeURI('사내/팀/플러그인')}`,
+      ''
+    ],
+    [
+      'http://gitea.example.internal:3000/team/plugin/src/branch/main',
+      'http://gitea.example.internal:3000/team/plugin',
+      'main'
+    ],
+    [
+      'http://gitea.example.internal/gitea/team/plugin/src/branch/release/1.x',
+      'http://gitea.example.internal/gitea/team/plugin',
+      'release/1.x'
+    ],
+    [
+      'http://gitea.example.internal/gitea/team/plugin/src/tag/v1.2.0',
+      'http://gitea.example.internal/gitea/team/plugin',
+      'v1.2.0'
+    ],
+    [
+      'http://gitea.example.internal/gitea/team/plugin/releases/tag/v1.2.0',
+      'http://gitea.example.internal/gitea/team/plugin',
+      'v1.2.0'
+    ],
+    [
+      'http://gitea.example.internal/team/plugin#v2',
+      'http://gitea.example.internal/team/plugin',
+      'v2'
+    ]
+  ])('reads a company Gitea address %s', (input, url, ref) => {
+    expect(parsePluginGitInstallInput(input)).toEqual({ ok: true, url, ref })
+  })
+
+  it.each([
+    ['team/plugin', 'incomplete-git-url'],
+    ['team/plugin#v1', 'incomplete-git-url'],
+    ['gitea.example.internal:3000/team/plugin', 'incomplete-git-url'],
+    ['http://user:token@gitea.example.internal/team/plugin', 'git-url-credentials'],
+    ['http://token@gitea.example.internal/team/plugin', 'git-url-credentials'],
+    ['http://gitea.example.internal/plugin', 'invalid-git-url'],
+    ['git://gitea.example.internal/team/plugin', 'invalid-git-url']
+  ])('refuses %s', (input, reason) => {
+    expect(parsePluginGitInstallInput(input)).toEqual({ ok: false, reason })
+  })
 })

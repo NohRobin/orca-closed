@@ -52,11 +52,13 @@ const gitSourceFields = {
     .trim()
     .min(1)
     .max(32 * 1024)
-    .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS or SSH')
+    .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS, HTTP or SSH')
     .meta(
-      pluginFieldDoc('HTTPS or SSH URL of the plugin repository.', NEXT, [
-        'https://github.com/acme/orca-gleam-syntax.git'
-      ])
+      pluginFieldDoc(
+        'HTTPS or SSH URL of the plugin repository, or an http:// one inside the company network.',
+        NEXT,
+        ['https://github.com/acme/orca-gleam-syntax.git']
+      )
     ),
   // Why: marketplace installs must first resolve a named ref to an exact
   // commit; an omitted remote default would make the listing irreproducible.

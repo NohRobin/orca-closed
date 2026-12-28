@@ -14,7 +14,15 @@ import {
 } from '../../ui/dialog'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { isPlainHttpGitUrl } from '../../../../../shared/plugins/installation/plugin-git-external-host'
+import { parsePluginGitInstallInput } from '../../../../../shared/plugins/installation/plugin-git-install-input'
 import { managedCatalogLabel } from '../presentation/plugin-author'
+import {
+  pluginGitConnectionErrorMessage,
+  pluginGitInputErrorMessage
+} from '../presentation/plugin-git-install-presentation'
+
+const DEFAULT_REF = 'main'
 
 type PluginMarketplaceSourceDialogProps = {
   open: boolean
@@ -25,7 +33,7 @@ type PluginMarketplaceSourceDialogProps = {
 
 function sourceError(cause: unknown, fallback: string): string {
   console.warn('[plugins] marketplace source action failed:', cause)
-  return fallback
+  return pluginGitConnectionErrorMessage(cause) ?? fallback
 }
 
 export function PluginMarketplaceSourceDialog({
@@ -37,7 +45,7 @@ export function PluginMarketplaceSourceDialog({
   const t = useTranslate()
   const urlRef = useRef<HTMLInputElement>(null)
   const [url, setUrl] = useState('')
-  const [gitRef, setGitRef] = useState('main')
+  const [gitRef, setGitRef] = useState(DEFAULT_REF)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,16 +62,21 @@ export function PluginMarketplaceSourceDialog({
     if (!url.trim() || !gitRef.trim() || busyAction) {
       return
     }
+    const parsed = parsePluginGitInstallInput(url)
+    if (!parsed.ok) {
+      setError(pluginGitInputErrorMessage(parsed.reason))
+      return
+    }
     setBusyAction('add')
     setError(null)
     try {
       await window.api.plugins.addMarketplace({
         kind: 'git',
-        url: url.trim(),
-        ref: gitRef.trim()
+        url: parsed.url,
+        ref: gitRef.trim() === DEFAULT_REF && parsed.ref ? parsed.ref : gitRef.trim()
       })
       setUrl('')
-      setGitRef('main')
+      setGitRef(DEFAULT_REF)
       await onChanged()
     } catch (cause) {
       setError(
@@ -158,7 +171,7 @@ export function PluginMarketplaceSourceDialog({
             <p className="text-xs text-muted-foreground">
               {t(
                 'auto.components.settings.PluginMarketplaceSourceDialog.urlDescription',
-                'HTTPS or SSH, with an orca-catalog.json'
+                'HTTP, HTTPS or SSH, with an orca-catalog.json'
               )}
             </p>
           </div>
@@ -169,10 +182,18 @@ export function PluginMarketplaceSourceDialog({
             disabled={Boolean(busyAction)}
             placeholder={t(
               'auto.components.settings.PluginMarketplaceSourceDialog.urlPlaceholder',
-              'https://git.example.com/team/plugins.git'
+              'http://gitea.example.internal:3000/team/plugins'
             )}
             onChange={(event) => setUrl(event.target.value)}
           />
+          {isPlainHttpGitUrl(url) ? (
+            <p className="text-xs text-status-warning-text" role="status">
+              {t(
+                'settings.gitSources.add.plainHttp',
+                'With http, your sign-in details travel unencrypted. Use it only on the company network.'
+              )}
+            </p>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="plugin-marketplace-ref">
               {t('auto.components.settings.PluginMarketplaceSourceDialog.refLabel', 'Git ref')}

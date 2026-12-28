@@ -26,7 +26,7 @@ export const pluginInstallSourceSchema = lazyZodSchema(() =>
         .string()
         .min(1)
         .max(32 * 1024)
-        .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS or SSH'),
+        .refine(isAllowedPluginGitUrl, 'git URL must use HTTPS, HTTP or SSH'),
       /** Requested ref (`#ref` suffix); empty means the remote default branch. */
       ref: z.string().max(4096).default('')
     }),
@@ -37,7 +37,7 @@ export const pluginInstallSourceSchema = lazyZodSchema(() =>
           .string()
           .min(1)
           .max(32 * 1024)
-          .refine(isAllowedPluginGitUrl, 'marketplace Git URL must use HTTPS or SSH'),
+          .refine(isAllowedPluginGitUrl, 'marketplace Git URL must use HTTPS, HTTP or SSH'),
         ref: z.string().min(1).max(4096),
         resolvedCommit: z.string().regex(PLUGIN_COMMIT_PATTERN)
       }),
@@ -46,7 +46,7 @@ export const pluginInstallSourceSchema = lazyZodSchema(() =>
           .string()
           .min(1)
           .max(32 * 1024)
-          .refine(isAllowedPluginGitUrl, 'plugin Git URL must use HTTPS or SSH'),
+          .refine(isAllowedPluginGitUrl, 'plugin Git URL must use HTTPS, HTTP or SSH'),
         ref: z.string().min(1).max(4096),
         /** Plugin directory inside the repository; absent means the repository root. */
         path: z.string().max(1024).refine(isPluginRepositoryPath).optional()
@@ -61,7 +61,8 @@ export const pluginInstallSourceSchema = lazyZodSchema(() =>
 
 export type PluginInstallSource = z.infer<typeof pluginInstallSourceSchema>
 
-/** Allow HTTPS/SSH only: Git remote helpers (ext:: or custom transports) can execute arbitrary commands during URL handling. */
+/** Allow HTTPS/HTTP/SSH only: Git remote helpers (ext:: or custom transports) can execute arbitrary commands during URL handling.
+ *  An http:// host must also be inside the company network, which main checks before each connection. */
 export function isAllowedPluginGitUrl(value: string): boolean {
   const url = value.trim()
   const scp = /^([^\s@/:]+)@([A-Za-z0-9.-]+):[^\s]+$/.exec(url)
@@ -77,7 +78,7 @@ export function isAllowedPluginGitUrl(value: string): boolean {
     ) {
       return false
     }
-    if (parsed.protocol === 'https:') {
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       return parsed.username.length === 0
     }
     return parsed.protocol === 'ssh:'

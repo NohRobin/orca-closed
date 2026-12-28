@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { offlineGitEnv } from '../../git/command-runner/git-environment/git-process-env'
 import { gitExecFileAsyncBuffer } from '../../git/command-runner/git-exec-file'
-import { pluginGitUrlResolvesToHttps, readPluginGitCommit } from './plugin-git-repository'
+import { pluginGitUrlResolvesToHttp, readPluginGitCommit } from './plugin-git-repository'
 import { materializePluginGitTree, type PluginGitBytesRunner } from './plugin-git-tree'
 
 const SHIM = join(__dirname, '../catalog/plugin-private-marketplace-ssh-shim.cjs')
@@ -265,13 +265,13 @@ describe('blobless plugin Git reads', () => {
 
   it('reads blobless only when insteadOf leaves the URL on HTTPS', async () => {
     const url = 'https://orca.test/catalog.git'
-    expect(await pluginGitUrlResolvesToHttps(url)).toBe(true)
+    expect(await pluginGitUrlResolvesToHttp(url)).toBe(true)
 
     process.env.GIT_CONFIG_COUNT = '1'
     process.env.GIT_CONFIG_KEY_0 = 'url.ssh://git@orca.test/.insteadOf'
     process.env.GIT_CONFIG_VALUE_0 = 'https://orca.test/'
 
-    expect(await pluginGitUrlResolvesToHttps(url)).toBe(false)
+    expect(await pluginGitUrlResolvesToHttp(url)).toBe(false)
   })
 
   it('tries a failing first download once', async () => {

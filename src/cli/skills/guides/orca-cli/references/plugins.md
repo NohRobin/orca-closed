@@ -27,11 +27,11 @@ ORCA plugin restart <plugin-key> --json
 ORCA plugin open <plugin-key> [--panel <id> | --editor <file>] --json
 ORCA plugin shot <plugin-key> [--panel <id>] [--theme light|dark] [--width <px>] [--act '<json>'] [--out <file.png>] --json
 ORCA plugin shot <dir> --scenario <name> [--panel <id>] [--theme light|dark] [--width <px>] [--out <file.png>] --json
-ORCA plugin install <publisher.id|owner/repo[@ref]|git-url|page-url|dir> [--ref <ref>] [--catalog <name>] [--approve <fingerprint>] --json
+ORCA plugin install <publisher.id|git-url[#ref]|page-url|dir> [--ref <ref>] [--catalog <name>] [--approve <fingerprint>] --json
 ORCA plugin update <plugin-key|--all> [--approve <fingerprint>] --json
 ORCA plugin uninstall <plugin-key> --json
 ORCA plugin catalog list --json
-ORCA plugin catalog add <owner/repo|git-url> [--ref <branch>] [--approve <fingerprint>] --json
+ORCA plugin catalog add <git-url> [--ref <branch>] [--approve <fingerprint>] --json
 ORCA plugin catalog rm <id|name|url> --json   # alias: catalog remove
 ```
 
@@ -107,7 +107,9 @@ earlier start.
 
 - a catalog id such as `acme.dusk` (from an internal catalog added via `plugin catalog add`;
   `--catalog` picks one when several list it),
-- any `https://` or `ssh://` internal Git URL or `git@git.internal.corp:owner/repo.git`, with `#ref` for a version,
+- any full internal Git URL (`http://`, `https://`, `ssh://`) or `git@git.internal.corp:owner/repo.git`, with `#ref`
+  for a version, or a Gitea branch, tag or release page. `owner/repo` alone is refused: it names no server. `http://`
+  works only for a company network server and isn't encrypted,
 - a plugin folder (a path on the Orca host).
 
 With no version, Orca installs the newest version tag (`vX.Y.Z`), else the default branch, and
@@ -139,7 +141,8 @@ returns `approval_required` with a `cat1-…` fingerprint for that exact URL and
 Git runs on the Orca host (the `--environment` server when given) with that machine's own Git
 credentials and never prompts. Nothing to pass to `orca`; set up Git there once:
 
-- HTTPS: configure a Git credential helper (Git Credential Manager, osxkeychain, libsecret) for your internal Git server (such as Gitea).
+- HTTP or HTTPS: configure a Git credential helper (Git Credential Manager, osxkeychain, libsecret) for your internal Git server (such as Gitea).
+  Over `http://` Git Credential Manager may need `credential.<url>.allowUnsafeRemotes true`.
 - SSH: a key in `ssh-agent` that the server accepts, with its host key in `known_hosts`, then
   install with `git@gitea.internal.corp:owner/repo.git`.
 
