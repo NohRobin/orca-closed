@@ -24,18 +24,21 @@ it('keeps environment references as they are written', async () => {
     await read({
       command: 'node',
       args: ['x.js'],
-      env: { DB_PASSWORD: '${DB_PASSWORD}', MAX_TOKENS: '9' }
+      env: { DB_PASSWORD: '${DB_PASSWORD}', MAX_TOKENS: '9', BYPASS: 'on' }
     })
   ).toEqual({
     command: 'node',
     args: ['x.js'],
-    env: { DB_PASSWORD: '${DB_PASSWORD}', MAX_TOKENS: '9' }
+    env: { DB_PASSWORD: '${DB_PASSWORD}', MAX_TOKENS: '9', BYPASS: 'on' }
   })
 })
 
 it.each([
   [{ command: 'x', env: { API_KEY: 'abc123' } }, 'literal-secret'],
   [{ command: 'x', env: { VALUE: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789' } }, 'literal-secret'],
+  [{ command: 'x', env: { DB_PASS: 'abc123' } }, 'literal-secret'],
+  [{ command: 'x', env: { DATABASE_URL: 'postgres://u:pw@db.internal/x' } }, 'literal-secret'],
+  [{ command: 'x', args: ['postgres://u:pw@db.internal/x'] }, 'literal-secret'],
   [{ command: 'x', args: ['--token=abc123'] }, 'literal-secret'],
   [{ command: 'x', args: ['--api-key', 'abc123'] }, 'literal-secret'],
   [{ url: 'http://a.internal/mcp', headers: { Authorization: 'Bearer abc' } }, 'literal-secret'],

@@ -20,9 +20,9 @@ export type SnapshotMcpServer =
 export type SnapshotMcpServers = SnapshotMcpServer[] | null
 
 const SECRET_NAME =
-  /token(?!s$)|secret|passw|pwd|credential|authorization|cookie|(?:api|access|private|auth|signing)[-_]?key/i
+  /token(?!s$)|secret|passw|passphrase|(?:^|[-_])pass$|pwd|credential|authorization|cookie|(?:api|access|private|auth|signing)[-_]?key/i
 const SECRET_VALUE =
-  /^(?:Bearer|Basic|Token) \S|^(?:gh[opsu]_|github_pat_|glpat-|sk-|xox[abprs]-|AKIA)|^eyJ[\w-]+\.|^[a-f0-9]{40}$|-----BEGIN/i
+  /^(?:Bearer|Basic|Token) \S|^(?:gh[opsu]_|github_pat_|glpat-|sk-|xox[abprs]-|AKIA)|^eyJ[\w-]+\.|^[a-f0-9]{40}$|-----BEGIN|:\/\/[^\s/@:]*:[^\s/@]+@/i
 const ANY_REFERENCE = /\$\{|\{(?:env|file):/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
