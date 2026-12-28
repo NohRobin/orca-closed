@@ -445,7 +445,9 @@ import {
   GitSourcesApply,
   GitSourcesList,
   GitSourcesReview,
-  GitSourcesTarget
+  GitSourcesTarget,
+  GitSourcesWikiRead,
+  GitSourcesWikiSearch
 } from './git-sources-params'
 import {
   AgentCliAutoPlanParams,
@@ -1531,6 +1533,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'gitSources.refresh': GitSourcesTarget,
   'gitSources.remove': GitSourcesTarget,
   'gitSources.review': GitSourcesReview,
+  'gitSources.wiki.read': GitSourcesWikiRead,
+  'gitSources.wiki.search': GitSourcesWikiSearch,
   'gitea.request': GiteaParams,
   'host.declareAccount': DeclareOrcaAccountParamsSchema,
   'host.declareClient': OrcadDeclareClientParamsSchema,

@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import type { GitSourceItem, GitSourceView } from '../../shared/git-sources/git-sources'
+import { readGitWikiPage, searchGitWikis } from './git-wiki-reader'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
 import { botToolCredentialSource } from '../bots/tool-oauth/bot-tool-credential-source'
@@ -83,7 +84,7 @@ const add = (): Promise<GitSourceView> =>
   addGitSource(runtime, {
     url: `${server.url}/team/agents.git`,
     ref: '',
-    parts: { skills: true, mcp: true }
+    parts: { skills: true, mcp: true, wiki: false }
   })
 
 const summary = ({ items }: GitSourceView): string[] =>
@@ -107,9 +108,15 @@ const outcomes = (source: GitSourceView): string[] =>
   )
 
 beforeAll(async () => {
-  setAppEnvironment({ getPath: () => userData } as unknown as Parameters<
-    typeof setAppEnvironment
-  >[0])
+  setAppEnvironment({
+    getPath: () => userData,
+    getAppPath: () => userData,
+    getVersion: () => '0.0.0',
+    isPackaged: () => false,
+    onWillQuit: () => {},
+    exit: () => {},
+    getAppMetrics: () => []
+  })
   initOrcaProfilePaths()
   for (const [name, value] of Object.entries({
     HOME: home,
@@ -257,7 +264,7 @@ it('uses a stored Git login over HTTP and keeps it out of errors', async () => {
   writeFileSync(join(home, '.git-credentials'), `http://robot:wrong-pass@${host}\n`)
   const refused = await add().catch((error: Error & { code: string }) => error)
   expect(refused).toMatchObject({ code: 'access' })
-  expect(String((refused as Error).message)).not.toContain('wrong-pass')
+  expect(String(refused instanceof Error && refused.message)).not.toContain('wrong-pass')
   writeFileSync(join(home, '.git-credentials'), `http://robot:s3cret-pass@${host}\n`)
   const added = await add()
   expect(summary(added)).toEqual(['notes add', 'review add'])
@@ -336,12 +343,15 @@ it('adds, updates and removes approved MCP servers with their values read here',
     { env: { LEVEL: 'one', DOCS_PASSWORD: 'pw-from-this-computer' } },
     {}
   ])
-  const [, web] = (await launched()) as { credential: string }[]
+  const saved: { servers: { credential?: string }[] } = JSON.parse(
+    readFileSync(join(mcpHostListFolder(), '.orca', 'bot-tools.json'), 'utf8')
+  )
+  const credentialId = saved.servers[1]!.credential!
   const headersFor = () =>
     botToolCredentialSource({ [ENVIRONMENT_HEADER_SOURCE]: environmentHeaders })({
       host: 'local',
       folder: mcpHostListFolder(),
-      credentialId: web!.credential,
+      credentialId,
       signal: new AbortController().signal
     })
   expect(await headersFor()).toEqual({ kind: 'unavailable' })
@@ -384,7 +394,7 @@ it("leaves the user's own and changed MCP servers alone", async () => {
   await expect(removeMcpServer(docs!.id)).rejects.toMatchObject({ code: 'mcp_server_from_plugin' })
 
   const path = join(mcpHostListFolder(), '.orca', 'bot-tools.json')
-  const file = JSON.parse(readFileSync(path, 'utf8')) as { servers: Record<string, unknown>[] }
+  const file: { servers: Record<string, unknown>[] } = JSON.parse(readFileSync(path, 'utf8'))
   file.servers[1]!.args = ['changed-by-hand']
   writeFileSync(path, JSON.stringify(file))
   writeMcp({})
@@ -407,6 +417,76 @@ it('never reads a broken .mcp.json as deleted servers', async () => {
     '.mcp.json invalid unreadable',
     'docs current'
   ])
+})
+
+const publishWiki = (pages: Record<string, Buffer | string>): void => {
+  const wikiWork = join(base, 'wiki-work')
+  const wikiBare = join(base, 'served', 'team', 'agents.wiki.git')
+  rmSync(wikiWork, { recursive: true, force: true })
+  mkdirSync(wikiWork)
+  rmSync(wikiBare, { recursive: true, force: true })
+  const inWiki = (...args: string[]) =>
+    execFileSync('git', args, { cwd: wikiWork, stdio: ['ignore', 'pipe', 'pipe'] })
+  execFileSync('git', ['init', '--quiet', '--bare', '--initial-branch=master', wikiBare])
+  inWiki('init', '--quiet')
+  for (const [name, text] of Object.entries(pages)) {
+    writeFileSync(join(wikiWork, name), text)
+  }
+  inWiki('add', '-A')
+  inWiki('commit', '--quiet', '-m', 'pages')
+  inWiki('push', '--quiet', '--force', wikiBare, 'HEAD:master')
+}
+
+it('keeps a wiki for agents to search, also while the server is gone', async () => {
+  const cp949 = Buffer.from([0xb9, 0xe8, 0xc6, 0xf7])
+  publishWiki({
+    'Home.md': '# 처음\r\n환영합니다\r\n',
+    'Deploy-Guide.md': 'run it on Tuesday '.repeat(500),
+    'Old.md': cp949,
+    '_Sidebar.md': 'menu'
+  })
+  const source = await addGitSource(runtime, {
+    url: `${server.url}/team/agents.wiki.git`,
+    ref: '',
+    parts: { skills: true, mcp: true, wiki: true }
+  })
+  expect(source).toMatchObject({
+    parts: { skills: false, mcp: false, wiki: true },
+    items: [],
+    wiki: { pageCount: 3 }
+  })
+  expect(readFileSync(shared('orca-wiki'), 'utf8')).toContain('wiki search')
+  expect((await readGitWikiPage('home', 0)).text).toBe('# 처음\n환영합니다\n')
+  expect((await readGitWikiPage('team/agents:Old.md', 0)).text).toBe('배포')
+  const first = await readGitWikiPage('Deploy Guide', 0)
+  expect([first.text.length, first.nextOffset]).toEqual([6000, 6000])
+  expect((await readGitWikiPage('Deploy Guide', 6000)).nextOffset).toBeUndefined()
+
+  publishWiki({ 'Home.md': '# 처음\n바뀜\n', 'New.md': 'x', 'Deploy-Guide.md': 'short' })
+  const refreshed = await refreshGitSource(runtime, source.id)
+  expect(refreshed.wiki.changes).toEqual({
+    added: { count: 1, names: ['New'] },
+    changed: { count: 2, names: ['Deploy Guide', 'Home'] },
+    removed: { count: 1, names: ['Old'] }
+  })
+  rmSync(join(base, 'served', 'team', 'agents.wiki.git'), { recursive: true })
+  const failed = await refreshGitSource(runtime, source.id)
+  expect(failed.wiki).toMatchObject({ pageCount: 3, error: { code: 'access' } })
+  expect((await searchGitWikis('바뀜')).hits.map(({ ref }) => ref)).toEqual(['team/agents:Home.md'])
+
+  await removeGitSource(runtime, source.id)
+  expect(existsSync(shared('orca-wiki'))).toBe(false)
+})
+
+it('registers a repository that has no wiki, and says so', async () => {
+  const source = await addGitSource(runtime, {
+    url: `${server.url}/team/agents`,
+    ref: '',
+    parts: { skills: true, mcp: true, wiki: true }
+  })
+  expect(summary(source)).toEqual(['notes add', 'review add'])
+  expect(source.wiki.error?.code).toBe('access')
+  expect(existsSync(shared('orca-wiki'))).toBe(false)
 })
 
 it('reports unreadable state instead of starting over', async () => {

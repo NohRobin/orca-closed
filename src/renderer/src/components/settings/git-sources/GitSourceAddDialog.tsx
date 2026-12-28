@@ -31,7 +31,11 @@ export function GitSourceAddDialog({
   const id = useId()
   const [url, setUrl] = useState('')
   const [ref, setRef] = useState('')
-  const [parts, setParts] = useState<GitSourceParts>({ skills: true, mcp: true })
+  const [parts, setParts] = useState<GitSourceParts>({
+    skills: true,
+    mcp: true,
+    wiki: true
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const plainHttp = /^\s*http:\/\//i.test(url)
@@ -49,7 +53,14 @@ export function GitSourceAddDialog({
 
   const partRows: { part: keyof GitSourceParts; label: string }[] = [
     { part: 'skills', label: t('settings.gitSources.add.partSkills', 'Skills (skills/ folder)') },
-    { part: 'mcp', label: t('settings.gitSources.add.partMcp', 'MCP servers (.mcp.json)') }
+    { part: 'mcp', label: t('settings.gitSources.add.partMcp', 'MCP servers (.mcp.json)') },
+    {
+      part: 'wiki',
+      label: t(
+        'settings.gitSources.add.partWiki',
+        'Wiki, with a short skill (orca-wiki) that lets agents search it'
+      )
+    }
   ]
   const nothingChosen = !Object.values(parts).some(Boolean)
 
@@ -61,7 +72,7 @@ export function GitSourceAddDialog({
           <DialogDescription>
             {t(
               'settings.gitSources.add.description',
-              'Orca downloads and compares the contents. Nothing is installed until you approve it.'
+              'Orca downloads and compares the contents. Skills and MCP servers aren’t installed until you approve them.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -82,7 +93,10 @@ export function GitSourceAddDialog({
               value={url}
               autoFocus
               spellCheck={false}
-              placeholder="http://git.example.internal/team/agents"
+              placeholder={t(
+                'settings.gitSources.add.urlExample',
+                'http://git.example.internal/team/agents'
+              )}
               aria-describedby={`${id}-url-help`}
               disabled={busy}
               onChange={(event) => setUrl(event.target.value)}
@@ -128,7 +142,7 @@ export function GitSourceAddDialog({
                     setParts((current) => ({ ...current, [part]: checked === true }))
                   }
                 />
-                <Label htmlFor={`${id}-${part}`} className="font-normal">
+                <Label htmlFor={`${id}-${part}`} variant="dialog">
                   {label}
                 </Label>
               </div>

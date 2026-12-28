@@ -15,6 +15,7 @@ import {
 } from '../skills/package-archive/skill-package-identity'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import { GitSourceError } from './git-source-error'
+import { GIT_WIKI_SKILL_NAME } from './git-wiki-skill'
 import { MCP_FILE, readMcpDefinitions, type SnapshotMcpServers } from './git-source-mcp-definitions'
 import type { GitSourceBlob, GitSourceEntry, GitSourceFiles } from './git-source-files'
 
@@ -58,6 +59,10 @@ function treeProblem(name: string, files: readonly SkillFile[]): GitSourceItemRe
     validateSkillPackageName(name)
   } catch {
     return 'bad-name'
+  }
+  // Orca's own wiki skill has this name, whether or not it's installed yet.
+  if (name === GIT_WIKI_SKILL_NAME) {
+    return 'name-taken'
   }
   if (files.some(({ entry }) => entry.kind === 'link')) {
     return 'link'
@@ -156,7 +161,10 @@ export async function writeGitSourceSnapshot(
 
 export async function readGitSourceSnapshot(folder: string): Promise<GitSourceSnapshot> {
   try {
-    return JSON.parse(await readFile(join(folder, 'snapshot.json'), 'utf8')) as GitSourceSnapshot
+    const snapshot: GitSourceSnapshot = JSON.parse(
+      await readFile(join(folder, 'snapshot.json'), 'utf8')
+    )
+    return snapshot
   } catch {
     throw new GitSourceError('state-unreadable')
   }

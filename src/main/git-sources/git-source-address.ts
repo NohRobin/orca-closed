@@ -14,6 +14,14 @@ const SCP_ADDRESS = /^[^\s@/:]+@([A-Za-z0-9.-]+):([^\s]+)$/
 
 export type GitSourceAddress = { id: string; name: string; url: string; ref: string }
 
+const WIKI_SUFFIX = /\.wiki(?:\.git)?$/i
+
+/** Gitea keeps a repository's wiki in a repository of its own beside it. */
+export const wikiAddressOf = (url: string): string => `${url.replace(/\.git$/i, '')}.wiki.git`
+
+export const isWikiAddress = (url: string): boolean =>
+  WIKI_SUFFIX.test(url.trim().replace(/\/+$/, ''))
+
 function hostAndPath(url: string): { host: string; path: string } | null {
   const scp = SCP_ADDRESS.exec(url)
   if (scp) {
@@ -30,7 +38,8 @@ function isAllowedGitAddress(url: string): boolean {
 
 /** The address as registered; `id` depends on it alone, so registering it again finds its installs. */
 export function parseGitSourceAddress(input: string, refInput: string): GitSourceAddress {
-  const typed = input.trim().replace(/\/+$/, '')
+  // A wiki's own address stands for its repository's, with only the wiki wanted.
+  const typed = input.trim().replace(/\/+$/, '').replace(WIKI_SUFFIX, '')
   const parsed = SCP_ADDRESS.test(typed) ? null : URL.parse(typed)
   const web = parsed?.protocol === 'https:' || parsed?.protocol === 'http:'
   if (parsed && (parsed.password || (web && parsed.username))) {

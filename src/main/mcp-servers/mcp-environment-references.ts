@@ -41,10 +41,13 @@ export const ENVIRONMENT_HEADER_SOURCE = 'environment'
 
 /** Null, which reads as unavailable, while any variable isn't set: never a call without its login. */
 export const environmentHeaders: BotToolHeaderSource = ({ headers }) => {
-  const filled = Object.entries(headers).map(
-    ([name, value]) => [name, resolved(value, process.env)] as const
-  )
-  return filled.some(([, value]) => value === null)
-    ? null
-    : Object.fromEntries(filled as [string, string][])
+  const filled: Record<string, string> = {}
+  for (const [name, saved] of Object.entries(headers)) {
+    const value = resolved(saved, process.env)
+    if (value === null) {
+      return null
+    }
+    filled[name] = value
+  }
+  return filled
 }

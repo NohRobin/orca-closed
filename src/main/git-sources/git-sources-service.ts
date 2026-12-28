@@ -11,7 +11,7 @@ import { stripCredentialsFromMessage } from '../../shared/git/remotes/git-remote
 import { parseGitSourceAddress } from './git-source-address'
 import { GitSourceError } from './git-source-error'
 import { gitSourceErrorOf } from './git-source-failure'
-import { readGitSourceCommit } from './git-source-files'
+import { downloadGitSource, partsForAddress, type FetchedGitSource } from './git-source-download'
 import { isPendingGitItem, type PlannedGitItem } from './git-source-item'
 import {
   planGitSourceSkills,
@@ -26,15 +26,17 @@ import {
   removeGitSourceMcpServers,
   type McpServersOnHost
 } from './git-source-mcp-servers'
-import { readGitSourceSnapshot, writeGitSourceSnapshot } from './git-source-snapshot'
+import { readGitSourceSnapshot } from './git-source-snapshot'
 import {
   gitSnapshotFolder,
   readGitSources,
   removeUnusedGitSnapshots,
-  withNewGitSnapshot,
   writeGitSources,
+  type StoredGitFetch,
   type StoredGitSource
 } from './git-source-store'
+import { gitWikiChanges, readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
+import { gitWikiSkillProblem, syncGitWikiSkill } from './git-wiki-skill'
 
 export type GitSourceRuntime = {
   skills: GitSourceSkillRuntime
@@ -104,7 +106,14 @@ async function viewSource(
   onHost: OnHost
 ): Promise<GitSourceView> {
   const { snapshot: _snapshot, ...repository } = source.repository
-  const view = { ...source, repository, items: [] }
+  const { snapshot: wikiSnapshot, ...wikiState } = source.wiki
+  const skillProblem = wikiSnapshot ? await gitWikiSkillProblem(onHost.skills) : null
+  const wiki = {
+    ...wikiState,
+    pageCount: (await wikiPages(source)).length,
+    ...(skillProblem ? { skillProblem } : {})
+  }
+  const view = { ...source, repository, wiki, items: [] }
   try {
     const items = await planSource(runtime, source, onHost)
     return { ...view, items: items.map(({ review: _review, apply: _apply, ...item }) => item) }
@@ -130,30 +139,36 @@ export function listGitSources(runtime: GitSourceRuntime): Promise<GitSourceView
   })
 }
 
-/** Downloads the repository, then hands `store` its fetch state; a failed download reaches it too. */
-async function fetchRepository(
-  source: Pick<StoredGitSource, 'url' | 'ref' | 'parts' | 'repository'>,
-  store: (repository: StoredGitSource['repository']) => Promise<void>
-): Promise<void> {
-  let commit = ''
-  try {
-    await withNewGitSnapshot(
-      async (folder) => {
-        commit = (
-          await readGitSourceCommit(source, (files) =>
-            writeGitSourceSnapshot(files, folder, source.parts)
-          )
-        ).commit
-      },
-      (snapshot) => store({ snapshot, commit, refreshedAt: now() })
-    )
-  } catch (error) {
-    if (commit) {
-      throw error
-    }
-    const { code, message } = gitSourceErrorOf(error)
-    await store({ ...source.repository, error: { code, detail: message, at: now() } })
+async function wikiPages(source: StoredGitSource): Promise<GitWikiPage[]> {
+  const { snapshot } = source.wiki
+  return snapshot ? readGitWikiSnapshot(gitSnapshotFolder(snapshot)).catch(() => []) : []
+}
+
+/** The source with a download's halves in it; a failed half keeps the copy it had. */
+async function withFetched(
+  current: StoredGitSource,
+  { repository, wiki }: FetchedGitSource
+): Promise<StoredGitSource> {
+  const kept = (before: StoredGitFetch, now: StoredGitFetch | undefined): StoredGitFetch =>
+    now?.error ? { ...before, error: now.error } : (now ?? before)
+  const next = { ...current, repository: kept(current.repository, repository) }
+  if (!wiki || wiki.error) {
+    return { ...next, wiki: kept(current.wiki, wiki) }
   }
+  const changes = gitWikiChanges(await wikiPages(current), await wikiPages({ ...current, wiki }))
+  return { ...next, wiki: { ...wiki, changes } }
+}
+
+/** Gives agents the wiki skill while any wiki is downloaded. A failure shows on the wiki's row. */
+async function syncWikiSkill(
+  runtime: GitSourceRuntime,
+  sources: readonly StoredGitSource[]
+): Promise<void> {
+  const wanted = sources.some(({ parts, wiki }) => parts.wiki && wiki.snapshot)
+  const onHost = await readSkillsOnHost(runtime.skills)
+  await syncGitWikiSkill(runtime.skills, onHost, wanted).catch((error: unknown) => {
+    console.warn('[git-sources] wiki skill:', gitSourceErrorOf(error).message)
+  })
 }
 
 export async function addGitSource(
@@ -161,6 +176,7 @@ export async function addGitSource(
   input: { url: string; ref: string; parts: GitSourceParts }
 ): Promise<GitSourceView> {
   const address = parseGitSourceAddress(input.url, input.ref)
+  const parts = partsForAddress(input.url, input.parts)
   const assertNew = async (): Promise<StoredGitSource[]> => {
     const sources = await readGitSources()
     if (sources.some(({ id }) => id === address.id)) {
@@ -169,15 +185,21 @@ export async function addGitSource(
     return sources
   }
   await oneAtATime(assertNew)
-  await fetchRepository({ ...address, parts: input.parts, repository: {} }, async (repository) => {
-    if (repository.error) {
-      throw new GitSourceError(repository.error.code, repository.error.detail)
-    }
-    await oneAtATime(async () =>
-      writeGitSources([...(await assertNew()), { ...address, parts: input.parts, repository }])
-    )
-  })
-  return oneAtATime(() => viewStored(runtime, address.id))
+  return downloadGitSource({ ...address, parts }, (fetched) =>
+    oneAtATime(async () => {
+      const halves = [fetched.repository, fetched.wiki].filter((half) => half !== undefined)
+      // A repository without a wiki is still worth keeping; one that gave nothing is a wrong address.
+      if (halves.every(({ error }) => error)) {
+        const error = halves[0]?.error
+        throw new GitSourceError(error?.code ?? 'failed', error?.detail)
+      }
+      const added = await withFetched({ ...address, parts, repository: {}, wiki: {} }, fetched)
+      const sources = [...(await assertNew()), added]
+      await writeGitSources(sources)
+      await syncWikiSkill(runtime, sources)
+      return viewStored(runtime, address.id)
+    })
+  )
 }
 
 export async function refreshGitSource(
@@ -185,17 +207,13 @@ export async function refreshGitSource(
   id: string
 ): Promise<GitSourceView> {
   const source = await oneAtATime(async () => sourceOf(await readGitSources(), id))
-  await fetchRepository(source, (repository) =>
+  return downloadGitSource(source, (fetched) =>
     oneAtATime(async () => {
-      const current = sourceOf(await readGitSources(), id)
-      // A failure keeps whichever snapshot is current by now, not the one this refresh began with.
-      const kept = repository.error
-        ? { ...current.repository, error: repository.error }
-        : repository
-      await storeSource({ ...current, repository: kept })
+      await storeSource(await withFetched(sourceOf(await readGitSources(), id), fetched))
+      await syncWikiSkill(runtime, await readGitSources())
+      return viewStored(runtime, id)
     })
   )
-  return oneAtATime(() => viewStored(runtime, id))
 }
 
 export function reviewGitSourceItem(
@@ -259,6 +277,7 @@ export function removeGitSource(runtime: GitSourceRuntime, id: string): Promise<
     await removeGitSourceSkills(runtime.skills, id)
     await removeGitSourceMcpServers(id)
     const next = (await readGitSources()).filter((source) => source.id !== id)
+    await syncWikiSkill(runtime, next)
     await writeGitSources(next)
     await removeUnusedGitSnapshots(next)
   })

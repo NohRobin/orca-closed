@@ -2050,15 +2050,17 @@
         "action": "저장소 제거…"
       },
       "title": "사내 저장소",
-      "description": "사내 Git 저장소에서 스킬과 MCP 서버를 가져옵니다. 새로고침은 바뀐 점만 확인하며, 승인하기 전에는 아무것도 설치하지 않습니다.",
+      "description": "사내 Git 저장소에서 스킬, MCP 서버, 위키를 가져옵니다. 스킬과 MCP 서버는 내용을 검토하고 승인한 뒤에만 설치합니다.",
       "refreshAll": "모두 새로고침",
       "add": {
         "open": "저장소 추가",
         "partSkills": "스킬(skills/ 폴더)",
         "partMcp": "MCP 서버(.mcp.json)",
+        "partWiki": "위키(에이전트가 검색할 때 쓰는 짧은 스킬 orca-wiki를 함께 설치)",
         "title": "사내 저장소 추가",
-        "description": "내용을 내려받아 비교합니다. 승인하기 전에는 아무것도 설치하지 않습니다.",
+        "description": "내용을 내려받아 비교합니다. 스킬과 MCP 서버는 승인하기 전에는 설치하지 않습니다.",
         "url": "저장소 주소",
+        "urlExample": "http://git.example.internal/team/agents",
         "signIn": "이 PC의 Git 자격 증명이나 SSH 키로 로그인합니다. 비밀번호와 토큰은 Orca에 저장하지 않습니다.",
         "plainHttp": "http 주소는 로그인 정보를 암호화하지 않고 보냅니다. 사내망에서만 사용하세요.",
         "ref": "브랜치 또는 태그(선택)",
@@ -2079,7 +2081,7 @@
         "at": "마지막 적용 {{when}}: {{summary}}",
         "summary": "추가 {{added}}, 변경 {{updated}}, 삭제 {{removed}}, 건너뜀 {{skipped}}, 실패 {{failed}}"
       },
-      "itemSummary": "항목 {{total}}개: 추가 {{add}}, 변경 {{update}}, 삭제 {{remove}}, 건너뜀 {{skipped}}, 사용 불가 {{invalid}}",
+      "itemSummary": "항목 {{total}}개: 최신 {{current}}, 추가 {{add}}, 변경 {{update}}, 삭제 {{remove}}, 건너뜀 {{skipped}}, 사용 불가 {{invalid}}",
       "empty": "skills/ 폴더의 스킬이나 .mcp.json의 서버가 없습니다.",
       "error": {
         "urlInvalid": "저장소의 전체 주소를 입력하세요. 예: http://git.example.internal/team/agents 또는 git@git.example.internal:team/agents.git",
@@ -2125,7 +2127,14 @@
         "skill": "스킬",
         "mcp": "MCP 서버"
       },
-      "missingEnv": "PC 환경 변수 {{names}}을(를) 설정한 뒤 Orca를 다시 시작하세요."
+      "missingEnv": "PC 환경 변수 {{names}}을(를) 설정한 뒤 Orca를 다시 시작하세요.",
+      "wiki": {
+        "state": "위키 문서 {{pages}}개 · 마지막 새로고침 {{when}} · 추가 {{added}}, 변경 {{changed}}, 삭제 {{removed}}",
+        "none": "위키가 없거나 Git 서버가 위키 접근을 거부했습니다.",
+        "failed": "위키: {{reason}}",
+        "skillMissing": "orca-wiki 스킬이 설치되지 않아 에이전트가 위키를 검색할 수 없습니다. 새로고침하면 설치합니다.",
+        "skillKept": "orca-wiki 스킬: {{reason}}"
+      }
     }
   },
   "menu": {

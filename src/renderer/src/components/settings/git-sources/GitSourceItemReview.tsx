@@ -61,6 +61,7 @@ export function GitSourceFileLines({ file }: { file: GitSourceFileReview }): Rea
           <div className="w-max min-w-full">
             {file.lines.map((line, index) => (
               <div
+                // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a diff's lines never reorder and repeat text.
                 key={index}
                 className={cn('flex px-3 whitespace-pre select-text', LINE_CLASS[line.type])}
               >

@@ -4,14 +4,15 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
-import type {
-  GitSourceApplyResult,
-  GitSourceErrorCode,
-  GitSourceParts
+import {
+  GIT_SOURCE_ERROR_CODES,
+  type GitSourceApplyResult,
+  type GitSourceParts
 } from '../../shared/git-sources/git-sources'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
+import { isENOENT } from '../filesystem/local-file-io/filesystem-path-containment'
 import { GitSourceError } from './git-source-error'
 
 const SNAPSHOT_NAME = /^r-[a-f0-9]{16}$/
@@ -23,10 +24,22 @@ const FetchState = lazyZodSchema(() =>
     refreshedAt: z.string().optional(),
     error: z
       .object({
-        code: z.string().transform((code) => code as GitSourceErrorCode),
+        code: z.enum(GIT_SOURCE_ERROR_CODES).catch('failed'),
         detail: z.string(),
         at: z.string()
       })
+      .optional()
+  })
+)
+
+const ChangedPages = lazyZodSchema(() =>
+  z.object({ count: z.number(), names: z.array(z.string()) })
+)
+
+const WikiState = lazyZodSchema(() =>
+  FetchState.extend({
+    changes: z
+      .object({ added: ChangedPages, changed: ChangedPages, removed: ChangedPages })
       .optional()
   })
 )
@@ -37,8 +50,13 @@ const StoredSource = lazyZodSchema(() =>
     name: z.string(),
     url: z.string(),
     ref: z.string(),
-    parts: z.object({ skills: z.boolean(), mcp: z.boolean() }) satisfies z.ZodType<GitSourceParts>,
+    parts: z.object({
+      skills: z.boolean(),
+      mcp: z.boolean(),
+      wiki: z.boolean()
+    }) satisfies z.ZodType<GitSourceParts>,
     repository: FetchState,
+    wiki: WikiState,
     lastApply: z
       .object({
         at: z.string(),
@@ -65,7 +83,7 @@ export async function readGitSources(): Promise<StoredGitSource[]> {
   try {
     text = await readFile(stateFile(), 'utf8')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (isENOENT(error)) {
       return []
     }
     throw new GitSourceError('state-unreadable')
@@ -84,25 +102,27 @@ export async function writeGitSources(sources: readonly StoredGitSource[]): Prom
 /** Snapshots a refresh is still writing, which no source names yet. */
 const beingWritten = new Set<string>()
 
-/** Writes a snapshot, then keeps it from cleanup until `store` has kept or dropped its name. */
-export async function withNewGitSnapshot<T>(
-  write: (folder: string) => Promise<void>,
-  store: (snapshot: string) => Promise<T>
-): Promise<T> {
+/** Writes a snapshot, kept from cleanup until it is released: once stored, or no longer wanted. */
+export async function createGitSnapshot(write: (folder: string) => Promise<void>): Promise<string> {
   const snapshot = `r-${randomBytes(8).toString('hex')}`
   beingWritten.add(snapshot)
   try {
     await mkdir(gitSnapshotFolder(snapshot), { recursive: true, mode: 0o700 })
     await write(gitSnapshotFolder(snapshot))
-    return await store(snapshot)
-  } finally {
+    return snapshot
+  } catch (error) {
     beingWritten.delete(snapshot)
+    throw error
   }
 }
 
+export const releaseGitSnapshot = (snapshot: string): boolean => beingWritten.delete(snapshot)
+
 /** Best effort: Windows can hold an old snapshot open, and the next change tries it again. */
 export async function removeUnusedGitSnapshots(sources: readonly StoredGitSource[]): Promise<void> {
-  const used = new Set(sources.map((source) => source.repository.snapshot))
+  const used = new Set(
+    sources.flatMap(({ repository, wiki }) => [repository.snapshot, wiki.snapshot])
+  )
   for (const name of await readdir(snapshotsFolder()).catch(() => [])) {
     if (SNAPSHOT_NAME.test(name) && !used.has(name) && !beingWritten.has(name)) {
       await rm(gitSnapshotFolder(name), { recursive: true, force: true }).catch(() => undefined)

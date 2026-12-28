@@ -30,6 +30,10 @@ import {
   isPendingGitSourceItem
 } from './git-source-words'
 
+const failureOf = (
+  work: () => Promise<void>
+): Promise<ReturnType<typeof gitSourceFailure> | null> => work().then(() => null, gitSourceFailure)
+
 export function GitSourcesGroup({
   target: given
 }: {
@@ -80,14 +84,12 @@ export function GitSourcesGroup({
   /** Runs one source's work with its buttons off; the outcome of the work is shown in its row. */
   const run = async (id: string, work: () => Promise<void>): Promise<void> => {
     setBusy((current) => new Set([...current, id]))
-    try {
-      await work()
-    } catch (caught) {
-      toast.error(gitSourceErrorText(gitSourceFailure(caught), t))
-    } finally {
-      if (mountedRef.current) {
-        setBusy((current) => new Set([...current].filter((other) => other !== id)))
-      }
+    const failure = await failureOf(work)
+    if (failure) {
+      toast.error(gitSourceErrorText(failure, t))
+    }
+    if (mountedRef.current) {
+      setBusy((current) => new Set([...current].filter((other) => other !== id)))
     }
   }
   const refresh = (id: string): Promise<void> =>
@@ -132,7 +134,7 @@ export function GitSourcesGroup({
         title={t('settings.gitSources.title', 'Team repositories')}
         description={t(
           'settings.gitSources.description',
-          'Get skills and MCP servers from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.'
+          'Get skills, MCP servers and wiki pages from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.'
         )}
         action={
           sources && sources.length > 1 ? (

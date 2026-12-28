@@ -176,6 +176,15 @@ export function gitSourceMissingEnvText(
     : null
 }
 
+/** Korean owner and repository names as people write them, not percent-encoded. */
+export function readableGitSourceUrl(url: string): string {
+  try {
+    return decodeURI(url)
+  } catch {
+    return url
+  }
+}
+
 export const isPendingGitSourceItem = ({ change }: GitSourceItem): boolean =>
   change === 'add' || change === 'update' || change === 'remove'
 

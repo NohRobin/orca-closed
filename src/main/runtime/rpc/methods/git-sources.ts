@@ -3,7 +3,9 @@ import {
   GitSourcesApply,
   GitSourcesList,
   GitSourcesReview,
-  GitSourcesTarget
+  GitSourcesTarget,
+  GitSourcesWikiRead,
+  GitSourcesWikiSearch
 } from '../../../../shared/rpc-contract/git-sources-params'
 import {
   addGitSource,
@@ -14,6 +16,7 @@ import {
   reviewGitSourceItem,
   type GitSourceRuntime
 } from '../../../git-sources/git-sources-service'
+import { readGitWikiPage, searchGitWikis } from '../../../git-sources/git-wiki-reader'
 import { agentOwnMcpConfig } from '../../../mcp-servers/agent-own-mcp-server-names'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod, notShared } from '../core'
@@ -84,5 +87,17 @@ export const GIT_SOURCE_METHODS = [
         },
         'written'
       )
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.search',
+    ...notShared('workspace'),
+    params: GitSourcesWikiSearch,
+    handler: ({ query }) => searchGitWikis(query)
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.read',
+    ...notShared('workspace'),
+    params: GitSourcesWikiRead,
+    handler: ({ page, offset }) => readGitWikiPage(page, offset)
   })
 ] as const

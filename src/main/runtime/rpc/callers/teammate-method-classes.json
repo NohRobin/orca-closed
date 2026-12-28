@@ -715,6 +715,8 @@
     "gitSources.refresh",
     "gitSources.remove",
     "gitSources.review",
+    "gitSources.wiki.read",
+    "gitSources.wiki.search",
     "gitea.request",
     "host.declareClient",
     "host.gitBash.isAvailable",

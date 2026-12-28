@@ -14,7 +14,7 @@ export const GitSourcesAdd = lazyZodSchema(() =>
   z.strictObject({
     url: z.string().trim().min(1).max(2048),
     ref: z.string().trim().max(255).default(''),
-    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean() })
+    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean(), wiki: z.boolean() })
   })
 )
 
@@ -22,6 +22,17 @@ export const GitSourcesTarget = lazyZodSchema(() => z.strictObject({ id: SourceI
 
 export const GitSourcesReview = lazyZodSchema(() =>
   z.strictObject({ id: SourceId, kind: ItemKind, name: ItemName })
+)
+
+export const GitSourcesWikiSearch = lazyZodSchema(() =>
+  z.strictObject({ query: z.string().trim().min(1).max(500) })
+)
+
+export const GitSourcesWikiRead = lazyZodSchema(() =>
+  z.strictObject({
+    page: z.string().trim().min(1).max(1024),
+    offset: z.number().int().nonnegative().default(0)
+  })
 )
 
 // Each token names the content the user saw, so an item that changed since is refused.

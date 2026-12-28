@@ -10,6 +10,7 @@ import {
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { GitSourceItem, GitSourceView } from '../../../../../shared/git-sources/git-sources'
+import { GitSourceWikiLines } from './GitSourceWikiLines'
 import {
   gitSourceApplySummary,
   gitSourceChangeText,
@@ -17,6 +18,7 @@ import {
   gitSourceKindText,
   gitSourceMissingEnvText,
   gitSourceReasonText,
+  readableGitSourceUrl,
   isPendingGitSourceItem
 } from './git-source-words'
 
@@ -65,7 +67,8 @@ export function GitSourceRow({
   const pending = source.items.filter(isPendingGitSourceItem).length
   const count = (change: GitSourceItem['change']): number =>
     source.items.filter((item) => item.change === change).length
-  const { repository, lastApply } = source
+  const { repository, lastApply, parts } = source
+  const address = readableGitSourceUrl(source.url)
   const failures = lastApply?.results.filter(
     ({ outcome, reason }) => outcome === 'failed' || (outcome === 'skipped' && reason)
   )
@@ -76,8 +79,8 @@ export function GitSourceRow({
           <p className="truncate text-sm font-medium" title={source.name}>
             {source.name}
           </p>
-          <p className={cn(MUTED, 'truncate')} title={source.url}>
-            {source.url}
+          <p className={cn(MUTED, 'truncate')} title={address}>
+            {address}
             {source.ref ? ` · ${source.ref}` : ''}
           </p>
         </div>
@@ -115,14 +118,16 @@ export function GitSourceRow({
         </DropdownMenu>
       </div>
       <div className="space-y-1">
-        <p className={MUTED}>
-          {repository.refreshedAt
-            ? t('settings.gitSources.refreshedAt', 'Last refreshed {{when}} · {{commit}}', {
-                when: when(repository.refreshedAt),
-                commit: repository.commit?.slice(0, 8) ?? ''
-              })
-            : t('settings.gitSources.neverRefreshed', 'Not downloaded yet')}
-        </p>
+        {parts.skills || parts.mcp ? (
+          <p className={MUTED}>
+            {repository.refreshedAt
+              ? t('settings.gitSources.refreshedAt', 'Last refreshed {{when}} · {{commit}}', {
+                  when: when(repository.refreshedAt),
+                  commit: repository.commit?.slice(0, 8) ?? ''
+                })
+              : t('settings.gitSources.neverRefreshed', 'Not downloaded yet')}
+          </p>
+        ) : null}
         {repository.error ? (
           <p className="text-xs text-destructive" role="alert">
             {gitSourceErrorText(repository.error, t)}
@@ -160,9 +165,10 @@ export function GitSourceRow({
             />
             {t(
               'settings.gitSources.itemSummary',
-              '{{total}} items: {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used',
+              '{{total}} items: {{current}} up to date, {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used',
               {
                 total: source.items.length,
+                current: count('current'),
                 add: count('add'),
                 update: count('update'),
                 remove: count('remove'),
@@ -183,6 +189,7 @@ export function GitSourceRow({
             ))}
           </ul>
         ) : null}
+        {parts.wiki ? <GitSourceWikiLines wiki={source.wiki} when={when} /> : null}
       </div>
     </div>
   )

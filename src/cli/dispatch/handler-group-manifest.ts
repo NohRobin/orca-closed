@@ -222,6 +222,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['mcp exec', 'mcp env'],
     load: async () => (await import('../mcp/mcp-exec.js')).MCP_EXEC_HANDLERS
   },
+  {
+    name: 'wiki',
+    keys: ['wiki search', 'wiki read'],
+    load: async () => (await import('../wiki/wiki.js')).WIKI_HANDLERS
+  },
   ...AGENT_HANDLER_GROUPS,
   ...BOT_HANDLER_GROUPS,
   {

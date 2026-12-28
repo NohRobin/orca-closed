@@ -3114,15 +3114,17 @@
         "action": "Remove repository…"
       },
       "title": "Team repositories",
-      "description": "Get skills and MCP servers from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.",
+      "description": "Get skills, MCP servers and wiki pages from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.",
       "refreshAll": "Refresh all",
       "add": {
         "open": "Add a repository",
         "partSkills": "Skills (skills/ folder)",
         "partMcp": "MCP servers (.mcp.json)",
+        "partWiki": "Wiki, with a short skill (orca-wiki) that lets agents search it",
         "title": "Add a team repository",
-        "description": "Orca downloads and compares the contents. Nothing is installed until you approve it.",
+        "description": "Orca downloads and compares the contents. Skills and MCP servers aren’t installed until you approve them.",
         "url": "Repository address",
+        "urlExample": "http://git.example.internal/team/agents",
         "signIn": "Orca signs in with this computer’s Git credentials or SSH key and doesn’t store a password or token.",
         "plainHttp": "With http, your sign-in details travel unencrypted. Use it only on the company network.",
         "ref": "Branch or tag (optional)",
@@ -3143,7 +3145,7 @@
         "at": "Last applied {{when}}: {{summary}}",
         "summary": "Added {{added}}, updated {{updated}}, removed {{removed}}, skipped {{skipped}}, failed {{failed}}"
       },
-      "itemSummary": "{{total}} items: {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used",
+      "itemSummary": "{{total}} items: {{current}} up to date, {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used",
       "empty": "No skills under skills/ and no servers in .mcp.json.",
       "error": {
         "urlInvalid": "Enter a repository’s full address, such as http://git.example.internal/team/agents or git@git.example.internal:team/agents.git.",
@@ -3189,7 +3191,14 @@
         "skill": "Skill",
         "mcp": "MCP server"
       },
-      "missingEnv": "Set {{names}} as an environment variable on this computer, then restart Orca."
+      "missingEnv": "Set {{names}} as an environment variable on this computer, then restart Orca.",
+      "wiki": {
+        "state": "Wiki: {{pages}} pages · last refreshed {{when}} · added {{added}}, updated {{changed}}, removed {{removed}}",
+        "none": "Wiki: none found, or the Git server refused access to it.",
+        "failed": "Wiki: {{reason}}",
+        "skillMissing": "Agents can’t search the wiki yet because the orca-wiki skill isn’t installed. Refresh to install it.",
+        "skillKept": "orca-wiki skill: {{reason}}"
+      }
     }
   },
   "menu": {

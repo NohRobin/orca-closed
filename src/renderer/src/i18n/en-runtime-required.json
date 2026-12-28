@@ -3047,6 +3047,11 @@
         "neverHeading_other": "Never saved for {{count}} sites"
       }
     },
+    "gitSources": {
+      "reviewChanges": "Review {{count}} changes",
+      "reviewChanges_one": "Review {{count}} change",
+      "reviewChanges_other": "Review {{count}} changes"
+    },
     "mcp": {
       "serverCount_one": "{{count}} server",
       "serverCount_other": "{{count}} servers"

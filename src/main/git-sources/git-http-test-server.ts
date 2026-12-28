@@ -1,7 +1,6 @@
 // A real Git server on localhost for tests: `git http-backend` behind Node's HTTP server.
 import { spawn } from 'node:child_process'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
 
 export type GitHttpTestServer = {
   url: string
@@ -61,8 +60,10 @@ export async function startGitHttpTestServer(root: string): Promise<GitHttpTestS
     serve(root, request, response)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  const port = typeof address === 'object' ? address?.port : null
   const handle: GitHttpTestServer = {
-    url: `http://localhost:${(server.address() as AddressInfo).port}`,
+    url: `http://localhost:${port}`,
     credential: null,
     redirect: null,
     close: () =>

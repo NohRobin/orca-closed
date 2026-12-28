@@ -1,0 +1,92 @@
+// Finds the few wiki pages a question is about, so an agent never has to load the whole wiki.
+import type { GitWikiHit } from '../../shared/git-sources/git-wiki'
+import type { GitWikiPage } from './git-wiki-pages'
+
+export type SearchablePage = GitWikiPage & { ref: string }
+
+const MAX_HITS = 5
+const MAX_TERMS = 12
+const SNIPPET_CHARS = 160
+const TITLE_WEIGHT = 8
+const HEADING_WEIGHT = 3
+const MAX_BODY_SCORE = 4
+const HANGUL = /[가-힣]$/
+// A word's stem is part of every form the wiki writes it in (`배포`, `배포는`, `배포를`).
+const PARTICLE =
+  /(?<=[가-힣]{2})(?:에서|으로|까지|부터|에게|은|는|이|가|을|를|에|의|로|와|과|도|만)$/
+
+const folded = (text: string): string => text.normalize('NFC').toLowerCase()
+
+function termsOf(query: string): string[] {
+  const words = folded(query)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+  const long = words.filter((word) => word.length > 1)
+  return [...new Set(long.length > 0 ? long : words)].slice(0, MAX_TERMS)
+}
+
+function occurrences(text: string, term: string): number {
+  let count = 0
+  for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + term.length)) {
+    count += 1
+  }
+  return count
+}
+
+type Indexed = { page: SearchablePage; title: string; headings: string; body: string }
+
+/** The term as the wiki has it: without its particle, then up to two letters shorter (`신청하려면`). */
+function termInPages(term: string, pages: readonly Indexed[]): string | null {
+  const stem = term.replace(PARTICLE, '')
+  const forms = HANGUL.test(stem) ? [stem, stem.slice(0, -1), stem.slice(0, -2)] : [stem]
+  return (
+    forms.find(
+      (form) =>
+        (form === stem || form.length > 1) &&
+        pages.some(({ title, body }) => title.includes(form) || body.includes(form))
+    ) ?? null
+  )
+}
+
+function snippetOf(page: SearchablePage, terms: readonly string[]): string {
+  const text = page.text.normalize('NFC').replace(/\s+/g, ' ').trim()
+  const lower = text.toLowerCase()
+  const at = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0)
+  const start = Math.max(0, Math.min(...at, text.length) - SNIPPET_CHARS / 4)
+  const cut = text.slice(at.length > 0 ? start : 0).slice(0, SNIPPET_CHARS)
+  return `${at.length > 0 && start > 0 ? '…' : ''}${cut}${cut.length === SNIPPET_CHARS ? '…' : ''}`
+}
+
+export function searchGitWiki(pages: readonly SearchablePage[], query: string): GitWikiHit[] {
+  const indexed = pages.map((page): Indexed => {
+    const body = folded(page.text)
+    const headings = body.split('\n').filter((line) => /^#{1,6}\s/.test(line))
+    return { page, title: folded(page.title), headings: headings.join('\n'), body }
+  })
+  const terms = termsOf(query).flatMap((term) => termInPages(term, indexed) ?? [])
+  const weights = new Map(
+    terms.map((term) => {
+      const holding = indexed.filter(
+        ({ title, body }) => title.includes(term) || body.includes(term)
+      )
+      return [term, Math.log(1 + indexed.length / holding.length)]
+    })
+  )
+  const scored = indexed.map(({ page, title, headings, body }) => ({
+    page,
+    score: terms.reduce(
+      (sum, term) =>
+        sum +
+        weights.get(term)! *
+          ((title.includes(term) ? TITLE_WEIGHT : 0) +
+            (headings.includes(term) ? HEADING_WEIGHT : 0) +
+            Math.min(MAX_BODY_SCORE, Math.log2(1 + occurrences(body, term)))),
+      0
+    )
+  }))
+  return scored
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score || (left.page.ref < right.page.ref ? -1 : 1))
+    .slice(0, MAX_HITS)
+    .map(({ page }) => ({ ref: page.ref, title: page.title, snippet: snippetOf(page, terms) }))
+}

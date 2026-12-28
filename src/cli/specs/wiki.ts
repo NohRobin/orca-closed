@@ -1,0 +1,27 @@
+import { CLI_GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import type { CommandSpec } from '../discovery/command-spec'
+
+export const WIKI_COMMAND_SPECS: CommandSpec[] = [
+  {
+    path: ['wiki', 'search'],
+    summary: 'Find pages of the team wikis registered in Orca',
+    usage: 'orca wiki search <words>... [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'query'],
+    positionalArgs: ['query'],
+    variadicPositional: true,
+    repeatableFlags: ['query'],
+    notes: ['Reads the copy from the last refresh, so it works offline.'],
+    examples: ['orca wiki search "배포 절차"']
+  },
+  {
+    path: ['wiki', 'read'],
+    summary: 'Print one team wiki page',
+    usage: 'orca wiki read <ref-or-title> [--offset <characters>] [--json]',
+    allowedFlags: [...CLI_GLOBAL_FLAGS, 'page', 'offset'],
+    positionalArgs: ['page'],
+    variadicPositional: true,
+    repeatableFlags: ['page'],
+    notes: ['A long page prints in parts; pass the offset it names to read on.'],
+    examples: ['orca wiki read "team/agents:배포-가이드.md"']
+  }
+]

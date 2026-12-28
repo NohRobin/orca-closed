@@ -1,9 +1,9 @@
-// Team Git repositories a host pulls skills and MCP servers from. A refresh only downloads and
-// compares; what runs on the computer changes only by an approved apply.
+// Team Git repositories a host pulls skills, MCP servers and wiki pages from. A refresh only downloads and
+// compares; what runs on the computer changes only by an approved apply; wiki pages are read-only material and need none.
 
 export type GitSourceItemKind = 'skill' | 'mcp'
 
-export type GitSourceParts = { skills: boolean; mcp: boolean }
+export type GitSourceParts = { skills: boolean; mcp: boolean; wiki: boolean }
 
 /** Starts the `plugin.key` of a listed MCP server that a repository added; its id follows. */
 export const GIT_SOURCE_SERVER_KEY_PREFIX = 'git-source:'
@@ -70,6 +70,22 @@ export type GitSourceFetchState = {
   error?: { code: GitSourceErrorCode; detail: string; at: string }
 }
 
+type GitSourceWikiPages = { count: number; names: string[] }
+
+/** What the last refresh changed among a wiki's pages, by title. */
+export type GitSourceWikiChanges = {
+  added: GitSourceWikiPages
+  changed: GitSourceWikiPages
+  removed: GitSourceWikiPages
+}
+
+export type GitSourceWikiState = GitSourceFetchState & {
+  pageCount: number
+  changes?: GitSourceWikiChanges
+  /** Why agents don't have the skill that finds wiki pages. */
+  skillProblem?: GitSourceItemReason | 'missing'
+}
+
 export type GitSourceOutcome = 'added' | 'updated' | 'removed' | 'skipped' | 'failed'
 
 export type GitSourceApplyResult = {
@@ -88,6 +104,7 @@ export type GitSourceView = {
   ref: string
   parts: GitSourceParts
   repository: GitSourceFetchState
+  wiki: GitSourceWikiState
   items: GitSourceItem[]
   lastApply?: { at: string; results: GitSourceApplyResult[] }
 }

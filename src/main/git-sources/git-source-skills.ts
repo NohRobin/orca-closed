@@ -48,7 +48,10 @@ export async function readSkillsOnHost(runtime: GitSourceSkillRuntime): Promise<
   }
 }
 
-async function nameTaken(name: string, { installs, roots }: SkillsOnHost): Promise<boolean> {
+export async function skillNameTaken(
+  name: string,
+  { installs, roots }: SkillsOnHost
+): Promise<boolean> {
   if (installs.some((install) => install.name === name && install.state !== 'missing')) {
     return true
   }
@@ -85,7 +88,8 @@ function outcomeOf(result: SkillInstallResult): Awaited<ReturnType<PlannedGitIte
         reason: 'partial',
         detail: result.placements.find(({ status }) => status === 'failed')?.failure?.code ?? detail
       }
-    default:
+    case 'failed':
+    case 'cancelled':
       return { outcome: 'failed', ...(detail ? { detail } : {}) }
   }
 }
@@ -163,7 +167,7 @@ async function newStanding(skill: SnapshotSkill, onHost: SkillsOnHost): Promise<
   if ('reason' in skill) {
     return { change: 'invalid', reason: skill.reason }
   }
-  return (await nameTaken(skill.name, onHost))
+  return (await skillNameTaken(skill.name, onHost))
     ? { change: 'skipped', reason: 'name-taken' }
     : { change: 'add' }
 }
