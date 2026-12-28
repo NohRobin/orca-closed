@@ -9,8 +9,7 @@ import {
   openCodeServerPluginPaths,
   readOpenCodeFile,
   writeOpenCodeTuiPlugin,
-  writeOpenCodeTuiPluginDirectory,
-  type ManagedPlugin
+  writeOpenCodeTuiPluginDirectory
 } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { OPENCODE_MARKER } from '../../agent-hooks/installation/opencode-pi-plugin-hook-files'
 import { hasManagedOpenCodeAccounts } from '../accounts/opencode-managed-account-data-dirs'
@@ -56,9 +55,8 @@ export function writeOpenCodePluginConfig(options: {
   installsTuiPlugin: boolean
   tuiOnlyDirectory: string | undefined
   ownership: 'canonical' | 'overlay'
-  managed?: ManagedPlugin
 }): void {
-  const { configDir, ownership, managed } = options
+  const { configDir, ownership } = options
   const pluginsDir = join(configDir, 'plugins')
   const source = options.getSource()
   if (options.tuiOnlyDirectory) {
@@ -67,7 +65,7 @@ export function writeOpenCodePluginConfig(options: {
   }
   const tuiReports =
     options.installsTuiPlugin &&
-    writeOpenCodeTuiPlugin(pluginsDir, options.pluginFileName, source, ownership, managed)
+    writeOpenCodeTuiPlugin(pluginsDir, options.pluginFileName, source, ownership)
   const paths = openCodeServerPluginPaths(pluginsDir, options.pluginFileName)
   const inspect = (...names: string[]) => inspectFile(join(...names))
   const flat = inspect(paths.flat)

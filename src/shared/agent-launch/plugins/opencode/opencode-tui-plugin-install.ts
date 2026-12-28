@@ -38,8 +38,6 @@ export function readOpenCodeFile(path: string): string | null {
   }
 }
 
-export type ManagedPlugin = { read: (path: string) => string; marker: string }
-
 /**
  * Install the dual-context TUI copy before the server file, whose load-time check decides whether to stand down.
  * Returns false when OpenCode 1.x cannot load the copy.
@@ -48,15 +46,13 @@ export function writeOpenCodeTuiPlugin(
   pluginsDir: string,
   pluginFileName: string,
   source: string,
-  ownership: 'canonical' | 'overlay' = 'canonical',
-  managed?: ManagedPlugin
+  ownership: 'canonical' | 'overlay' = 'canonical'
 ): boolean {
   return writeOpenCodeTuiPluginDirectory(
     pluginsDir,
     openCodeTuiPluginDirName(pluginFileName),
     source,
-    ownership,
-    managed && { ...managed, pluginFileName }
+    ownership
   )
 }
 
@@ -97,39 +93,14 @@ export function writeOpenCodeTuiPluginDirectory(
   pluginsDir: string,
   directoryName: string,
   source: string,
-  ownership: 'canonical' | 'overlay' = 'canonical',
-  managed?: ManagedPlugin & { pluginFileName: string }
+  ownership: 'canonical' | 'overlay' = 'canonical'
 ): boolean {
   const dir = join(pluginsDir, directoryName)
   const entry = join(dir, 'tui.js')
   const { tuiSource, tuiBytes, isDerived } = resolveOpenCodeTuiSource(source, directoryName)
   const isCurrent =
     ownership === 'canonical' ? isInstalledOpenCodePluginCurrent : isOverlayOpenCodePluginCurrent
-  const files = [[entry, tuiSource]]
-  if (managed) {
-    files.push([join(pluginsDir, managed.pluginFileName), source])
-  }
-  // Validate both destinations before changing either one.
-  const changed = files.filter(([path, expected]) => {
-    if (!managed) {
-      return !isCurrent(entry, tuiBytes)
-    }
-    try {
-      const current = managed.read(path)
-      if (current === expected) {
-        return false
-      }
-      if (!current.includes(managed.marker)) {
-        throw Object.assign(new Error('Plugin already exists'), { path, code: 'EEXIST' })
-      }
-    } catch (error) {
-      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
-        throw error
-      }
-    }
-    return true
-  })
-  if (changed.some(([path]) => path === entry)) {
+  if (!isCurrent(entry, tuiBytes)) {
     const write =
       ownership === 'canonical'
         ? writeCanonicalOpenCodePluginAtomically
