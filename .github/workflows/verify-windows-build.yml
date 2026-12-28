@@ -1,7 +1,10 @@
 name: Verify Windows Build
 
-# Runs by hand only. It builds and tests in throwaway runners and never publishes anything.
+# It builds and tests in throwaway runners and never publishes anything. Why the push trigger: GitHub
+# offers a manual run only once this file is on the default branch.
 on:
+  push:
+    branches: [shwhdgns/closed7-integration]
   workflow_dispatch:
     inputs:
       release_version:
@@ -87,13 +90,15 @@ jobs:
           src/main/windows/windows-process-tree-command-line-patch.test.ts
           src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts
 
-      - name: Skill install, update, removal, locked files, HTTP Git and Git Credential Manager
+      - name: Skill install, update, removal, locked files, HTTP Git and plugins, Git Credential Manager
         if: ${{ !cancelled() }}
         shell: bash
         run: >-
           node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
           --config config/vitest.config.ts --maxWorkers=2
           src/main/git-sources
+          src/main/plugins/installation/plugin-http-install.test.ts
+          src/shared/plugins/installation/plugin-git-install-input.test.ts
           src/main/skills/install
           src/main/skills/filesystem
 
@@ -132,7 +137,7 @@ jobs:
       - name: Give this runner's copy the test version
         shell: bash
         env:
-          TEST_VERSION: ${{ inputs.release_version }}
+          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.7' }}
         run: |
           npm pkg set "releaseVersion=$TEST_VERSION"
           node config/scripts/build-identity/release-version.cjs
@@ -174,7 +179,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.7' }}
         run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
 
       - name: Start and stop an agent in the installed app
