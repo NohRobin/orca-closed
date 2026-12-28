@@ -40,6 +40,8 @@ const RAW: Record<string, string> = {
   '/redirect': 'HTTP/1.1 307 Moved\r\nLocation: http://8.8.8.8/\r\nContent-Length: 0\r\n\r\n',
   '/cut': 'HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nabc',
   '/cut-chunk': 'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\nabc',
+  '/junk-chunk': 'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabcJUNK\r\n0\r\n\r\n',
+  '/stalls': 'HTTP/1.1 200 OK\r\n\r\nabc',
   '/no-http': 'nonsense\r\n\r\n'
 }
 
@@ -69,9 +71,12 @@ beforeAll(async () => {
     createSocketServer((socket) => {
       socket.on('error', () => undefined)
       socket.once('data', (bytes) => {
-        const text = RAW[bytes.toString('latin1').split(' ')[1]!]
+        const path = bytes.toString('latin1').split(' ')[1]!
+        const text = RAW[path]
         // Without an answer the request hangs until it's aborted.
-        if (text) {
+        if (path === '/stalls') {
+          socket.write(text!)
+        } else if (text) {
           socket.end(text)
         }
       })
@@ -165,6 +170,8 @@ it('reads each way a body can end, and fails for one that was cut off', async ()
     '/redirect': '307 ',
     '/cut': 'failed',
     '/cut-chunk': 'failed',
+    '/junk-chunk': 'failed',
+    '/stalls': 'failed',
     '/no-http': 'failed',
     '/hangs': 'failed'
   })

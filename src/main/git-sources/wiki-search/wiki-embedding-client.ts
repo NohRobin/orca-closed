@@ -6,7 +6,10 @@ import {
   wikiEmbeddingsUrl,
   type WikiModelInput
 } from '../../../shared/git-sources/wiki-search-model'
-import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
+import {
+  FetchResponseBodyTooLargeError,
+  readFetchResponseBytesWithinLimit
+} from '../../../shared/network/fetch-response-body'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { fetchWithPinnedAddresses } from '../../host/pinned-address-fetch'
 import { resolveOsTrustCa } from '../../network/node-system-ca'
@@ -154,6 +157,9 @@ export async function embedWikiTexts(
     }
     if (deadline.aborted) {
       throw new WikiModelError('timeout')
+    }
+    if (error instanceof FetchResponseBodyTooLargeError) {
+      throw new WikiModelError('bad-response')
     }
     const code = error instanceof Error && 'code' in error ? String(error.code) : ''
     throw new WikiModelError(CERTIFICATE_FAILURE.test(code) ? 'certificate' : 'network')

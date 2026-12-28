@@ -154,7 +154,9 @@ async function* bodyOf(reader: SocketReader, headers: Headers): AsyncGenerator<B
         return
       }
       yield* reader.exactly(count)
-      await reader.line()
+      if (await reader.line()) {
+        throw notHttp()
+      }
     }
   }
   if (length !== null) {
@@ -219,6 +221,8 @@ export async function requestOverSocket(
         async pull(controller) {
           try {
             const { done, value } = await chunks.next()
+            // An aborted socket ends like a finished one, so the body may be cut short.
+            signal?.throwIfAborted()
             if (done) {
               finish()
               controller.close()
