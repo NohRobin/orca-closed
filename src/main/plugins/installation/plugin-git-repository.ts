@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -16,6 +16,7 @@ import {
   pluginGitSupportsBlobFetch
 } from '../../../shared/plugins/installation/plugin-git-arguments'
 import { isSafePluginGitRef } from '../../../shared/plugins/installation/plugin-git-install-input'
+import { removeTree } from '../../../shared/file-write/windows-transient-lock-removal'
 import { readGitCommandFailureText } from '../../../shared/git/commands/git-command-failure-text'
 import { MAX_PLUGIN_TOTAL_BYTES } from '../artifacts/plugin-content-hash'
 import { materializePluginGitTree, type PluginGitObjectFetcher } from './plugin-git-tree'
@@ -221,7 +222,7 @@ async function readPluginGitCommitOnce<T>(
     const value = await read(repository, commit, blobFetcher)
     return { commit, value }
   } finally {
-    await rm(temporaryRoot, { recursive: true, force: true })
+    await removeTree(temporaryRoot)
   }
 }
 
