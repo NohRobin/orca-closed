@@ -78,7 +78,7 @@ async function fillDocuments({ url, branch, folder: documents }) {
   await dialog.getByLabel('저장소 문서(코드와 함께 있는 .md 파일)').click()
   await dialog.getByLabel('브랜치 또는 태그(선택)').fill(branch)
   await dialog.getByLabel('문서 폴더(선택)').fill(documents)
-  await shot(`add-${documents.replaceAll('/', '-')}`)
+  await shot(`add-${documents.replaceAll('\\', '')}`)
   await dialog.getByRole('button', { name: '저장소 추가', exact: true }).click()
   return dialog
 }
@@ -218,7 +218,8 @@ async function screen(gitServer) {
   await openRepositorySettings()
   const dialog = await fillDocuments({ url, branch: 'release/1.0', folder: '없는폴더' })
   const refused = await dialog.getByRole('alert').innerText()
-  await fillDocuments({ url, branch: 'release/1.0', folder: 'docs' })
+  // As people on Windows type a folder.
+  await fillDocuments({ url, branch: 'release/1.0', folder: 'docs\\' })
   await dialog.waitFor({ state: 'hidden' })
   await page.getByText(/^저장소 문서 3개 · 마지막 새로고침/).waitFor()
   await page.getByText(/· release\/1\.0 · docs$/).waitFor()
