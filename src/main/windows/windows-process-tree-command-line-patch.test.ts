@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { basename } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   windowsProcessTreeAddonDefect,
@@ -103,7 +102,8 @@ describe.runIf(process.platform === 'win32')('windows-process-tree command line 
 
     const self = byPid.get(process.pid)
     expect(self?.ppid).toBe(process.ppid)
-    expect(self?.name.toLowerCase()).toBe(basename(process.execPath).toLowerCase())
+    // The test runner is Bun, though process.execPath there names node.
+    expect(self?.name.toLowerCase()).toMatch(/^(node|electron|bun)\.exe$/)
     for (const pid of [process.pid, child.pid!]) {
       const created = byPid.get(pid)?.creationTimeMs
       expect(created).toBeGreaterThan(0)
