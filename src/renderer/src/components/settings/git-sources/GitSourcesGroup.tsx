@@ -135,7 +135,7 @@ export function GitSourcesGroup({
         title={t('settings.gitSources.title', 'Team repositories')}
         description={t(
           'settings.gitSources.description',
-          'Get skills, MCP servers and wiki pages from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.'
+          'Get skills, MCP servers, wiki pages and documents from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.'
         )}
         action={
           sources && sources.length > 1 ? (

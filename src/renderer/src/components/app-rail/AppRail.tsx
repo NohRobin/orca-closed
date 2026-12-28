@@ -1,6 +1,14 @@
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Blocks, BookOpen, CalendarClock, Layers, List, PanelLeftDashed } from 'lucide-react'
+import {
+  Blocks,
+  BookOpen,
+  CalendarClock,
+  Layers,
+  List,
+  NotebookText,
+  PanelLeftDashed
+} from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -234,6 +242,8 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
+      case 'wiki':
+        return t('wiki.title', 'Wiki')
       case 'plugins':
         return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
     }
@@ -252,6 +262,8 @@ export function AppRail({
         return <CalendarClock {...props} />
       case 'skills':
         return <BookOpen {...props} />
+      case 'wiki':
+        return <NotebookText {...props} />
       case 'plugins':
         return <Blocks {...props} />
     }

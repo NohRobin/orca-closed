@@ -39,15 +39,25 @@ export function selectAppRailWidth(state: AppRailSettingsState): number {
 }
 
 /** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
-export const APP_RAIL_DESTINATION_IDS = ['tasks', 'automations', 'skills', 'plugins'] as const
+export const APP_RAIL_DESTINATION_IDS = [
+  'tasks',
+  'automations',
+  'wiki',
+  'skills',
+  'plugins'
+] as const
 export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
 
 type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
 
-/** A rail destination is open with the rail on: the page fills the width and the workspace list body collapses. */
+/**
+ * A rail destination is open with the rail on: the page fills the width and the workspace list body collapses.
+ * The wiki puts its own page list there, so it does this with the rail off too.
+ */
 export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boolean {
   return (
-    selectAppRailVisible(state) && APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView)
+    state.activeView === 'wiki' ||
+    (selectAppRailVisible(state) && APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView))
   )
 }
 

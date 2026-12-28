@@ -1,12 +1,14 @@
 // Finds the few wiki pages a question is about, so an agent never has to load the whole wiki.
-import type { GitWikiHit } from '../../shared/git-sources/git-wiki'
+import type { GitWikiHit, GitWikiHitSection } from '../../shared/git-sources/git-wiki'
 import type { GitWikiPage } from './git-wiki-pages'
+import { wikiSections } from './wiki-search/wiki-sections'
 
 export type SearchablePage = GitWikiPage & { ref: string }
 
 const MAX_HITS = 5
 const MAX_TERMS = 12
 const SNIPPET_CHARS = 160
+const MATCH_CHARS = 400
 const TITLE_WEIGHT = 8
 const HEADING_WEIGHT = 3
 const MAX_BODY_SCORE = 4
@@ -57,12 +59,14 @@ function snippetOf(page: SearchablePage, terms: readonly string[]): string {
   return `${at.length > 0 && start > 0 ? '…' : ''}${cut}${cut.length === SNIPPET_CHARS ? '…' : ''}`
 }
 
+const indexedPage = (page: SearchablePage): Indexed => {
+  const body = folded(page.text)
+  const headings = body.split('\n').filter((line) => /^#{1,6}\s/.test(line))
+  return { page, title: folded(page.title), headings: headings.join('\n'), body }
+}
+
 export function searchGitWiki(pages: readonly SearchablePage[], query: string): GitWikiHit[] {
-  const indexed = pages.map((page): Indexed => {
-    const body = folded(page.text)
-    const headings = body.split('\n').filter((line) => /^#{1,6}\s/.test(line))
-    return { page, title: folded(page.title), headings: headings.join('\n'), body }
-  })
+  const indexed = pages.map(indexedPage)
   const terms = termsOf(query).flatMap((term) => termInPages(term, indexed) ?? [])
   const weights = new Map(
     terms.map((term) => {
@@ -89,4 +93,36 @@ export function searchGitWiki(pages: readonly SearchablePage[], query: string): 
     .sort((left, right) => right.score - left.score || (left.page.ref < right.page.ref ? -1 : 1))
     .slice(0, MAX_HITS)
     .map(({ page }) => ({ ref: page.ref, title: page.title, snippet: snippetOf(page, terms) }))
+}
+
+/** The section of a found page that holds most of the question's words, from its first such line. */
+export function keywordMatch(page: GitWikiPage, query: string): GitWikiHitSection {
+  const own = [indexedPage({ ...page, ref: '' })]
+  const terms = termsOf(query).flatMap((term) => termInPages(term, own) ?? [])
+  let best = { score: 0, heading: '', offset: 0, end: page.text.length }
+  for (const { heading, start, end } of wikiSections(page.text)) {
+    const text = folded(page.text.slice(start, end))
+    const name = folded(heading)
+    const score = terms.reduce(
+      (sum, term) =>
+        sum +
+        (name.includes(term) ? HEADING_WEIGHT : 0) +
+        Math.min(MAX_BODY_SCORE, Math.log2(1 + occurrences(text, term))),
+      0
+    )
+    if (score > best.score) {
+      best = { score, heading, offset: start, end }
+    }
+  }
+  const lines = page.text.slice(best.offset, best.end).split('\n')
+  // The heading's own line says nothing its section doesn't already show.
+  const firstLine = best.heading ? 1 : 0
+  const found = lines.findIndex(
+    (line, at) => at >= firstLine && terms.some((term) => folded(line).includes(term))
+  )
+  const text = lines
+    .slice(found === -1 ? firstLine : found)
+    .join('\n')
+    .slice(0, MATCH_CHARS)
+  return { heading: best.heading, offset: best.offset, text }
 }

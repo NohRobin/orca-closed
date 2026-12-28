@@ -7,9 +7,13 @@ export type IndexedSection = WikiSection & { page: GitWikiPage; hash: string }
 
 const PAGES_PER_TURN = 40
 
+/** A section without the long blanks that hidden parts leave at the ends of its lines. */
+export const sectionText = ({ page, start, end }: IndexedSection): string =>
+  page.text.slice(start, end).replace(/ {3,}$/gm, '')
+
 /** What the model reads for a section: its page's title says what a short section is about. */
-export const sectionInput = ({ page, start, end }: IndexedSection): string =>
-  `${page.title}\n${page.text.slice(start, end)}`
+export const sectionInput = (section: IndexedSection): string =>
+  `${section.page.title}\n${sectionText(section)}`
 
 const known = new WeakMap<readonly GitWikiPage[], Promise<IndexedSection[]>>()
 

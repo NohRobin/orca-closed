@@ -15,12 +15,18 @@ import { isLiveWorkspaceHistoryEntry } from './workspace-navigation-live-entry'
 export const MAX_WORKSPACE_HISTORY = 50
 
 // Why: entries may be page sentinels, not just worktree IDs; names keep the "worktree" prefix for call-site stability.
-export type WorktreeNavHistorySimpleViewEntry = 'tasks' | 'automations' | 'artifacts' | 'skills'
+export type WorktreeNavHistorySimpleViewEntry =
+  | 'tasks'
+  | 'automations'
+  | 'artifacts'
+  | 'skills'
+  | 'wiki'
 const SIMPLE_VIEW_ENTRIES: readonly WorktreeNavHistorySimpleViewEntry[] = [
   'tasks',
   'automations',
   'artifacts',
-  'skills'
+  'skills',
+  'wiki'
 ]
 export type WorktreeNavHistoryTaskDetailEntry = {
   kind: 'task-detail'

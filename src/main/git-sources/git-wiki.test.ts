@@ -1,4 +1,7 @@
 import { expect, it } from 'vitest'
+import { wikiLinks } from '../../shared/git-sources/wiki-links'
+import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
+import { wikiImageInfo } from './git-wiki-images'
 import { giteaWikiTitle } from './git-wiki-pages'
 import { searchGitWiki } from './git-wiki-search'
 
@@ -31,4 +34,48 @@ it('ranks the page a Korean question is about first', () => {
 
 it('finds text typed in a decomposed form', () => {
   expect(found('휴가'.normalize('NFD'))).toEqual(['휴가 규정'])
+})
+
+it('only resolves image references inside the same wiki tree', () => {
+  const origin = { url: 'http://127.0.0.1:3300/git/team/wiki' }
+  const page = { path: 'Home.md', title: 'Home' }
+  const resolver = wikiLinks([], origin)
+  const images: (string | null)[] = []
+  visitWikiReferences(
+    `
+<img src="/images/a.png" width="80" onerror="alert(1)">
+
+[[images/b.png]]
+
+![Raw](http://127.0.0.1:3300/git/team/wiki/wiki/raw/images/c.png)
+
+![Offsite](https://outside.test/images/d.png)
+![Escape](images/%2e%2e/d.png)
+![Network share](images/%5cserver/d.png)
+![Normalized escape](http://127.0.0.1:3300/git/team/wiki/wiki/raw/tmp/../images/e.png)
+
+<picture><source srcset="https://outside.test/hidden.png"></picture>
+`,
+    origin,
+    (node) => {
+      if (node.type === 'image') {
+        images.push(resolver.imagePath(node.url, page))
+      }
+    }
+  )
+  expect(images).toEqual(['images/a.png', 'images/b.png', 'images/c.png', null, null, null, null])
+})
+
+const NS = 'xmlns="http://www.w3.org/2000/svg"'
+it.each([
+  [`<svg ${NS} width="800" height="395px">`, { mime: 'image/svg+xml', width: 800, height: 395 }],
+  [
+    `\uFEFF<?xml version="1.0"?>\n<!-- <svg> -->\n<svg ${NS} width="100%" viewBox="0 0 20,10">`,
+    { mime: 'image/svg+xml', width: 20, height: 10 }
+  ],
+  [`<!DOCTYPE svg [<!ENTITY a "b">]><svg ${NS}>`, null],
+  [`<html><svg ${NS}></svg></html>`, null],
+  ['<svg>', null]
+])('knows a drawing by its content: %s', (text, info) => {
+  expect(wikiImageInfo(Buffer.from(text))).toEqual(info)
 })

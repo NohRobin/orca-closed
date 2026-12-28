@@ -115,6 +115,23 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeSkills,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'skills')
       })),
+    openWikiPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'wiki' })
+        return
+      }
+      get().recordViewVisit('wiki')
+      set((state) => ({
+        activeView: 'wiki',
+        previousViewBeforeWiki:
+          state.activeView === 'wiki' ? state.previousViewBeforeWiki : state.activeView
+      }))
+    },
+    closeWikiPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeWiki,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'wiki')
+      })),
     botTemplateSelected: null,
     selectBotTemplate: (templateId) => set({ botTemplateSelected: templateId }),
     openSkillShare: (shareId) => {

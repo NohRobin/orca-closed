@@ -41,7 +41,7 @@ export async function listGitSources(target: RuntimeClientTarget): Promise<GitSo
 
 export async function addGitSource(
   target: RuntimeClientTarget,
-  input: { url: string; ref: string; parts: GitSourceParts }
+  input: { url: string; ref: string; parts: GitSourceParts; docs?: { folder: string } }
 ): Promise<GitSourceView> {
   return (await callRuntimeRpc<OneSource>(target, 'gitSources.add', input, DOWNLOAD_TIMEOUT)).source
 }

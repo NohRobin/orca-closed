@@ -32,7 +32,11 @@ function hostAndPath(url: string): { host: string; path: string } | null {
 }
 
 /** The address as registered; `id` depends on it alone, so registering it again finds its installs. */
-export function parseGitSourceAddress(input: string, refInput: string): GitSourceAddress {
+export function parseGitSourceAddress(
+  input: string,
+  refInput: string,
+  docs?: { folder: string }
+): GitSourceAddress {
   // A wiki's own address stands for its repository's, with only the wiki wanted.
   const typed = input.trim().replace(/\/+$/, '').replace(WIKI_SUFFIX, '')
   const parsed = SCP_ADDRESS.test(typed) ? null : URL.parse(typed)
@@ -56,12 +60,28 @@ export function parseGitSourceAddress(input: string, refInput: string): GitSourc
     throw new GitSourceError('ref-invalid')
   }
   const identity = [place.host.toLowerCase(), ...segments].join('/')
+  // A ref can't hold `:`, so a repository's documents never share an id with its wiki.
+  const documents = docs ? `:docs:${docs.folder}` : ''
   return {
-    id: createHash('sha256').update(`${identity}#${ref}`).digest('hex').slice(0, 16),
+    id: createHash('sha256').update(`${identity}#${ref}${documents}`).digest('hex').slice(0, 16),
     name: segments.slice(-2).map(decoded).join('/'),
     url,
     ref
   }
+}
+
+/** A folder as Git names it, from what people type or paste. */
+export function parseDocsFolder(input: string): string {
+  const segments = input
+    .trim()
+    .normalize('NFC')
+    .split('/')
+    .filter((segment) => segment && segment !== '.')
+  // eslint-disable-next-line no-control-regex -- No folder in a repository has these.
+  if (segments.some((segment) => segment === '..' || /[\\\u0000-\u001f]/.test(segment))) {
+    throw new GitSourceError('docs-missing', input)
+  }
+  return segments.join('/')
 }
 
 function decoded(segment: string): string {

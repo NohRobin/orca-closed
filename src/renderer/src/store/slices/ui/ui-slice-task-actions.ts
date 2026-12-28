@@ -10,6 +10,7 @@ export function createUiTaskActions(set: UISliceSet, _get: UISliceGet): Partial<
     previousViewBeforeAutomations: 'terminal',
     previousViewBeforeSpace: 'terminal',
     previousViewBeforeSkills: 'terminal',
+    previousViewBeforeWiki: 'terminal',
     pendingSkillShareId: null,
     pendingSkillsSharedView: false,
     previousViewBeforeMobile: 'terminal',

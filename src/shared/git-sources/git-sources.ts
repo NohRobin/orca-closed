@@ -1,6 +1,8 @@
 // Team Git repositories a host pulls skills, MCP servers and wiki pages from. A refresh only downloads and
 // compares; what runs on the computer changes only by an approved apply; wiki pages are read-only material and need none.
 
+import type { WikiDocs } from './wiki-links'
+
 export type GitSourceItemKind = 'skill' | 'mcp'
 
 export type GitSourceParts = { skills: boolean; mcp: boolean; wiki: boolean }
@@ -49,6 +51,8 @@ export const GIT_SOURCE_ERROR_CODES = [
   'url-invalid',
   'url-credentials',
   'ref-invalid',
+  'ref-missing',
+  'docs-missing',
   'external-address',
   'already-registered',
   'not-registered',
@@ -79,8 +83,19 @@ export type GitSourceWikiChanges = {
   removed: GitSourceWikiPages
 }
 
+/** A page or image a download had no room for or can't show. */
+export type GitSourceLeftOut = {
+  path: string
+  /** `file-size`: too large by itself; `limit`: more than fits in all; `format`: not a picture Orca can show. */
+  reason: 'file-size' | 'limit' | 'format'
+}
+
+/** Everything left out by number, and some of it by name. */
+export type GitSourceLeftOuts = { pages: number; images: number; files: GitSourceLeftOut[] }
+
 export type GitSourceWikiState = GitSourceFetchState & {
   pageCount: number
+  leftOut?: GitSourceLeftOuts
   changes?: GitSourceWikiChanges
   /** Why agents don't have the skill that finds wiki pages. */
   skillProblem?: GitSourceItemReason | 'missing'
@@ -103,6 +118,8 @@ export type GitSourceView = {
   url: string
   ref: string
   parts: GitSourceParts
+  /** The pages are the repository's own Markdown files in this folder; `parts.wiki` is then true. */
+  docs?: { folder: string; revision?: WikiDocs['revision'] }
   repository: GitSourceFetchState
   wiki: GitSourceWikiState
   items: GitSourceItem[]

@@ -1,5 +1,6 @@
 // Cuts a wiki page where its headings are. The parts join back into the exact page, so an offset in
 // one is an offset `wiki read` takes, and a heading inside a code block cuts nothing.
+import { splitHeadingId, wikiTextLines } from '../../../shared/git-sources/wiki-shown-text'
 
 export type WikiSection = {
   /** The heading line's own text; empty before a page's first heading. */
@@ -13,37 +14,18 @@ export type WikiSection = {
 export const MAX_SECTION_CHARS = 6_000
 
 const HEADING = /^#{1,6}\s/
-const FENCE = /^\s*(`{3,}|~{3,})(.*)$/
 
 const headingText = (line: string): string =>
-  line
-    .replace(/^#{1,6}\s+/, '')
-    .replace(/\s*\{\/\*.*?\*\/\}/g, '')
+  splitHeadingId(line.replace(/^#{1,6}\s+/, ''))
+    .text.replace(/\s*\{\/\*.*?\*\/\}/g, '')
     .replace(/\s+#+\s*$/, '')
+    .replaceAll('`', '')
     .trim()
-
-function linesOf(text: string): { line: string; at: number }[] {
-  const lines: { line: string; at: number }[] = []
-  for (let at = 0; at < text.length;) {
-    const end = text.indexOf('\n', at)
-    const next = end === -1 ? text.length : end + 1
-    lines.push({ line: text.slice(at, end === -1 ? next : end), at })
-    at = next
-  }
-  return lines
-}
 
 function headingSections(text: string): WikiSection[] {
   const sections: WikiSection[] = [{ heading: '', start: 0, end: text.length }]
-  let fence = ''
-  for (const { line, at } of linesOf(text)) {
-    const [, marks = '', info = ''] = FENCE.exec(line) ?? []
-    if (fence) {
-      const closes = marks.startsWith(fence) && !info.trim()
-      fence = closes ? '' : fence
-    } else if (marks && !(marks[0] === '`' && info.includes('`'))) {
-      fence = marks
-    } else if (HEADING.test(line)) {
+  for (const { line, at, code } of wikiTextLines(text)) {
+    if (!code && HEADING.test(line)) {
       sections.at(-1)!.end = at
       sections.push({ heading: headingText(line), start: at, end: text.length })
     }

@@ -14,7 +14,9 @@ export const GitSourcesAdd = lazyZodSchema(() =>
   z.strictObject({
     url: z.string().trim().min(1).max(2048),
     ref: z.string().trim().max(255).default(''),
-    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean(), wiki: z.boolean() })
+    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean(), wiki: z.boolean() }),
+    /** Reads the repository's own Markdown files instead of its wiki; an empty folder is all of it. */
+    docs: z.strictObject({ folder: z.string().trim().max(1024) }).optional()
   })
 )
 
@@ -25,7 +27,24 @@ export const GitSourcesReview = lazyZodSchema(() =>
 )
 
 export const GitSourcesWikiSearch = lazyZodSchema(() =>
-  z.strictObject({ query: z.string().trim().min(1).max(4000) })
+  z.strictObject({
+    query: z.string().trim().min(1).max(4000),
+    /** Also says where each page is, for the app to open; agents have no use for it. */
+    places: z.boolean().optional()
+  })
+)
+
+export const GitSourcesWikiPage = lazyZodSchema(() =>
+  z.strictObject({ id: SourceId, path: z.string().min(1).max(4096) })
+)
+
+export const GitSourcesWikiImage = lazyZodSchema(() =>
+  z.strictObject({
+    id: SourceId,
+    version: z.string().regex(/^r-[a-f0-9]{16}$/),
+    path: z.string().min(1).max(4096),
+    offset: z.number().int().nonnegative()
+  })
 )
 
 const Prefix = lazyZodSchema(() => z.string().max(500))

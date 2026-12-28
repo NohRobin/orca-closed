@@ -40,6 +40,7 @@ const AutomationsPage = lazy(() => import('../components/automations/Automations
 const ActivityPrototypePage = lazy(() => import('../components/activity/ActivityPrototypePage'))
 const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
+const WikiPage = lazy(() => import('../components/wiki/WikiPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const Terminal = lazy(
@@ -103,6 +104,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
     <>
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPage /> : null}
+      {activeView === 'wiki' ? <WikiPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
@@ -147,11 +149,11 @@ export function AppWorkspaceShell(props: {
     [setOpenWithFocus]
   )
 
+  // These pages put their own list on the frame and draw the card around the rest themselves.
+  const pageOwnsCard = layout.activeView === 'settings' || layout.activeView === 'wiki'
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
-    layout.appRailWidth === 0 &&
-    !(layout.showSidebar && layout.sidebarOpen) &&
-    layout.activeView !== 'settings'
+    layout.appRailWidth === 0 && !(layout.showSidebar && layout.sidebarOpen) && !pageOwnsCard
   // With a docked rail and collapsed sidebar, keep the top 36px on the frame so traffic lights and left controls
   // never cross the card edge; the rounded card starts cleanly below the header row.
   const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
@@ -228,7 +230,7 @@ export function AppWorkspaceShell(props: {
               data-shell-card-inset-left={insetCardLeft ? '' : undefined}
               data-shell-card-below-header={cardBelowHeader ? '' : undefined}
               data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
-              data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
+              data-shell-card-settings={pageOwnsCard ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedSidebarOpen ? (

@@ -55,6 +55,7 @@ const StoredSource = lazyZodSchema(() =>
       mcp: z.boolean(),
       wiki: z.boolean()
     }) satisfies z.ZodType<GitSourceParts>,
+    docs: z.object({ folder: z.string() }).optional(),
     repository: FetchState,
     wiki: WikiState,
     lastApply: z

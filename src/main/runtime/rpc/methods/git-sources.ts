@@ -4,7 +4,9 @@ import {
   GitSourcesList,
   GitSourcesReview,
   GitSourcesTarget,
+  GitSourcesWikiImage,
   GitSourcesWikiModel,
+  GitSourcesWikiPage,
   GitSourcesWikiRead,
   GitSourcesWikiSearch
 } from '../../../../shared/rpc-contract/git-sources-params'
@@ -18,7 +20,13 @@ import {
   reviewGitSourceItem,
   type GitSourceRuntime
 } from '../../../git-sources/git-sources-service'
-import { readGitWikiPage, searchGitWikis } from '../../../git-sources/git-wiki-reader'
+import {
+  listGitWikis,
+  readGitWikiImage,
+  readGitWikiPage,
+  readGitWikiPageView,
+  searchGitWikis
+} from '../../../git-sources/git-wiki-reader'
 import {
   checkWikiModel,
   clearWikiSearch,
@@ -100,7 +108,25 @@ export const GIT_SOURCE_METHODS = [
     name: 'gitSources.wiki.search',
     ...notShared('workspace'),
     params: GitSourcesWikiSearch,
-    handler: ({ query }) => searchGitWikis(query)
+    handler: ({ query, places }) => searchGitWikis(query, places)
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.list',
+    ...notShared('workspace'),
+    params: GitSourcesList,
+    handler: async () => ({ wikis: await listGitWikis() })
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.page',
+    ...notShared('workspace'),
+    params: GitSourcesWikiPage,
+    handler: ({ id, path }) => readGitWikiPageView(id, path)
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.image',
+    ...notShared('workspace'),
+    params: GitSourcesWikiImage,
+    handler: ({ id, version, path, offset }) => readGitWikiImage(id, version, path, offset)
   }),
   defineMethod({
     name: 'gitSources.wiki.model.status',
