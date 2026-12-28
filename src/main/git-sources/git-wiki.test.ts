@@ -73,6 +73,7 @@ it.each([
     `\uFEFF<?xml version="1.0"?>\n<!-- <svg> -->\n<svg ${NS} width="100%" viewBox="0 0 20,10">`,
     { mime: 'image/svg+xml', width: 20, height: 10 }
   ],
+  [`<?xml-stylesheet href="http://x.test/a.css"?><svg ${NS}>`, null],
   [`<!DOCTYPE svg [<!ENTITY a "b">]><svg ${NS}>`, null],
   [`<html><svg ${NS}></svg></html>`, null],
   ['<svg>', null]

@@ -42,7 +42,7 @@ function svgInfo(bytes: Buffer): ImageInfo | null {
     return null
   }
   const [, attributes = ''] =
-    /^\s*(?:<\?xml[^>]*>\s*|<!--(?:(?!-->).)*-->\s*|<!DOCTYPE\s+svg\b[^>[]*>\s*)*<svg\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/is.exec(
+    /^\s*(?:<\?xml\s+version\b[^>]*>\s*|<!--(?:(?!-->).)*-->\s*|<!DOCTYPE\s+svg\b[^>[]*>\s*)*<svg\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/is.exec(
       text
     ) ?? []
   if (!/\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(attributes)) {
