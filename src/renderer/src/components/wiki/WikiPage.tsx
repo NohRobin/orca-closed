@@ -20,8 +20,6 @@ import { wikiTree } from './list/wiki-tree'
 import { WikiLoading, WikiToolbar } from './WikiToolbar'
 import { WikiReading } from './reading/WikiReading'
 import { useWikiVisits } from './use-wiki-visits'
-import { WikiMap } from './map/WikiMap'
-import { mapViewPlace, wikiMapView } from './map/wiki-map-view'
 import { useWikiDocument, useWikiLibrary } from './use-wiki-library'
 import {
   findWikiPage,
@@ -51,8 +49,8 @@ function WikiHostPage({
   const home = useMemo(() => homeWikiPage(list), [list])
   const nodes = useMemo(() => wikiTree(list), [list])
   const visits = useWikiVisits(host, home, wikis !== null)
-  const { place, scroll, map, visit, open } = visits
-  const [showList, setShowList] = useState(!visits.initial?.place && !visits.initial?.map)
+  const { place, scroll, visit, open } = visits
+  const [showList, setShowList] = useState(!visits.initial?.place)
   const current = useMemo(() => (place ? findWikiPage(list, place) : null), [list, place])
   const wiki = list.find(({ id }) => id === place?.id)
   const { view, failed, retry } = useWikiDocument(target, current, wiki?.version, reload)
@@ -65,14 +63,14 @@ function WikiHostPage({
   const hasPages = nodes.some(({ children, page }) => children.length || page)
   const openSettings = (): void => openMcpServersSettings(target)
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
-  const mapWiki =
-    list.find(({ id }) => id === (map?.id ?? place?.id)) ?? list.find(({ pages }) => pages.length)
-  const selected = map ? mapViewPlace(map) : place
-  const shown = useMemo(() => (selected ? findWikiPage(list, selected) : null), [list, selected])
-  const { folders, toggle: toggleFolder } = useWikiFolders(shown)
-  const web = map ? mapWiki : (wiki ?? list[0])
+  const { folders, toggle: toggleFolder } = useWikiFolders(current)
+  const web = wiki ?? list[0]
   const pageUrl =
-    web && shown ? wikiPageWebAddress(web.url, shown.path) : web ? wikiWebAddress(web.url) : null
+    web && current
+      ? wikiPageWebAddress(web.url, current.path)
+      : web
+        ? wikiWebAddress(web.url)
+        : null
 
   const onOpen = useCallback(
     (next: WikiPlace, jump?: WikiJump): void => {
@@ -86,22 +84,6 @@ function WikiHostPage({
     },
     [open]
   )
-  const onPickListed = (next: WikiPlace, jump?: WikiJump): void => {
-    if (map) {
-      visits.setMap(wikiMapView(next.id, next.path))
-      setShowList(false)
-    } else {
-      onOpen(next, jump)
-    }
-  }
-  const onToggleMap = (): void => {
-    if (map) {
-      visits.closeMap()
-    } else if (mapWiki) {
-      visits.openMap(mapWiki.id)
-      setShowList(false)
-    }
-  }
 
   const focusSearch = useCallback((): void => {
     setShowList(true)
@@ -130,11 +112,7 @@ function WikiHostPage({
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      const target = event.target as Node
-      const inList = target === input.current || results.current?.contains(target)
-      if (map && !(inList && query) && visits.stepOutOfMap()) {
-        root.current?.querySelector<HTMLElement>('[data-wiki-map-chart]')?.focus()
-      } else if (query) {
+      if (query) {
         setQuery('')
         focusSearch()
       } else if (!showList && toggleList.current?.checkVisibility()) {
@@ -191,15 +169,10 @@ function WikiHostPage({
     <WikiToolbar
       listButton={toggleList}
       hasPages={hasPages}
-      title={map ? t('wiki.map.title', 'Connection map') : current?.title}
+      title={current?.title}
       pageUrl={pageUrl}
       onList={focusSearch}
       onBack={visits.canGoBack ? visits.goBack : undefined}
-      map={
-        mapWiki?.pages.length
-          ? { open: map !== null, returning: visits.returning, onToggle: onToggleMap }
-          : undefined
-      }
       onRefresh={onRefresh}
       refreshEnabled={list.length > 0 || !!error}
       busy={busy}
@@ -209,17 +182,7 @@ function WikiHostPage({
     />
   )
   const content =
-    map && mapWiki ? (
-      <WikiMap
-        target={target}
-        wiki={mapWiki}
-        view={map}
-        onView={visits.setMap}
-        onFollow={visits.followMap}
-        onRead={onOpen}
-        reload={reload}
-      />
-    ) : current && wiki && view?.text != null ? (
+    current && wiki && view?.text != null ? (
       <WikiReading
         key={wikiPlaceKey(current)}
         target={target}
@@ -337,10 +300,10 @@ function WikiHostPage({
         <div ref={tree} className={cn('min-h-0 flex-1 flex-col', querying ? 'hidden' : 'flex')}>
           <WikiTree
             nodes={nodes}
-            current={selected}
+            current={place}
             openFolders={folders}
             onToggleFolder={toggleFolder}
-            onOpenPage={onPickListed}
+            onOpenPage={onOpen}
             onLeaveTop={() => input.current?.focus()}
           />
         </div>
@@ -350,18 +313,18 @@ function WikiHostPage({
             wikis={list}
             query={query}
             search={search}
-            onOpen={onPickListed}
+            onOpen={onOpen}
             onOpenSettings={openSettings}
           />
         ) : null}
-        {showList && (map || place) ? (
+        {showList && place ? (
           <Button
             variant="ghost"
             size="sm"
             className="m-2 self-start @min-[680px]/wiki:hidden"
             onClick={() => setShowList(false)}
           >
-            {map ? t('wiki.map.return', 'Back to map') : t('wiki.backToPage', 'Back to page')}
+            {t('wiki.backToPage', 'Back to page')}
           </Button>
         ) : null}
       </aside>
@@ -371,7 +334,7 @@ function WikiHostPage({
           showList && hasPages ? 'hidden' : 'flex'
         )}
       >
-        {!map && current && wiki && view?.text != null ? (
+        {current && wiki && view?.text != null ? (
           content
         ) : (
           <>

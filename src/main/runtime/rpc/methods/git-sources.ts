@@ -4,12 +4,10 @@ import {
   GitSourcesList,
   GitSourcesReview,
   GitSourcesTarget,
-  GitSourcesWikiGraph,
   GitSourcesWikiImage,
   GitSourcesWikiModel,
   GitSourcesWikiPage,
   GitSourcesWikiRead,
-  GitSourcesWikiRelations,
   GitSourcesWikiSearch
 } from '../../../../shared/rpc-contract/git-sources-params'
 import {
@@ -24,9 +22,7 @@ import {
 } from '../../../git-sources/git-sources-service'
 import {
   listGitWikis,
-  readGitWikiGraph,
   readGitWikiImage,
-  readGitWikiRelations,
   readGitWikiPage,
   readGitWikiPageView,
   searchGitWikis
@@ -125,19 +121,6 @@ export const GIT_SOURCE_METHODS = [
     ...notShared('workspace'),
     params: GitSourcesWikiPage,
     handler: ({ id, path }) => readGitWikiPageView(id, path)
-  }),
-  defineMethod({
-    name: 'gitSources.wiki.graph',
-    ...notShared('workspace'),
-    params: GitSourcesWikiGraph,
-    handler: ({ id, version }) => readGitWikiGraph(id, version)
-  }),
-  defineMethod({
-    name: 'gitSources.wiki.relations',
-    ...notShared('workspace'),
-    params: GitSourcesWikiRelations,
-    handler: ({ id, version, path, includeSimilar }) =>
-      readGitWikiRelations(id, version, path, includeSimilar)
   }),
   defineMethod({
     name: 'gitSources.wiki.image',

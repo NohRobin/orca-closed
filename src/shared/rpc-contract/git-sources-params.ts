@@ -4,7 +4,6 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 const SourceId = lazyZodSchema(() =>
   z.string().regex(/^[a-f0-9]{16}$/, 'Name a repository by its id')
 )
-const WikiVersion = lazyZodSchema(() => z.string().regex(/^r-[a-f0-9]{16}$/))
 const ItemKind = lazyZodSchema(() => z.enum(['skill', 'mcp']))
 const ItemName = lazyZodSchema(() => z.string().min(1).max(128))
 const Token = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
@@ -40,21 +39,8 @@ export const GitSourcesWikiPage = lazyZodSchema(() =>
 export const GitSourcesWikiImage = lazyZodSchema(() =>
   z.strictObject({
     id: SourceId,
-    version: WikiVersion,
+    version: z.string().regex(/^r-[a-f0-9]{16}$/),
     path: z.string().min(1).max(4096)
-  })
-)
-
-export const GitSourcesWikiGraph = lazyZodSchema(() =>
-  z.strictObject({ id: SourceId, version: WikiVersion })
-)
-
-export const GitSourcesWikiRelations = lazyZodSchema(() =>
-  z.strictObject({
-    id: SourceId,
-    version: WikiVersion,
-    path: z.string().min(1).max(4096),
-    includeSimilar: z.boolean()
   })
 )
 

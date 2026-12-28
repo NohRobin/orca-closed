@@ -1,9 +1,5 @@
 import { setImmediate } from 'node:timers/promises'
-import type {
-  WikiGraph,
-  WikiRelation,
-  WikiRelationLocation
-} from '../../shared/git-sources/git-wiki'
+import type { WikiRelation, WikiRelationLocation } from '../../shared/git-sources/git-wiki'
 import { wikiLinks } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences, wikiMarkdownLink } from '../../shared/git-sources/wiki-markdown'
 import type { GitWikiPage } from './git-wiki-pages'
@@ -216,61 +212,13 @@ function linkIndex(pages: readonly GitWikiPage[], url: string): Promise<LinkInde
   return index
 }
 
-const MAX_OVERVIEW_EDGES = 12_000
-
-export async function wikiGraph(pages: readonly GitWikiPage[], url: string): Promise<WikiGraph> {
-  const index = await linkIndex(pages, url)
-  const positions = new Map(pages.map(({ path }, i) => [path, i]))
-  const outgoing = pages.map(({ path }) =>
-    (index.get(path) ?? []).flatMap((link) =>
-      link.kind === 'outgoing' ? [positions.get(link.path)!] : []
-    )
-  )
-  const linkCount = outgoing.reduce((sum, edges) => sum + edges.length, 0)
-  const edges: WikiGraph['edges'] = []
-  // Give each page a turn before adding more background edges from a hub. Detail uses all its links.
-  let active = outgoing.map((_, from) => from)
-  for (let turn = 0; active.length && edges.length < MAX_OVERVIEW_EDGES; turn += 1) {
-    const next: number[] = []
-    for (const from of active) {
-      const to = outgoing[from]?.[turn]
-      if (to !== undefined) {
-        edges.push([from, to])
-        if (edges.length === MAX_OVERVIEW_EDGES) {
-          break
-        }
-        if (outgoing[from]!.length > turn + 1) {
-          next.push(from)
-        }
-      }
-    }
-    active = next
-  }
-  return {
-    edges,
-    linkCount,
-    headings: pages.map(
-      ({ text }) =>
-        /^# +([^\n]{1,200})(?:\n|$)/
-          .exec(text)?.[1]
-          ?.replace(/ +#+$/, '')
-          .replaceAll('`', '')
-          .trim() ?? null
-    )
-  }
-}
-
 export async function wikiRelations(
   id: string,
   pages: readonly GitWikiPage[],
   url: string,
-  path: string,
-  includeSimilar = true
+  path: string
 ): Promise<WikiRelation[]> {
   const links = (await linkIndex(pages, url)).get(path) ?? []
-  if (!includeSimilar) {
-    return links
-  }
   const similar = await similarPages(
     id,
     pages,
