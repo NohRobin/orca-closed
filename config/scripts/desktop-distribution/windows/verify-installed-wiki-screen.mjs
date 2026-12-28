@@ -9,7 +9,6 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import {
@@ -97,6 +96,25 @@ const article = () => page.locator('article.markdown-body')
 const title = (text) => article().getByRole('heading', { level: 1, name: text, exact: true })
 const row = (key) => page.locator(`[data-wiki-row=${JSON.stringify(key)}]`)
 
+/** Rows follow a scroll later, on a slow computer much later: waits until they fill what is in view. */
+async function rowsDrawn(tree) {
+  for (const end = Date.now() + 20_000; Date.now() < end;) {
+    const view = tree.getBoundingClientRect()
+    const last = Math.min(view.bottom, tree.firstElementChild.getBoundingClientRect().bottom)
+    let filled = view.top
+    for (const one of tree.querySelectorAll('[data-wiki-row]')) {
+      const { top, bottom } = one.getBoundingClientRect()
+      if (top <= filled + 16) {
+        filled = Math.max(filled, bottom)
+      }
+    }
+    if (filled >= last - 16) {
+      return
+    }
+    await new Promise((done) => setTimeout(done, 20))
+  }
+  throw new Error('The rows in view were not drawn')
+}
 /** Finds a row the way the list shows it: only those near the screen exist. */
 async function shownRow(key) {
   const tree = page.getByRole('tree', { name: '위키 문서' })
@@ -106,7 +124,7 @@ async function shownRow(key) {
       return y > element.scrollHeight
     }, top)
     expect(`No row ${key}`, !over, await tree.innerText())
-    await delay(40)
+    await tree.evaluate(rowsDrawn)
   }
   return row(key)
 }
