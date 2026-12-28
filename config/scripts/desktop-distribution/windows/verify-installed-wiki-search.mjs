@@ -95,12 +95,13 @@ async function publish(name, files) {
   await git('push', '--quiet', join(served, 'team', `${name}.git`), 'HEAD:main')
 }
 
+// The path is written in: a terminal host kept from an earlier launch has that launch's environment.
 const WINDOWS_AGENT = `
 using System; using System.IO; using System.Threading;
 public static class Agent {
   public static int Main(string[] args) {
     if (Array.IndexOf(args, "--version") >= 0) { Console.WriteLine("1.18.2"); return 0; }
-    var file = Path.Combine(Environment.GetEnvironmentVariable("ORCA_CHECK_RECORDS"), Guid.NewGuid().ToString() + ".json");
+    var file = Path.Combine(${JSON.stringify(records)}, Guid.NewGuid().ToString() + ".json");
     File.WriteAllText(file + ".tmp", Environment.GetEnvironmentVariable("OPENCODE_CONFIG_CONTENT") ?? "{}"); File.Move(file + ".tmp", file);
     Thread.Sleep(Timeout.Infinite); return 0;
   }
@@ -116,7 +117,6 @@ fs.renameSync(file + '.tmp', file); setInterval(() => {}, 60000)
 const env = {
   ...process.env,
   PATH: `${bin}${delimiter}${process.env.PATH}`,
-  ORCA_CHECK_RECORDS: records,
   ORCA_BACKGROUND_LAUNCH: '1'
 }
 let desktop
