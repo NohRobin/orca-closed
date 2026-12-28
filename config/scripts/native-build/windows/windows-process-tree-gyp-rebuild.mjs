@@ -31,6 +31,8 @@ const SNAPSHOT_CREATION_TIME_MARKER = 'NtQuerySystemInformation'
 export const SNAPSHOT_CREATION_TIME_EXPORT = 'getSnapshotProcessCreationTime'
 
 const CREATION_TIME_PATCH_MARKERS = [
+  // Without it, exiting during a table read aborts the app.
+  ['binding.gyp', 'NODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS'],
   ['src/process.h', 'CREATIONTIME = 4'],
   ['src/process.h', 'ULONGLONG creationTimeMs'],
   // The table reads creation times from the process snapshot: OpenProcess misses other accounts' processes.
