@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useSettingsHostLabel } from '../host-scope/use-host-setting'
+import { GitSourcesGroup } from '../git-sources/GitSourcesGroup'
 import type { McpServerSubPage } from './mcp-server-sub-page'
 import { McpServersPane } from './McpServersPane'
 import { McpServerPage } from './McpServerPage'
@@ -99,12 +100,15 @@ export function McpServersSettings({
       onBack={back}
     />
   ) : (
-    <McpServersPane
-      target={target}
-      hostName={hostName}
-      onOpenServer={(id, title, intent) =>
-        onOpenServer({ id, title, host, ...(intent?.enterKey ? { enterKey: true } : {}) })
-      }
-    />
+    <>
+      <McpServersPane
+        target={target}
+        hostName={hostName}
+        onOpenServer={(id, title, intent) =>
+          onOpenServer({ id, title, host, ...(intent?.enterKey ? { enterKey: true } : {}) })
+        }
+      />
+      <GitSourcesGroup target={target} />
+    </>
   )
 }

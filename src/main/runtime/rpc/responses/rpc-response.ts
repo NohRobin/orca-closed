@@ -4,6 +4,8 @@ import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/bran
 import { BotItemError } from '../../../bots/bot-item-error'
 import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { AgentConversationRefusal } from '../../agent-conversations/agent-conversation-refusal'
+import { GitSourceError } from '../../../git-sources/git-source-error'
+import { GIT_SOURCE_RPC_ERROR_PREFIX } from '../../../../shared/git-sources/git-sources'
 import { McpServersError } from '../../../mcp-servers/mcp-servers-error'
 import { SparsePresetValidationError } from '../../../../shared/worktree/creation/sparse-preset-failure'
 import {
@@ -195,6 +197,9 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
   if (error instanceof AgentConversationRefusal) {
     // Each is refused before anything is sent, so a retry would not change the outcome.
     return errorResponse(id, meta, error.code, message, { effectsApplied: false })
+  }
+  if (error instanceof GitSourceError) {
+    return errorResponse(id, meta, `${GIT_SOURCE_RPC_ERROR_PREFIX}${error.code}`, message)
   }
   if (error instanceof McpServersError) {
     return errorResponse(id, meta, error.code, message)

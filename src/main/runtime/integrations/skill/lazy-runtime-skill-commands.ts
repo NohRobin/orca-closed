@@ -146,6 +146,12 @@ export class LazyRuntimeSkillCommands implements RuntimeSkillCommandOwner {
     return (await loadSkillCommands(this)).installSharedSkillRequest(...args)
   }
 
+  async installTrustedSkillArchive(
+    ...args: Parameters<RuntimeSkillCommandOwner['installTrustedSkillArchive']>
+  ) {
+    return (await loadSkillCommands(this)).installTrustedSkillArchive(...args)
+  }
+
   async installSharedSkillBundleRequest(
     ...args: Parameters<RuntimeSkillCommandOwner['installSharedSkillBundleRequest']>
   ) {

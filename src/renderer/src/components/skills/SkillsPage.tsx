@@ -49,6 +49,7 @@ import { skillDeleteActionLabel } from './deletion/skill-delete-copy'
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
 import { appStoreActions } from '@/store/actions'
+import { openMcpServersSettings } from '@/components/settings/navigation/open-mcp-servers-settings'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
 const NO_FILTERS: SkillsFilterState = {
@@ -226,6 +227,9 @@ export default function SkillsPage(): React.JSX.Element {
           skillCount={totalCount}
           refreshing={loading}
           onRefresh={refreshSkills}
+          onOpenTeamRepositories={
+            runtimeTarget ? () => openMcpServersSettings(runtimeTarget) : undefined
+          }
           sourceEntries={sourceEntries}
           scannedSourceCount={scannedSkillSourceCount(sourceEntries)}
           hostLabel={local ? null : hostLabel}

@@ -9,11 +9,7 @@ const inventory = prefixRpcMethodGroup(
       import('./bot-groups'),
       import('./mcp-stale-sessions')
     ])
-    return [
-      bots.BOT_LIST_METHOD,
-      ...groups.BOT_GROUP_METHODS,
-      sessions.MCP_STALE_SESSIONS_METHOD
-    ]
+    return [bots.BOT_LIST_METHOD, ...groups.BOT_GROUP_METHODS, sessions.MCP_STALE_SESSIONS_METHOD]
   },
   { exactNames: ['bots.list', 'mcpServers.sessions.stale'] }
 )
@@ -27,6 +23,10 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
       return BOT_RPC_METHODS.filter((method) => !inventory.matches(method.name))
     },
     { exactNames: ['worktree.releaseBotHome'] }
+  ),
+  prefixRpcMethodGroup(
+    ['gitSources.'],
+    async () => (await import('./git-sources')).GIT_SOURCE_METHODS
   ),
   prefixRpcMethodGroup(
     ['emulator.'],

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { removeTempDirs } from '../../../shared/testing/remove-temp-dirs.test-support'
-import { abortPluginGitForShutdown, runPluginGit } from './plugin-git-repository'
+import { abortPluginGitForShutdown, runPluginGit } from './plugin-git-process'
 
 const roots: string[] = []
 afterEach(async () => {

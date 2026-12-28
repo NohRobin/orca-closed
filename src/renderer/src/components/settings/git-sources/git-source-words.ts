@@ -1,0 +1,160 @@
+import type { Translate } from '@/i18n/use-translate'
+import type {
+  GitSourceApplyResult,
+  GitSourceErrorCode,
+  GitSourceItem,
+  GitSourceItemReason,
+  GitSourceOutcome
+} from '../../../../../shared/git-sources/git-sources'
+
+export function gitSourceErrorText(
+  { code, detail }: { code: GitSourceErrorCode; detail: string },
+  t: Translate
+): string {
+  switch (code) {
+    case 'url-invalid':
+      return t(
+        'settings.gitSources.error.urlInvalid',
+        'Enter a repository’s full address, such as http://git.example.internal/team/agents or git@git.example.internal:team/agents.git.'
+      )
+    case 'url-credentials':
+      return t(
+        'settings.gitSources.error.urlCredentials',
+        'Remove the user name, password or token from the address. Orca signs in with this computer’s Git credentials or SSH key.'
+      )
+    case 'ref-invalid':
+      return t('settings.gitSources.error.refInvalid', 'Check the branch or tag name.')
+    case 'external-address':
+      return t(
+        'settings.gitSources.error.externalAddress',
+        '{{host}} isn’t recognized as a company network address, so Orca didn’t connect. If it is one, add the host name without its port to the ORCA_INTERNAL_MODEL_HOSTS environment variable and restart Orca.',
+        { host: detail }
+      )
+    case 'already-registered':
+      return t('settings.gitSources.error.alreadyRegistered', 'This repository is already added.')
+    case 'not-registered':
+      return t(
+        'settings.gitSources.error.notRegistered',
+        'This repository was removed. Reopen this page to see the current list.'
+      )
+    case 'access':
+      return t(
+        'settings.gitSources.error.access',
+        'The Git server refused access, or the repository doesn’t exist. Check the address, then sign in to it once with git clone in a terminal and try again.'
+      )
+    case 'network':
+      return t(
+        'settings.gitSources.error.network',
+        'Can’t connect to the Git server. Check the company network and the address.'
+      )
+    case 'too-large':
+      return t(
+        'settings.gitSources.error.tooLarge',
+        'The repository is too large for Orca to read.'
+      )
+    case 'state-unreadable':
+      return t(
+        'settings.gitSources.error.stateUnreadable',
+        'Orca can’t read its saved repository data. Nothing was changed.'
+      )
+    case 'failed':
+      return t('settings.gitSources.error.failed', 'Couldn’t finish: {{detail}}', { detail })
+  }
+}
+
+export function gitSourceReasonText(
+  reason: GitSourceItemReason | 'stale' | 'partial',
+  t: Translate
+): string {
+  switch (reason) {
+    case 'edited':
+      return t('settings.gitSources.reason.edited', 'You edited it, so Orca keeps your version')
+    case 'edited-and-removed':
+      return t(
+        'settings.gitSources.reason.editedAndRemoved',
+        'Deleted from the repository, but you edited it, so Orca keeps your version'
+      )
+    case 'name-taken':
+      return t(
+        'settings.gitSources.reason.nameTaken',
+        'You already have one with this name, so Orca left yours as it is'
+      )
+    case 'link':
+      return t('settings.gitSources.reason.link', 'It contains a symbolic link or a submodule')
+    case 'unsafe-path':
+      return t(
+        'settings.gitSources.reason.unsafePath',
+        'A file name can’t be used on every computer'
+      )
+    case 'too-large':
+      return t(
+        'settings.gitSources.reason.tooLarge',
+        'It’s too large: 4 MB per file, 512 files and 32 MB in all'
+      )
+    case 'bad-name':
+      return t(
+        'settings.gitSources.reason.badName',
+        'Use only lowercase letters, numbers and hyphens in the name'
+      )
+    case 'name-mismatch':
+      return t(
+        'settings.gitSources.reason.nameMismatch',
+        'The folder name differs from the name in SKILL.md'
+      )
+    case 'no-skill-file':
+      return t('settings.gitSources.reason.noSkillFile', 'The folder has no SKILL.md')
+    case 'no-metadata':
+      return t(
+        'settings.gitSources.reason.noMetadata',
+        'SKILL.md doesn’t start with a name and description'
+      )
+    case 'stale':
+      return t('settings.gitSources.reason.stale', 'It changed after your review. Review it again')
+    case 'partial':
+      return t('settings.gitSources.reason.partial', 'Only some agents got the change')
+  }
+}
+
+export function gitSourceChangeText(change: GitSourceItem['change'], t: Translate): string {
+  switch (change) {
+    case 'add':
+      return t('settings.gitSources.change.add', 'Add')
+    case 'update':
+      return t('settings.gitSources.change.update', 'Update')
+    case 'remove':
+      return t('settings.gitSources.change.remove', 'Remove')
+    case 'current':
+      return t('settings.gitSources.change.current', 'Up to date')
+    case 'skipped':
+      return t('settings.gitSources.change.skipped', 'Skipped')
+    case 'invalid':
+      return t('settings.gitSources.change.invalid', 'Can’t use')
+  }
+}
+
+export function gitSourceKindText(_kind: GitSourceItem['kind'], t: Translate): string {
+  return t('settings.gitSources.kind.skill', 'Skill')
+}
+
+export const isPendingGitSourceItem = ({ change }: GitSourceItem): boolean =>
+  change === 'add' || change === 'update' || change === 'remove'
+
+/** What the last apply did, with every outcome counted so a failure is never left out. */
+export function gitSourceApplySummary(
+  results: readonly GitSourceApplyResult[],
+  t: Translate
+): string {
+  const count = (outcome: GitSourceOutcome): number =>
+    results.filter((result) => result.outcome === outcome).length
+  return t(
+    'settings.gitSources.applied.summary',
+    'Added {{added}}, updated {{updated}}, removed {{removed}}, skipped {{skipped}}, failed {{failed}}',
+    {
+      added: count('added'),
+      updated: count('updated'),
+      removed: count('removed'),
+      skipped: count('skipped'),
+      failed: count('failed')
+    }
+  )
+}

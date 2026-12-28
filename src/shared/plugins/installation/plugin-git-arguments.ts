@@ -25,6 +25,15 @@ export function pluginGitConfigArgs(emptyHooksPath: string): string[] {
   ])
 }
 
+/** For a repository whose host the caller checked: a redirect could lead to one it never did. */
+export function checkedHostGitConfigArgs(allowHttp: boolean): string[] {
+  return [
+    '-c',
+    'http.followRedirects=false',
+    ...(allowHttp ? ['-c', 'protocol.http.allow=always'] : [])
+  ]
+}
+
 // Commit and trees only; blobs are fetched on demand.
 const BLOBLESS_FILTER = '--filter=blob:none'
 

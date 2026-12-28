@@ -146,9 +146,9 @@ function installWillQuitHandler(): void {
     const updateQuitInProgress = isQuittingForUpdate()
     const isBackendOwned = ORCA_DESKTOP_CORE_OWNER_IS_BACKEND && !state.isServeMode
     const hasDesktopCore = !isBackendOwned && Boolean(state.core.runtime || state.store)
-    // Not awaited: signals catalog git to stop without delaying quit; the startup sweep catches leftovers.
-    if (hasDesktopCore && (state.core.pluginService || state.core.pendingPluginInitialization)) {
-      void import('../../plugins/installation/plugin-git-repository')
+    // Not awaited: signals plugin and team-repository git to stop without delaying quit; the startup sweep catches leftovers.
+    if (hasDesktopCore) {
+      void import('../../plugins/installation/plugin-git-process')
         .then(({ abortPluginGitForShutdown }) => abortPluginGitForShutdown())
         .catch(() => {})
     }

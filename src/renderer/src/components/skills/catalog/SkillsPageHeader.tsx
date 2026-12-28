@@ -1,4 +1,5 @@
-import { Trash2 } from 'lucide-react'
+import { FolderGit2, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -18,6 +19,7 @@ export function SkillsPageHeader({
   onClose,
   refreshing,
   onRefresh,
+  onOpenTeamRepositories,
   deleteSupported,
   deleteUnsupportedReason,
   onStartDelete
@@ -25,6 +27,8 @@ export function SkillsPageHeader({
   skillCount: number | null
   refreshing: boolean
   onRefresh: () => void
+  /** Opens where skills come from a Git repository; absent until the host is known. */
+  onOpenTeamRepositories?: () => void
   sourceEntries: readonly SkillSourceInventoryEntry[]
   scannedSourceCount: number
   hostLabel: string | null
@@ -58,6 +62,12 @@ export function SkillsPageHeader({
       }
       actions={
         <>
+          {onOpenTeamRepositories ? (
+            <Button variant="ghost" size="sm" onClick={onOpenTeamRepositories}>
+              <FolderGit2 />
+              {t('settings.gitSources.title', 'Team repositories')}
+            </Button>
+          ) : null}
           <RailPageRefreshButton
             label={t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}
             busy={refreshing}

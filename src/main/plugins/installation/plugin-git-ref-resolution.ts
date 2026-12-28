@@ -20,7 +20,7 @@ import type {
   PluginGitResolution,
   PluginGitSourceResolution
 } from '../../../shared/plugins/installation/plugin-git-resolution'
-import { runPluginGit } from './plugin-git-repository'
+import { runPluginGit } from './plugin-git-process'
 import { PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
 const SHA1_COMMIT_PATTERN = /^[0-9a-f]{40}$/

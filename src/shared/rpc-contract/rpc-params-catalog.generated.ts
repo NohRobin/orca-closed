@@ -441,6 +441,13 @@ import {
   TerminalArtifactFileWrite
 } from './filesystem/files-terminal-artifact-params'
 import {
+  GitSourcesAdd,
+  GitSourcesApply,
+  GitSourcesList,
+  GitSourcesReview,
+  GitSourcesTarget
+} from './git-sources-params'
+import {
   AgentCliAutoPlanParams,
   AgentCliAutoResultParams,
   AgentCliAutoRunParams,
@@ -1518,6 +1525,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.undoLocalBaseBranchSync': GitLocalBaseBranchSyncOperation,
   'git.unstage': GitFilePath,
   'git.upstreamStatus': GitUpstreamStatusParams,
+  'gitSources.add': GitSourcesAdd,
+  'gitSources.apply': GitSourcesApply,
+  'gitSources.list': GitSourcesList,
+  'gitSources.refresh': GitSourcesTarget,
+  'gitSources.remove': GitSourcesTarget,
+  'gitSources.review': GitSourcesReview,
   'gitea.request': GiteaParams,
   'host.declareAccount': DeclareOrcaAccountParamsSchema,
   'host.declareClient': OrcadDeclareClientParamsSchema,

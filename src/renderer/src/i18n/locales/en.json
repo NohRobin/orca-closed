@@ -3091,6 +3091,94 @@
       "keyboardShortcuts": "Keyboard shortcuts",
       "privacySecurity": "Privacy & security",
       "usageAccounts": "Usage & accounts"
+    },
+    "gitSources": {
+      "review": {
+        "title": "Review changes from {{name}}",
+        "description": "Skills can make agents run commands on this computer. Apply only what you’ve read and trust.",
+        "apply": "Apply {{count}} selected",
+        "executable": "Runs as a program",
+        "fileAdded": "New file",
+        "fileRemoved": "Deleted file",
+        "fileChanged": "Changed file",
+        "binary": "This isn’t a text file, so it can’t be shown.",
+        "truncated": "This file is long, so only its start is shown. Read the rest in the repository before you approve it.",
+        "include": "Include {{name}}"
+      },
+      "cancel": "Cancel",
+      "remove": {
+        "title": "Remove {{name}}?",
+        "description": "Orca uninstalls what this repository installed. Anything you edited stays on this computer.",
+        "confirm": "Remove",
+        "action": "Remove repository…"
+      },
+      "title": "Team repositories",
+      "description": "Get skills from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.",
+      "refreshAll": "Refresh all",
+      "add": {
+        "open": "Add a repository",
+        "title": "Add a team repository",
+        "description": "Orca downloads and compares the contents. Nothing is installed until you approve it.",
+        "url": "Repository address",
+        "signIn": "Orca signs in with this computer’s Git credentials or SSH key and doesn’t store a password or token.",
+        "plainHttp": "With http, your sign-in details travel unencrypted. Use it only on the company network.",
+        "ref": "Branch or tag (optional)",
+        "defaultBranch": "Default branch",
+        "busy": "Reading…",
+        "submit": "Add repository"
+      },
+      "reviewChanges": "Review {{count}} changes",
+      "reviewChanges_one": "Review {{count}} change",
+      "reviewChanges_other": "Review {{count}} changes",
+      "refresh": "Refresh",
+      "more": "More actions for {{name}}",
+      "refreshedAt": "Last refreshed {{when}} · {{commit}}",
+      "neverRefreshed": "Not downloaded yet",
+      "keptCopy": "The last downloaded copy stays in use.",
+      "applied": {
+        "at": "Last applied {{when}}: {{summary}}",
+        "summary": "Added {{added}}, updated {{updated}}, removed {{removed}}, skipped {{skipped}}, failed {{failed}}"
+      },
+      "itemSummary": "{{total}} items: {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used",
+      "empty": "No skills found under skills/ in this repository.",
+      "error": {
+        "urlInvalid": "Enter a repository’s full address, such as http://git.example.internal/team/agents or git@git.example.internal:team/agents.git.",
+        "urlCredentials": "Remove the user name, password or token from the address. Orca signs in with this computer’s Git credentials or SSH key.",
+        "refInvalid": "Check the branch or tag name.",
+        "externalAddress": "{{host}} isn’t recognized as a company network address, so Orca didn’t connect. If it is one, add the host name without its port to the ORCA_INTERNAL_MODEL_HOSTS environment variable and restart Orca.",
+        "alreadyRegistered": "This repository is already added.",
+        "notRegistered": "This repository was removed. Reopen this page to see the current list.",
+        "access": "The Git server refused access, or the repository doesn’t exist. Check the address, then sign in to it once with git clone in a terminal and try again.",
+        "network": "Can’t connect to the Git server. Check the company network and the address.",
+        "tooLarge": "The repository is too large for Orca to read.",
+        "stateUnreadable": "Orca can’t read its saved repository data. Nothing was changed.",
+        "failed": "Couldn’t finish: {{detail}}"
+      },
+      "reason": {
+        "edited": "You edited it, so Orca keeps your version",
+        "editedAndRemoved": "Deleted from the repository, but you edited it, so Orca keeps your version",
+        "nameTaken": "You already have one with this name, so Orca left yours as it is",
+        "link": "It contains a symbolic link or a submodule",
+        "unsafePath": "A file name can’t be used on every computer",
+        "tooLarge": "It’s too large: 4 MB per file, 512 files and 32 MB in all",
+        "badName": "Use only lowercase letters, numbers and hyphens in the name",
+        "nameMismatch": "The folder name differs from the name in SKILL.md",
+        "noSkillFile": "The folder has no SKILL.md",
+        "noMetadata": "SKILL.md doesn’t start with a name and description",
+        "stale": "It changed after your review. Review it again",
+        "partial": "Only some agents got the change"
+      },
+      "change": {
+        "add": "Add",
+        "update": "Update",
+        "remove": "Remove",
+        "current": "Up to date",
+        "skipped": "Skipped",
+        "invalid": "Can’t use"
+      },
+      "kind": {
+        "skill": "Skill"
+      }
     }
   },
   "menu": {

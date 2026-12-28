@@ -10,6 +10,7 @@ import { SESSION_TAB_METHODS } from './session-tabs/session-tabs'
 import { BOT_RPC_METHODS } from './bot-rpc-methods'
 import { SPEECH_METHODS } from './speech/speech'
 import { EMULATOR_METHODS } from './emulator/emulator'
+import { GIT_SOURCE_METHODS } from './git-sources'
 import { GITEA_METHODS } from './source-control/gitea'
 import { HOSTED_REVIEW_METHODS } from './source-control/reviews/hosted-review'
 import { COMPUTER_METHODS } from './computer/computer'
@@ -122,6 +123,7 @@ const SERVICE_RPC_METHODS = [
   ...SESSION_TAB_METHODS,
   ...SPEECH_METHODS,
   ...EMULATOR_METHODS,
+  ...GIT_SOURCE_METHODS,
   ...GITEA_METHODS,
   ...HOSTED_REVIEW_METHODS,
   ...COMPUTER_METHODS,

@@ -94,6 +94,7 @@ export type RuntimeSkillCommandSurface = {
     request: SkillInstallRequest,
     signal?: AbortSignal
   ): Promise<SkillInstallResult>
+  installTrustedSkillArchive(request: SkillInstallRequest): Promise<SkillInstallResult>
   installSharedSkillBundleRequest(
     request: SkillBundleInstallRequest,
     signal?: AbortSignal,

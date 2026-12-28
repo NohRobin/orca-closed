@@ -82,7 +82,8 @@ export class RuntimeSkillInstallCommands {
   }
   private async executeInstall(
     request: SkillInstallRequest,
-    signal: AbortSignal
+    signal: AbortSignal,
+    allowTrustedLocalFile = false
   ): Promise<SkillInstallResult> {
     await this.refuseSshDestination(request.destination)
     await this.host.skillTransactionRecovery
@@ -99,11 +100,16 @@ export class RuntimeSkillInstallCommands {
       stateDirectory: this.userDataPath(),
       allowedDownloadOrigins: [...new Set(origins)],
       requireHttps: this.host.isPackaged(),
+      allowTrustedLocalFile,
       resolveStagedUpload: (uploadId, identity) => this.requireUploads().take(uploadId, identity),
       detectProviders: detectInstalledAgentsWithShellPathHydration,
       resolveProviderRootOverrides: (destination) => this.roots(destination),
       signal
     })
+  }
+  /** Installs an archive this process wrote itself; no RPC method may pass a caller's path here. */
+  installTrustedSkillArchive(request: SkillInstallRequest): Promise<SkillInstallResult> {
+    return this.executeInstall(request, new AbortController().signal, true)
   }
   async installSharedSkillRequest(
     request: SkillInstallRequest,

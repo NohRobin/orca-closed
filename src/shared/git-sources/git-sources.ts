@@ -1,0 +1,95 @@
+// Team Git repositories a host pulls skills from. A refresh only downloads and compares; what runs on
+// the computer changes only by an approved apply.
+
+export type GitSourceItemKind = 'skill'
+
+export type GitSourceParts = { skills: boolean }
+
+/** What applying the item would do; `skipped` and `invalid` never apply. */
+export type GitSourceChange = 'add' | 'update' | 'remove' | 'current' | 'skipped' | 'invalid'
+
+export const GIT_SOURCE_ITEM_REASONS = [
+  // skipped
+  'edited',
+  'edited-and-removed',
+  'name-taken',
+  // invalid
+  'link',
+  'unsafe-path',
+  'too-large',
+  'bad-name',
+  'name-mismatch',
+  'no-skill-file',
+  'no-metadata'
+] as const
+export type GitSourceItemReason = (typeof GIT_SOURCE_ITEM_REASONS)[number]
+
+export type GitSourceItem = {
+  kind: GitSourceItemKind
+  name: string
+  change: GitSourceChange
+  reason?: GitSourceItemReason
+  detail: string
+  /** Names the exact content the user reviews; an apply with an older one is refused. */
+  token: string
+}
+
+export const GIT_SOURCE_ERROR_CODES = [
+  'url-invalid',
+  'url-credentials',
+  'ref-invalid',
+  'external-address',
+  'already-registered',
+  'not-registered',
+  'access',
+  'network',
+  'too-large',
+  'state-unreadable',
+  'failed'
+] as const
+export type GitSourceErrorCode = (typeof GIT_SOURCE_ERROR_CODES)[number]
+
+/** The RPC error code of a refused gitSources call, whose message then holds the detail. */
+export const GIT_SOURCE_RPC_ERROR_PREFIX = 'git_source_'
+
+/** One download's standing: the last good copy stays in use while `error` is set. */
+export type GitSourceFetchState = {
+  commit?: string
+  refreshedAt?: string
+  error?: { code: GitSourceErrorCode; detail: string; at: string }
+}
+
+export type GitSourceOutcome = 'added' | 'updated' | 'removed' | 'skipped' | 'failed'
+
+export type GitSourceApplyResult = {
+  kind: GitSourceItemKind
+  name: string
+  outcome: GitSourceOutcome
+  /** `stale`: the content changed after the review. */
+  reason?: GitSourceItemReason | 'stale' | 'partial'
+  detail?: string
+}
+
+export type GitSourceView = {
+  id: string
+  name: string
+  url: string
+  ref: string
+  parts: GitSourceParts
+  repository: GitSourceFetchState
+  items: GitSourceItem[]
+  lastApply?: { at: string; results: GitSourceApplyResult[] }
+}
+
+export type GitSourceDiffLine = { type: 'context' | 'added' | 'removed' | 'gap'; text: string }
+
+export type GitSourceFileReview = {
+  path: string
+  status: 'added' | 'changed' | 'removed'
+  executable: boolean
+  /** Null for a binary file, which has no lines to show. */
+  lines: GitSourceDiffLine[] | null
+  truncated: boolean
+}
+
+export type GitSourceReview = { token: string; files: GitSourceFileReview[] }

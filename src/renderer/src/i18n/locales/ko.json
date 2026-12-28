@@ -2027,6 +2027,94 @@
         "readFailed": "구성을 읽을 수 없습니다: {{message}}",
         "readFileFallback": "구성 파일을 읽을 수 없습니다"
       }
+    },
+    "gitSources": {
+      "review": {
+        "title": "{{name}}의 변경 검토",
+        "description": "스킬은 에이전트가 이 PC에서 명령을 실행하게 할 수 있습니다. 내용을 읽고 믿을 수 있는 것만 적용하세요.",
+        "apply": "선택한 {{count}}개 적용",
+        "executable": "실행 파일",
+        "fileAdded": "새 파일",
+        "fileRemoved": "삭제된 파일",
+        "fileChanged": "바뀐 파일",
+        "binary": "텍스트 파일이 아니어서 내용을 보여 줄 수 없습니다.",
+        "truncated": "파일이 길어 앞부분만 표시합니다. 승인하기 전에 나머지는 저장소에서 확인하세요.",
+        "include": "{{name}} 포함"
+      },
+      "cancel": "취소",
+      "remove": {
+        "title": "{{name}} 저장소를 제거할까요?",
+        "description": "이 저장소에서 설치한 항목을 함께 제거합니다. 직접 고친 항목은 PC에 남겨 둡니다.",
+        "confirm": "제거",
+        "action": "저장소 제거…"
+      },
+      "title": "사내 저장소",
+      "description": "사내 Git 저장소에서 스킬을 가져옵니다. 새로고침은 바뀐 점만 확인하며, 승인하기 전에는 아무것도 설치하지 않습니다.",
+      "refreshAll": "모두 새로고침",
+      "add": {
+        "open": "저장소 추가",
+        "title": "사내 저장소 추가",
+        "description": "내용을 내려받아 비교합니다. 승인하기 전에는 아무것도 설치하지 않습니다.",
+        "url": "저장소 주소",
+        "signIn": "이 PC의 Git 자격 증명이나 SSH 키로 로그인합니다. 비밀번호와 토큰은 Orca에 저장하지 않습니다.",
+        "plainHttp": "http 주소는 로그인 정보를 암호화하지 않고 보냅니다. 사내망에서만 사용하세요.",
+        "ref": "브랜치 또는 태그(선택)",
+        "defaultBranch": "기본 브랜치",
+        "busy": "읽는 중…",
+        "submit": "저장소 추가"
+      },
+      "reviewChanges": "변경 {{count}}개 검토",
+      "reviewChanges_one": "변경 {{count}}개 검토",
+      "reviewChanges_other": "변경 {{count}}개 검토",
+      "refresh": "새로고침",
+      "more": "{{name}}의 다른 작업",
+      "refreshedAt": "마지막 새로고침 {{when}} · {{commit}}",
+      "neverRefreshed": "아직 내려받지 않았습니다",
+      "keptCopy": "마지막으로 받은 내용은 그대로 쓸 수 있습니다.",
+      "applied": {
+        "at": "마지막 적용 {{when}}: {{summary}}",
+        "summary": "추가 {{added}}, 변경 {{updated}}, 삭제 {{removed}}, 건너뜀 {{skipped}}, 실패 {{failed}}"
+      },
+      "itemSummary": "항목 {{total}}개: 추가 {{add}}, 변경 {{update}}, 삭제 {{remove}}, 건너뜀 {{skipped}}, 사용 불가 {{invalid}}",
+      "empty": "이 저장소의 skills/ 폴더에 스킬이 없습니다.",
+      "error": {
+        "urlInvalid": "저장소의 전체 주소를 입력하세요. 예: http://git.example.internal/team/agents 또는 git@git.example.internal:team/agents.git",
+        "urlCredentials": "주소에서 사용자 이름, 비밀번호, 토큰을 지우세요. Orca는 이 PC의 Git 자격 증명이나 SSH 키로 로그인합니다.",
+        "refInvalid": "브랜치나 태그 이름을 확인하세요.",
+        "externalAddress": "{{host}}은(는) 사내 주소로 확인되지 않아 연결하지 않았습니다. 사내 서버가 맞다면 PC 환경 변수 ORCA_INTERNAL_MODEL_HOSTS에 포트를 뺀 서버 이름을 추가하고 Orca를 다시 시작하세요.",
+        "alreadyRegistered": "이미 등록한 저장소입니다.",
+        "notRegistered": "제거된 저장소입니다. 이 화면을 다시 열어 목록을 확인하세요.",
+        "access": "Git 서버가 접근을 거부했거나 저장소가 없습니다. 주소를 확인하고, 터미널에서 git clone으로 한 번 로그인한 뒤 다시 시도하세요.",
+        "network": "Git 서버에 연결할 수 없습니다. 사내망 연결과 주소를 확인하세요.",
+        "tooLarge": "저장소가 너무 커서 읽을 수 없습니다.",
+        "stateUnreadable": "저장된 저장소 정보를 읽을 수 없습니다. 바뀐 내용은 없습니다.",
+        "failed": "완료하지 못했습니다: {{detail}}"
+      },
+      "reason": {
+        "edited": "직접 고친 항목이라 그대로 두었습니다",
+        "editedAndRemoved": "저장소에서 삭제되었지만 직접 고친 항목이라 그대로 두었습니다",
+        "nameTaken": "같은 이름이 이미 있어 기존 항목을 그대로 두었습니다",
+        "link": "심볼릭 링크나 서브모듈이 들어 있습니다",
+        "unsafePath": "모든 PC에서 쓸 수 없는 파일 이름이 있습니다",
+        "tooLarge": "크기 제한을 넘었습니다(파일당 4MB, 512개, 모두 32MB)",
+        "badName": "이름에는 영문 소문자, 숫자, 붙임표(-)만 쓸 수 있습니다",
+        "nameMismatch": "폴더 이름이 SKILL.md의 name과 다릅니다",
+        "noSkillFile": "폴더에 SKILL.md가 없습니다",
+        "noMetadata": "SKILL.md 맨 앞에 name과 description이 없습니다",
+        "stale": "검토한 뒤 내용이 바뀌었습니다. 다시 검토하세요",
+        "partial": "일부 에이전트에만 적용되었습니다"
+      },
+      "change": {
+        "add": "추가",
+        "update": "변경",
+        "remove": "삭제",
+        "current": "최신",
+        "skipped": "건너뜀",
+        "invalid": "사용 불가"
+      },
+      "kind": {
+        "skill": "스킬"
+      }
     }
   },
   "menu": {
