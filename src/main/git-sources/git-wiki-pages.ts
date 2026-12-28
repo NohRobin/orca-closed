@@ -1,6 +1,6 @@
 // A Gitea wiki is a Git repository of Markdown files; one download keeps its pages in one file.
 import { readFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join, posix } from 'node:path'
 import type {
   GitSourceLeftOut,
   GitSourceLeftOuts,
@@ -82,7 +82,8 @@ const depthOf = ({ path }: GitSourceEntry): number => path.split('/').length
 async function listWiki(files: GitSourceFiles): Promise<Listed> {
   const tree = await files.list([])
   const pages = tree.filter(
-    ({ path, kind }) => kind === 'file' && /\.md$/i.test(path) && !LAYOUT_PAGE.test(basename(path))
+    ({ path, kind }) =>
+      kind === 'file' && /\.md$/i.test(path) && !LAYOUT_PAGE.test(posix.basename(path))
   )
   if (pages.length > MAX_PAGES) {
     throw new GitSourceError('too-large')
@@ -129,15 +130,28 @@ export async function writeGitWikiSnapshot(
   } = source.docs ? await listDocs(files, source.docs.folder) : await listWiki(files)
   // The pages nearest the top first, so those are the ones that fit.
   const wanted = docs ? listed.toSorted((a, b) => depthOf(a) - depthOf(b)) : listed
-  const blobs = await files.read(wanted.slice(0, MAX_PAGES), {
+  const chosen = wanted.slice(0, MAX_PAGES)
+  const blobs = await files.read(chosen, {
     maxFileBytes: MAX_PAGE_BYTES,
     maxTotalBytes: MAX_TOTAL_BYTES,
     allowPartial: docs !== undefined
   })
+  // Git gives files with the same content once, but each is a page of its own here.
+  const fitting = new Set<string>()
+  let remaining = MAX_TOTAL_BYTES
+  for (const { path, object } of chosen) {
+    const { bytes, size = 0 } = blobs.get(object) ?? {}
+    if (bytes && size <= remaining) {
+      fitting.add(path)
+      remaining -= size
+    } else if (bytes && !docs) {
+      throw new GitSourceError('too-large')
+    }
+  }
   const missing: GitSourceLeftOut[] = []
   const pages = listed.flatMap(({ path, object }): GitWikiPage[] => {
     const blob = blobs.get(object)
-    if (!blob?.bytes) {
+    if (!blob?.bytes || !fitting.has(path)) {
       missing.push({ path, reason: blob && blob.size > MAX_PAGE_BYTES ? 'file-size' : 'limit' })
       return []
     }

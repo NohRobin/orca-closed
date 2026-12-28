@@ -676,6 +676,31 @@ it('keeps what fits of a large repository and names what it left out', async () 
   expect(Buffer.concat(parts).equals(long)).toBe(true)
 })
 
+it('counts pages with the same content one by one', async () => {
+  const same = 'x'.repeat(1024 * 1024 - 1)
+  for (let at = 0; at < 30; at += 1) {
+    writeWork(`docs/big/${at}.md`, same)
+  }
+  publish()
+  const big = await addDocs('docs')
+  expect(big.wiki).toMatchObject({ pageCount: 20, leftOut: { pages: 10 } })
+  for (let at = 0; at < 2500; at += 1) {
+    writeWork(`many/${at}.md`, 'same')
+  }
+  publish()
+  const many = await addDocs('many')
+  expect(many.wiki).toMatchObject({ pageCount: 2000, leftOut: { pages: 500 } })
+
+  publishWiki(Object.fromEntries([...Array(30).keys()].map((at) => [`${at}.md`, same])))
+  await expect(
+    addGitSource(runtime, {
+      url: `${server.url}/team/agents`,
+      ref: '',
+      parts: { skills: false, mcp: false, wiki: true }
+    })
+  ).rejects.toMatchObject({ code: 'too-large' })
+})
+
 it('hands out only the picture it saved', async () => {
   writeWork('docs/README.md', '![p](p.png)')
   writeWork('docs/p.png', '')
