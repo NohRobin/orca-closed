@@ -75,10 +75,11 @@ export function parseDocsFolder(input: string): string {
   const segments = input
     .trim()
     .normalize('NFC')
+    .replaceAll('\\', '/')
     .split('/')
     .filter((segment) => segment && segment !== '.')
   // eslint-disable-next-line no-control-regex -- No folder in a repository has these.
-  if (segments.some((segment) => segment === '..' || /[\\\u0000-\u001f]/.test(segment))) {
+  if (segments.some((segment) => segment === '..' || /[\u0000-\u001f]/.test(segment))) {
     throw new GitSourceError('docs-missing', input)
   }
   return segments.join('/')

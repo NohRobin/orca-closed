@@ -1,5 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { parseGitSourceAddress, resolveInternalGitAddress } from './git-source-address'
+import {
+  parseDocsFolder,
+  parseGitSourceAddress,
+  resolveInternalGitAddress
+} from './git-source-address'
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -46,4 +50,11 @@ it('checks where the user’s Git settings send the address', async () => {
   await expect(
     resolveInternalGitAddress('http://git.example.internal/team/agents')
   ).rejects.toMatchObject({ code: 'external-address' })
+})
+
+it('reads a folder typed the Windows way, still inside the repository', () => {
+  expect(parseDocsFolder('.\\docs\\guide\\')).toBe('docs/guide')
+  expect(() => parseDocsFolder('docs\\..\\..\\x')).toThrow(
+    expect.objectContaining({ code: 'docs-missing' })
+  )
 })
