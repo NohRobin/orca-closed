@@ -5,6 +5,8 @@ import { PLUGIN_GIT_DOWNLOAD_TOO_LARGE } from '../plugins/installation/plugin-gi
 import { GitSourceError } from './git-source-error'
 
 const DETAIL_LIMIT = 300
+// Gitea answers this, not "not found", to someone who could create the wiki's first page.
+const NO_WIKI = /wiki doesn't exist/i
 const NETWORK_FAILURE =
   /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|operation timed out|network is unreachable|no route to host|could not connect|timed out|ssl|certificate/i
 
@@ -18,13 +20,17 @@ export function gitSourceErrorOf(error: unknown): GitSourceError {
     return new GitSourceError('too-large', PLUGIN_GIT_DOWNLOAD_TOO_LARGE)
   }
   // Git echoes the command it ran before its own lines, which say what went wrong.
-  const said = text
-    .split(/\r?\n/)
-    .filter((line) => /^(fatal|error|remote|ssh):/i.test(line.trim()))
+  const lines = text.split(/\r?\n/).map((line) => line.trim())
+  const said = [...new Set(lines)]
+    .filter((line) => /^(fatal|error|remote|ssh):/i.test(line))
     .join(' ')
   const detail = (said || text).slice(0, DETAIL_LIMIT)
   return new GitSourceError(
-    NETWORK_FAILURE.test(text) ? 'network' : isGitAccessFailure(text) ? 'access' : 'failed',
+    NETWORK_FAILURE.test(text)
+      ? 'network'
+      : NO_WIKI.test(text) || isGitAccessFailure(text)
+        ? 'access'
+        : 'failed',
     detail
   )
 }

@@ -58,6 +58,8 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
   if (
     status === 401 ||
     status === 403 ||
+    // Gitea hides a private repository from a request with no token behind a 404.
+    (status === 404 && !isGiteaReviewCreationAuthenticated()) ||
     (status === null &&
       (lower.includes('unauthorized') ||
         lower.includes('forbidden') ||
@@ -87,7 +89,8 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
       reason: 'creation_unconfirmed'
     }
   }
-  if (status === 400 || status === 422 || lower.includes('validation')) {
+  // With a token, 404 is a base or head branch Gitea doesn't have.
+  if (status === 400 || status === 404 || status === 422 || lower.includes('validation')) {
     return {
       ok: false,
       code: 'validation',
