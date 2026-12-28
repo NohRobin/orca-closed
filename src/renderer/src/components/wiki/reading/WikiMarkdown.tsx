@@ -99,7 +99,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
           />
         )
       },
-      a: ({ href, children }) => {
+      a: ({ node, href, children }) => {
         const link = wikiMarkdownLink(links, page, href ?? '')
         let action: (() => void) | undefined
         let title: string | undefined
@@ -118,6 +118,8 @@ export const WikiMarkdown = memo(function WikiMarkdown({
         return action ? (
           <button
             type="button"
+            data-wiki-link={link.kind === 'page' ? link.path : undefined}
+            data-wiki-link-offset={node?.position?.start.offset}
             className="inline cursor-pointer text-left underline decoration-muted-foreground underline-offset-2 hover:decoration-current"
             title={title}
             onClick={action}

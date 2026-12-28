@@ -5,7 +5,14 @@ export type WikiPlace = { id: string; path: string }
 export type WikiPageRef = WikiPlace & { title: string }
 
 /** Where to go on an opened page; absent keeps to its top. */
-export type WikiJump = { offset: number } | { anchor: string } | { scrollTop: number }
+export type WikiJump =
+  | { offset: number }
+  | { anchor: string }
+  | { scrollTop: number }
+  | WikiLinkJump
+
+/** A link's own place. `link` is its offset in that version; in another one, its destination finds it. */
+export type WikiLinkJump = { link: number; destination: string; version: string }
 
 export const wikiPlaceKey = ({ id, path }: WikiPlace): string => `${id}/${path}`
 

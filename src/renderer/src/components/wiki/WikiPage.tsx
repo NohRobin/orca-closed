@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,21 +15,21 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import { focusWikiResult, WikiSearchResults } from './list/WikiSearchResults'
 import { WikiTree } from './list/WikiTree'
 import { useWikiSearch } from './list/use-wiki-search'
-import { wikiFolderKeys, wikiTree } from './list/wiki-tree'
+import { useWikiFolders } from './list/use-wiki-folders'
+import { wikiTree } from './list/wiki-tree'
 import { WikiLoading, WikiToolbar } from './WikiToolbar'
-import { WikiReading, type WikiVisit } from './reading/WikiReading'
+import { WikiReading } from './reading/WikiReading'
+import { useWikiVisits } from './use-wiki-visits'
+import { WikiMap } from './map/WikiMap'
+import { mapViewPlace, wikiMapView } from './map/wiki-map-view'
 import { useWikiDocument, useWikiLibrary } from './use-wiki-library'
 import {
   findWikiPage,
   homeWikiPage,
-  isSameWikiPlace,
   wikiPlaceKey,
   type WikiJump,
   type WikiPlace
 } from './wiki-place'
-
-type SavedReading = { place: WikiPlace | null; scroll: { top: number } }
-let remembered: { host: string | null; reading: SavedReading } | undefined
 
 function WikiHostPage({
   host,
@@ -45,21 +45,14 @@ function WikiHostPage({
   const results = useRef<HTMLDivElement>(null)
   const tree = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
-  const history = useRef<SavedReading[]>([])
-  const initial = remembered?.host === host ? remembered.reading : null
-  const [reading, setReading] = useState<SavedReading>(
-    () => initial ?? { place: null, scroll: { top: 0 } }
-  )
-  const [visit, setVisit] = useState<WikiVisit>({})
-  const [openFolders, setOpenFolders] = useState<ReadonlySet<string>>(new Set())
-  const [folderOverrides, setFolderOverrides] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [query, setQuery] = useState('')
-  const [showList, setShowList] = useState(!initial?.place)
   const { wikis, error, busy, refresh, reload } = useWikiLibrary(target)
   const list = useMemo(() => wikis ?? [], [wikis])
   const home = useMemo(() => homeWikiPage(list), [list])
   const nodes = useMemo(() => wikiTree(list), [list])
-  const place = reading.place ?? home
+  const visits = useWikiVisits(host, home, wikis !== null)
+  const { place, scroll, map, visit, open } = visits
+  const [showList, setShowList] = useState(!visits.initial?.place && !visits.initial?.map)
   const current = useMemo(() => (place ? findWikiPage(list, place) : null), [list, place])
   const wiki = list.find(({ id }) => id === place?.id)
   const { view, failed, retry } = useWikiDocument(target, current, wiki?.version, reload)
@@ -72,23 +65,18 @@ function WikiHostPage({
   const hasPages = nodes.some(({ children, page }) => children.length || page)
   const openSettings = (): void => openMcpServersSettings(target)
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
-  const web = wiki ?? list[0]
+  const mapWiki =
+    list.find(({ id }) => id === (map?.id ?? place?.id)) ?? list.find(({ pages }) => pages.length)
+  const selected = map ? mapViewPlace(map) : place
+  const shown = useMemo(() => (selected ? findWikiPage(list, selected) : null), [list, selected])
+  const { folders, toggle: toggleFolder } = useWikiFolders(shown)
+  const web = map ? mapWiki : (wiki ?? list[0])
   const pageUrl =
-    web && current
-      ? wikiPageWebAddress(web.url, current.path)
-      : web
-        ? wikiWebAddress(web.url)
-        : null
+    web && shown ? wikiPageWebAddress(web.url, shown.path) : web ? wikiWebAddress(web.url) : null
 
   const onOpen = useCallback(
     (next: WikiPlace, jump?: WikiJump): void => {
-      if (!isSameWikiPlace(next, place)) {
-        if (place) {
-          history.current.push({ place, scroll: { top: reading.scroll.top } })
-        }
-        setReading({ place: next, scroll: { top: 0 } })
-      }
-      setVisit({ jump: jump ?? { scrollTop: 0 } })
+      open(next, jump)
       setShowList(false)
       if (!jump || 'scrollTop' in jump) {
         requestAnimationFrame(() =>
@@ -96,41 +84,24 @@ function WikiHostPage({
         )
       }
     },
-    [place, reading.scroll]
+    [open]
   )
-  const goBack = (): void => {
-    const previous = history.current.pop()
-    if (previous) {
-      setReading(previous)
-      setVisit({ jump: { scrollTop: previous.scroll.top } })
+  const onPickListed = (next: WikiPlace, jump?: WikiJump): void => {
+    if (map) {
+      visits.setMap(wikiMapView(next.id, next.path))
+      setShowList(false)
+    } else {
+      onOpen(next, jump)
     }
   }
-
-  useEffect(() => {
-    if (place) {
-      remembered = { host, reading: { place, scroll: reading.scroll } }
-    } else if (remembered?.host !== host || wikis) {
-      remembered = undefined
+  const onToggleMap = (): void => {
+    if (map) {
+      visits.closeMap()
+    } else if (mapWiki) {
+      visits.openMap(mapWiki.id)
+      setShowList(false)
     }
-  }, [host, place, reading.scroll, wikis])
-
-  useEffect(() => {
-    if (current) {
-      setOpenFolders((previous) => new Set([...previous, ...wikiFolderKeys(current)]))
-    }
-  }, [current])
-
-  const folders = useMemo(() => {
-    const next = new Set(openFolders)
-    for (const [key, expanded] of folderOverrides) {
-      if (expanded) {
-        next.add(key)
-      } else {
-        next.delete(key)
-      }
-    }
-    return next
-  }, [folderOverrides, openFolders])
+  }
 
   const focusSearch = useCallback((): void => {
     setShowList(true)
@@ -159,7 +130,11 @@ function WikiHostPage({
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      if (query) {
+      const target = event.target as Node
+      const inList = target === input.current || results.current?.contains(target)
+      if (map && !(inList && query) && visits.stepOutOfMap()) {
+        root.current?.querySelector<HTMLElement>('[data-wiki-map-chart]')?.focus()
+      } else if (query) {
         setQuery('')
         focusSearch()
       } else if (!showList && toggleList.current?.checkVisibility()) {
@@ -216,20 +191,35 @@ function WikiHostPage({
     <WikiToolbar
       listButton={toggleList}
       hasPages={hasPages}
-      title={current?.title}
+      title={map ? t('wiki.map.title', 'Connection map') : current?.title}
       pageUrl={pageUrl}
       onList={focusSearch}
-      onBack={history.current.length ? goBack : undefined}
+      onBack={visits.canGoBack ? visits.goBack : undefined}
+      map={
+        mapWiki?.pages.length
+          ? { open: map !== null, returning: visits.returning, onToggle: onToggleMap }
+          : undefined
+      }
       onRefresh={onRefresh}
       refreshEnabled={list.length > 0 || !!error}
       busy={busy}
       error={wikis ? errorText : null}
       outlineControl={outlineControl}
-      refreshedAt={wiki?.refreshedAt}
+      refreshedAt={web?.refreshedAt}
     />
   )
   const content =
-    current && wiki && view?.text != null ? (
+    map && mapWiki ? (
+      <WikiMap
+        target={target}
+        wiki={mapWiki}
+        view={map}
+        onView={visits.setMap}
+        onFollow={visits.followMap}
+        onRead={onOpen}
+        reload={reload}
+      />
+    ) : current && wiki && view?.text != null ? (
       <WikiReading
         key={wikiPlaceKey(current)}
         target={target}
@@ -237,7 +227,7 @@ function WikiHostPage({
         page={current}
         view={view}
         visit={visit}
-        scroll={reading.scroll}
+        scroll={scroll}
         onOpen={onOpen}
         header={header}
       />
@@ -347,12 +337,10 @@ function WikiHostPage({
         <div ref={tree} className={cn('min-h-0 flex-1 flex-col', querying ? 'hidden' : 'flex')}>
           <WikiTree
             nodes={nodes}
-            current={place}
+            current={selected}
             openFolders={folders}
-            onToggleFolder={(key) =>
-              setFolderOverrides((previous) => new Map(previous).set(key, !folders.has(key)))
-            }
-            onOpenPage={onOpen}
+            onToggleFolder={toggleFolder}
+            onOpenPage={onPickListed}
             onLeaveTop={() => input.current?.focus()}
           />
         </div>
@@ -362,18 +350,18 @@ function WikiHostPage({
             wikis={list}
             query={query}
             search={search}
-            onOpen={onOpen}
+            onOpen={onPickListed}
             onOpenSettings={openSettings}
           />
         ) : null}
-        {showList && (current || place) ? (
+        {showList && (map || place) ? (
           <Button
             variant="ghost"
             size="sm"
             className="m-2 self-start @min-[680px]/wiki:hidden"
             onClick={() => setShowList(false)}
           >
-            {t('wiki.backToPage', 'Back to page')}
+            {map ? t('wiki.map.return', 'Back to map') : t('wiki.backToPage', 'Back to page')}
           </Button>
         ) : null}
       </aside>
@@ -383,7 +371,7 @@ function WikiHostPage({
           showList && hasPages ? 'hidden' : 'flex'
         )}
       >
-        {current && wiki && view?.text != null ? (
+        {!map && current && wiki && view?.text != null ? (
           content
         ) : (
           <>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, List, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ExternalLink, List, Loader2, RefreshCw, Waypoints } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -13,6 +13,7 @@ export function WikiToolbar({
   pageUrl,
   onList,
   onBack,
+  map,
   onRefresh,
   refreshEnabled,
   busy,
@@ -26,6 +27,7 @@ export function WikiToolbar({
   pageUrl: string | null
   onList: () => void
   onBack?: () => void
+  map?: { open: boolean; returning: boolean; onToggle: () => void }
   onRefresh: () => void
   refreshEnabled: boolean
   busy: boolean
@@ -67,6 +69,18 @@ export function WikiToolbar({
         <span className="min-w-0 flex-1 truncate px-2 text-xs font-medium" title={title}>
           {title ?? t('wiki.title', 'Wiki')}
         </span>
+        {map ? (
+          <Button
+            variant={map.open ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-pressed={map.open}
+            data-wiki-map-toggle=""
+            onClick={map.onToggle}
+          >
+            <Waypoints aria-hidden />
+            {map.returning ? t('wiki.map.return', 'Back to map') : t('wiki.map.button', 'Map')}
+          </Button>
+        ) : null}
         {pageUrl ? (
           <Button
             variant="ghost"

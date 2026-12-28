@@ -7,11 +7,32 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { GitWikiListed, GitWikiPageView } from '../../../../../shared/git-sources/git-wiki'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { wikiPageWebAddress } from '../../../../../shared/git-sources/wiki-links'
-import { wikiTitleParts, type WikiJump, type WikiPageRef, type WikiPlace } from '../wiki-place'
+import {
+  wikiTitleParts,
+  type WikiJump,
+  type WikiLinkJump,
+  type WikiPageRef,
+  type WikiPlace
+} from '../wiki-place'
 import { WikiDocumentNav, type WikiOutline } from './WikiDocumentNav'
 import { WikiMarkdown } from './WikiMarkdown'
 
 export type WikiVisit = { jump?: WikiJump }
+
+function findWikiLink(
+  doc: HTMLElement,
+  { link, destination, version }: WikiLinkJump,
+  current: string
+): HTMLElement | undefined {
+  const links = Array.from(doc.querySelectorAll<HTMLElement>('[data-wiki-link]')).filter(
+    (element) => element.dataset.wikiLink === destination
+  )
+  return (
+    (version === current
+      ? links.find((element) => Number(element.dataset.wikiLinkOffset) === link)
+      : undefined) ?? links[0]
+  )
+}
 
 export function WikiReading({
   target,
@@ -40,7 +61,7 @@ export function WikiReading({
   const lastVisit = useRef<WikiVisit | null>(null)
   const [outline, setOutline] = useState<WikiOutline[]>([])
   const [active, setActive] = useState<string | null>(null)
-  const [highlight, setHighlight] = useState<HTMLElement | null>(null)
+  const [highlight, setHighlight] = useState<{ element: HTMLElement; ms: number } | null>(null)
   const [popover, setPopover] = useState(false)
   const relations = view.relations ?? []
   const parts = wikiTitleParts(page.title)
@@ -81,6 +102,21 @@ export function WikiReading({
       updateActive()
       return
     }
+    if ('link' in jump) {
+      const link = findWikiLink(doc, jump, view.version)
+      const source = link?.closest<HTMLElement>('p, li, td, th, blockquote, h2, h3, h4, h5, h6')
+      if (link) {
+        const top = link.getBoundingClientRect().top - container.getBoundingClientRect().top
+        container.scrollTop += top - container.clientHeight / 3
+        scroll.top = container.scrollTop
+        link.focus({ preventScroll: true })
+        setHighlight({ element: source ?? link, ms: 5000 })
+      } else {
+        container.scrollTop = 0
+      }
+      updateActive()
+      return
+    }
     const elements = Array.from(doc.querySelectorAll<HTMLElement>('[data-wiki-offset]'))
     const destination =
       'anchor' in jump
@@ -89,21 +125,22 @@ export function WikiReading({
     if (destination) {
       const top = destination.getBoundingClientRect().top - container.getBoundingClientRect().top
       container.scrollTop += top - 16
+      scroll.top = container.scrollTop
       destination.focus({ preventScroll: true })
-      setHighlight(destination)
+      setHighlight({ element: destination, ms: 1800 })
     }
     updateActive()
-  }, [scroll, view.text, visit])
+  }, [scroll, view.text, view.version, visit])
 
   useLayoutEffect(() => {
     if (!highlight) {
       return
     }
-    highlight.classList.add('bg-accent', 'outline', 'outline-ring')
-    const timer = window.setTimeout(() => setHighlight(null), 1800)
+    highlight.element.classList.add('bg-accent', 'outline', 'outline-ring')
+    const timer = window.setTimeout(() => setHighlight(null), highlight.ms)
     return () => {
       window.clearTimeout(timer)
-      highlight.classList.remove('bg-accent', 'outline', 'outline-ring')
+      highlight.element.classList.remove('bg-accent', 'outline', 'outline-ring')
     }
   }, [highlight])
 

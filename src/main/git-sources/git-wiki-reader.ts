@@ -7,10 +7,12 @@ import {
   type GitWikiPageResult,
   type GitWikiPageView,
   type GitWikiPlace,
+  type WikiGraph,
+  type WikiRelation,
   type GitWikiSearchResult
 } from '../../shared/git-sources/git-wiki'
 import { readWikiImage, readWikiImageIndex } from './git-wiki-images'
-import { wikiRelations } from './git-wiki-relations'
+import { wikiGraph, wikiRelations } from './git-wiki-relations'
 import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
 import { readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
@@ -165,4 +167,37 @@ export async function readGitWikiImage(
     return null
   }
   return readWikiImage(gitSnapshotFolder(version), path).catch(() => null)
+}
+
+async function wikiSnapshot(id: string, version: string) {
+  const source = (await readGitSources()).find((candidate) => candidate.id === id)
+  if (!source?.parts.wiki || source.wiki.snapshot !== version) {
+    return null
+  }
+  try {
+    return { pages: await readGitWikiSnapshot(gitSnapshotFolder(version)), url: source.url }
+  } catch (error) {
+    const current = (await readGitSources()).find((candidate) => candidate.id === id)
+    if (current?.wiki.snapshot !== version) {
+      return null
+    }
+    throw error
+  }
+}
+
+export async function readGitWikiGraph(id: string, version: string): Promise<WikiGraph | null> {
+  const snapshot = await wikiSnapshot(id, version)
+  return snapshot && wikiGraph(snapshot.pages, snapshot.url)
+}
+
+export async function readGitWikiRelations(
+  id: string,
+  version: string,
+  path: string,
+  includeSimilar: boolean
+): Promise<WikiRelation[] | null> {
+  const snapshot = await wikiSnapshot(id, version)
+  return snapshot?.pages.some((page) => page.path === path)
+    ? wikiRelations(id, snapshot.pages, snapshot.url, path, includeSimilar)
+    : null
 }

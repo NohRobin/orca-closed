@@ -77,3 +77,10 @@ export type WikiRelation = { path: string; title: string } & (
   | { kind: 'incoming' | 'outgoing'; evidence: WikiRelationLocation & { excerpt: string } }
   | { kind: 'similar'; evidence: { from: WikiRelationLocation; to: WikiRelationLocation } }
 )
+
+/** Endpoints index the page list of the requested snapshot, in its original order. */
+export type WikiGraph = {
+  edges: [from: number, to: number][]
+  linkCount: number
+  headings: (string | null)[]
+}

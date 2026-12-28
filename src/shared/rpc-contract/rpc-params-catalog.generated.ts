@@ -446,10 +446,12 @@ import {
   GitSourcesList,
   GitSourcesReview,
   GitSourcesTarget,
+  GitSourcesWikiGraph,
   GitSourcesWikiImage,
   GitSourcesWikiModel,
   GitSourcesWikiPage,
   GitSourcesWikiRead,
+  GitSourcesWikiRelations,
   GitSourcesWikiSearch
 } from './git-sources-params'
 import {
@@ -1536,6 +1538,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'gitSources.refresh': GitSourcesTarget,
   'gitSources.remove': GitSourcesTarget,
   'gitSources.review': GitSourcesReview,
+  'gitSources.wiki.graph': GitSourcesWikiGraph,
   'gitSources.wiki.image': GitSourcesWikiImage,
   'gitSources.wiki.list': GitSourcesList,
   'gitSources.wiki.model.check': GitSourcesWikiModel,
@@ -1544,6 +1547,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'gitSources.wiki.model.status': GitSourcesList,
   'gitSources.wiki.page': GitSourcesWikiPage,
   'gitSources.wiki.read': GitSourcesWikiRead,
+  'gitSources.wiki.relations': GitSourcesWikiRelations,
   'gitSources.wiki.search': GitSourcesWikiSearch,
   'gitea.request': GiteaParams,
   'host.declareAccount': DeclareOrcaAccountParamsSchema,
