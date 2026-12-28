@@ -204,6 +204,7 @@ export const WINDOWS_BOUNDARY_TESTS = [
   'src/shared/__tests__/process-host/windows-cmd-shim-resolution.test.ts',
   'src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts',
   'src/main/agent-hooks/installation/commands/windows-guarded-cmd-hook-command.test.ts',
+  'src/main/windows/windows-job-suspended-child-pipe-access.win32.test.ts',
   'src/main/windows/windows-process-tree-command-line-patch.test.ts',
   'src/main/windows/windows-native-registry.test.ts',
   'src/main/windows-dpapi/current-user-unprotect.win32.test.ts',
