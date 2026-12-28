@@ -116,7 +116,8 @@ export function WikiSearchModelDialog({
     })
 
   const incomplete = !input.baseUrl.trim() || !input.model.trim()
-  const keepsKey = saved?.hasApiKey === true && isSameWikiModelServer(saved.baseUrl, input.baseUrl)
+  const hasSavedKey =
+    saved?.hasApiKey === true && isSameWikiModelServer(saved.baseUrl, input.baseUrl)
   const presets: { preset: WikiModelPresetId; label: string }[] = [
     { preset: 'kure-v3', label: t('settings.wikiSearch.preset.kure', 'KURE-v3 (default)') },
     { preset: 'arctic-ko', label: WIKI_MODEL_PRESETS['arctic-ko'].model },
@@ -235,10 +236,24 @@ export function WikiSearchModelDialog({
                 autoComplete="off"
                 value={input.apiKey}
                 placeholder={
-                  keepsKey ? t('settings.wikiSearch.keyKept', 'Uses the saved key') : undefined
+                  hasSavedKey && !input.forgetKey
+                    ? t('settings.wikiSearch.keyKept', 'Uses the saved key')
+                    : undefined
                 }
                 onChange={(event) => change({ apiKey: event.target.value })}
               />
+              {hasSavedKey && !input.apiKey ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="inlineText"
+                  onClick={() => change({ forgetKey: !input.forgetKey })}
+                >
+                  {input.forgetKey
+                    ? t('settings.wikiSearch.keepKey', 'Keep using the saved key')
+                    : t('settings.wikiSearch.forgetKey', 'Connect without the saved key')}
+                </Button>
+              ) : null}
             </div>
           </fieldset>
         </form>

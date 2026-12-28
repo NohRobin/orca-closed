@@ -9,7 +9,7 @@ import {
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { fetchWithPinnedAddresses } from '../../host/pinned-address-fetch'
-import { getOsTrustCa } from '../../network/node-system-ca'
+import { resolveOsTrustCa } from '../../network/node-system-ca'
 import {
   isInternalModelUrl,
   systemHostAddresses,
@@ -140,7 +140,7 @@ export async function embedWikiTexts(
         signal: signal ? AbortSignal.any([deadline, signal]) : deadline
       },
       addresses,
-      url.protocol === 'https:' ? await getOsTrustCa() : undefined
+      url.protocol === 'https:' ? resolveOsTrustCa() : undefined
     )
     if (response.status !== 200) {
       await response.body?.cancel().catch(() => undefined)

@@ -49,7 +49,8 @@ export async function resolveWikiModelInput(input: WikiModelInput): Promise<Wiki
   await assertInternalWikiModel(wikiModelUrl(baseUrl))
   const { queryPrefix, documentPrefix } =
     input.preset === 'custom' ? input : WIKI_MODEL_PRESETS[input.preset]
-  const saved = input.apiKey.trim() ? null : await readWikiModel().catch(() => null)
+  const saved =
+    input.apiKey.trim() || input.forgetKey ? null : await readWikiModel().catch(() => null)
   return {
     baseUrl,
     preset: input.preset,

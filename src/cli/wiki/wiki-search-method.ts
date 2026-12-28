@@ -7,7 +7,14 @@ const REASONS: Partial<Record<GitWikiKeywordReason['code'], string>> = {
   busy: '모델 서버가 제때 답하지 않음',
   auth: '모델 서버가 키를 거부함',
   'settings-unreadable': '저장한 모델 설정을 읽지 못함',
-  'external-address': '모델 주소가 사내 주소로 확인되지 않음'
+  'external-address': '모델 주소가 사내 주소로 확인되지 않음',
+  'not-found': '모델 서버에서 주소나 모델을 찾지 못함',
+  rejected: '모델 서버가 요청을 거부함',
+  redirect: '모델 서버가 다른 주소로 넘겨 거부함',
+  certificate: '모델 서버의 인증서를 확인하지 못함',
+  'bad-response': '모델 서버의 답을 읽지 못함',
+  'wrong-dimensions': '설정한 모델과 차원이 다름',
+  storage: '이 PC에 색인을 저장하지 못함'
 }
 
 function reasonText(reason: GitWikiKeywordReason): string {

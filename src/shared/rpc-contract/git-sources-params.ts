@@ -38,7 +38,8 @@ export const GitSourcesWikiModel = lazyZodSchema(() =>
     model: z.string().trim().min(1).max(256),
     queryPrefix: Prefix,
     documentPrefix: Prefix,
-    apiKey: z.string().trim().max(4096)
+    apiKey: z.string().trim().max(4096),
+    forgetKey: z.boolean().optional()
   })
 )
 

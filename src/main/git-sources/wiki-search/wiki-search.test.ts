@@ -1,5 +1,15 @@
 // Real settings, index files and searches in a throwaway home, against a model server on localhost.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  truncateSync
+} from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -12,7 +22,7 @@ import { initOrcaProfilePaths } from '../../orca-profiles/profile-storage-paths'
 import { LazyRuntimeSkillCommands } from '../../runtime/integrations/skill/lazy-runtime-skill-commands'
 import { createGitSnapshot, writeGitSources, type StoredGitSource } from '../git-source-store'
 import { removeGitSource } from '../git-sources-service'
-import { searchGitWikis } from '../git-wiki-reader'
+import { readGitWikiPage, searchGitWikis } from '../git-wiki-reader'
 import { embedWikiTexts } from './wiki-embedding-client'
 import { scheduleWikiIndexing } from './wiki-indexer'
 import {
@@ -33,7 +43,7 @@ const ID = '0123456789abcdef'
 const TOPICS = [/배포|릴리스|출시/, /연차|휴가|쉬는/, /VPN|원격 접속|재택/]
 type Embedded = { input: string[]; authorization: string | undefined }
 let requests: Embedded[] = []
-let answer: { status: number; location?: string } | null = null
+let answer: { status: number; location?: string } | 'none' | null = null
 let sizeOf = (): number => 4
 let maxChars = Infinity
 let server: Server
@@ -74,7 +84,7 @@ const model = (changed: Partial<WikiModelInput> = {}): WikiModelInput => ({
   ...changed
 })
 
-async function register(pages: Record<string, string>): Promise<void> {
+async function stored(id: string, name: string, pages: Record<string, string>) {
   const snapshot = await createGitSnapshot((folder) =>
     writeFile(
       join(folder, 'wiki.json'),
@@ -84,15 +94,19 @@ async function register(pages: Record<string, string>): Promise<void> {
     )
   )
   const source: StoredGitSource = {
-    id: ID,
-    name: 'team/agents',
-    url: 'http://git.internal/team/agents',
+    id,
+    name,
+    url: `http://${id}.internal/${name}`,
     ref: '',
     parts: { skills: false, mcp: false, wiki: true },
     repository: {},
     wiki: { snapshot }
   }
-  await writeGitSources([source])
+  return source
+}
+
+async function register(pages: Record<string, string>): Promise<void> {
+  await writeGitSources([await stored(ID, 'team/agents', pages)])
   scheduleWikiIndexing()
 }
 
@@ -118,6 +132,9 @@ beforeAll(async () => {
     request.on('end', () => {
       const { input }: { input: string[] } = JSON.parse(text)
       requests.push({ input, authorization: request.headers.authorization })
+      if (answer === 'none') {
+        return
+      }
       const tooLong = input.some((one) => one.length > maxChars)
       const status = answer?.status ?? (tooLong ? 400 : 200)
       response.writeHead(status, answer?.location ? { location: answer.location } : {})
@@ -239,6 +256,49 @@ it('keeps every whole vector of an index file that was cut off in the middle of 
   expect((await WikiVectorFile.open(path, 'other')).get('a'.repeat(64))).toBeUndefined()
 })
 
+it('keeps an index file whole, and one model apart from another, after a failed write', async () => {
+  const path = join(base, 'failed', 'one.vec')
+  const entry = (digit: string, at: number) => ({
+    hash: digit.repeat(64),
+    vector: Float32Array.from([0, 1, 2], (axis) => (axis === at ? 1 : 0))
+  })
+  const kept = async (name: string) => {
+    const file = await WikiVectorFile.open(path, name)
+    return ['a', 'b', 'c', 'd'].filter((digit) => file.get(digit.repeat(64)))
+  }
+  // A folder in the way of the temporary file, or of the file itself, fails a write for real.
+  const failing = async (blocked: string, work: () => Promise<unknown>) => {
+    const aside = `${blocked}.aside`
+    const existed = existsSync(blocked)
+    if (existed) {
+      renameSync(blocked, aside)
+    }
+    mkdirSync(blocked, { recursive: true })
+    await expect(work()).rejects.toThrow()
+    rmSync(blocked, { recursive: true })
+    if (existed) {
+      renameSync(aside, blocked)
+    }
+  }
+
+  const old = await WikiVectorFile.open(path, 'old')
+  await failing(`${path}.tmp`, () => old.append([entry('a', 0)]))
+  await old.append([entry('b', 1)])
+  expect(await kept('old')).toEqual(['b'])
+
+  const next = await WikiVectorFile.open(path, 'new')
+  await failing(`${path}.tmp`, () => next.append([entry('c', 2)]))
+  await next.append([entry('d', 2)])
+  expect(await kept('new')).toEqual(['d'])
+  expect(await kept('old')).toEqual([])
+
+  await failing(path, () => next.append([entry('a', 0)]))
+  // As if the disk had filled up in the middle of that record.
+  appendFileSync(path, 'half a record')
+  await next.append([entry('c', 1)])
+  expect(await kept('new')).toEqual(['c', 'd'])
+})
+
 it('searches by keywords, and says why, whenever meaning is not available', async () => {
   await register(PAGES)
   const byKeyword = { method: 'keyword', hits: [{ ref: 'team/agents:휴가 규정.md' }] }
@@ -276,6 +336,8 @@ it('sends nothing to an outside address, a redirect target or a proxy', async ()
     for (const [baseUrl, code] of [
       ['http://8.8.8.8:4000', 'external-address'],
       ['https://api.openai.com', 'external-address'],
+      ['http://[::ffff:8.8.8.8]:4000', 'external-address'],
+      ['http://[2001:db8::1]:4000', 'external-address'],
       ['http://user:pass@127.0.0.1:1', 'url-credentials'],
       ['file:///etc/hosts', 'url-invalid']
     ]) {
@@ -318,17 +380,113 @@ it('keeps a saved key only for the address it was saved for', async () => {
   expect(sent.slice(1).filter(Boolean)).toEqual([])
 })
 
+it('forgets a saved key when asked to, without another key in its place', async () => {
+  await saveWikiSearch(model())
+  await saveWikiSearch(model({ apiKey: '' }))
+  expect((await wikiSearchStatus()).settings?.hasApiKey).toBe(true)
+  await saveWikiSearch(model({ apiKey: '', forgetKey: true }))
+  expect((await wikiSearchStatus()).settings?.hasApiKey).toBe(false)
+})
+
 it('asks for a refused long section in parts, so the server cuts nothing off', async () => {
   maxChars = 1_200
   const long = `# 긴 절\n${Array.from({ length: 300 }, (_, line) => `${line}번째 줄 내용`).join('\n')}\n끝에 있는 VPN 안내`
   await register({ 긴문서: long })
   await saveWikiSearch(model())
   await settled()
-  const accepted = documents().filter((text) => text.length <= maxChars)
+  const accepted = documents().filter((text) => text.length <= maxChars && text !== 'd: .')
   expect(accepted.map((text) => text.replace('d: 긴문서\n', '')).join('')).toContain(
     '끝에 있는 VPN'
   )
   expect(accepted.map((text) => text.replace('d: 긴문서\n', '')).join('')).toBe(long)
+})
+
+it('cuts sections down to a 512-token model, but not for a server that refuses everything', async () => {
+  maxChars = 500
+  await register({ 짧은문서: `# 절\n${'가나다 '.repeat(160)}` })
+  await saveWikiSearch(model())
+  await settled()
+
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  requests = []
+  answer = { status: 400 }
+  await saveWikiSearch(model({ model: 'mistyped' }))
+  await settled('waiting')
+  expect(requests).toHaveLength(2)
+  log.mockRestore()
+})
+
+it('waits for a silent server once, then searches by keywords until it answers again', async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  answer = 'none'
+  const reason = { method: 'keyword', reason: { code: 'timeout' } }
+  expect(await searchGitWikis('연차')).toMatchObject(reason)
+  requests = []
+  const asked = performance.now()
+  for (const words of ['휴가', '쉬는 날', '연차 신청']) {
+    expect(await searchGitWikis(words)).toMatchObject(reason)
+  }
+  expect(performance.now() - asked).toBeLessThan(1_000)
+  expect(requests).toEqual([])
+
+  answer = null
+  const now = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 60_000)
+  expect(await searchGitWikis('연차')).toMatchObject(reason)
+  await vi.waitFor(async () =>
+    expect(await searchGitWikis('연차')).toMatchObject({ method: 'semantic' })
+  )
+  clock.mockRestore()
+}, 15_000)
+
+it('indexes what another process registered after indexing had finished', async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  await writeGitSources([await stored(ID, 'team/agents', { ...PAGES, 원격: '# VPN\n재택 접속' })])
+  expect(await searchGitWikis('VPN')).toMatchObject({
+    method: 'keyword',
+    reason: { code: 'indexing' }
+  })
+  await vi.waitFor(async () =>
+    expect(await searchGitWikis('VPN')).toMatchObject({ method: 'semantic' })
+  )
+})
+
+it('keeps two repositories of one name apart, in hits and in reading them', async () => {
+  const other = 'fedcba9876543210'
+  await writeGitSources([
+    await stored(ID, 'team/docs', { Home: '# A\n배포는 화요일' }),
+    await stored(other, 'team/docs', { Home: '# B\n배포는 금요일' })
+  ])
+  await saveWikiSearch(model())
+  await settled()
+  for (const words of ['출시', '배포는']) {
+    const { hits } = await searchGitWikis(words)
+    expect(hits).toHaveLength(2)
+    const texts = await Promise.all(
+      hits.map(async ({ ref }) => (await readGitWikiPage(ref, 0)).text)
+    )
+    expect(texts.toSorted()).toEqual(['# A\n배포는 화요일', '# B\n배포는 금요일'])
+  }
+  await clearWikiSearch()
+  expect((await searchGitWikis('배포는')).hits).toHaveLength(2)
+})
+
+it('never leaves out the closest section of a page while showing a lesser one of it', async () => {
+  const filler = '설명 문장입니다. '
+  const part = (heading: string, topic: string, chars: number) =>
+    `# ${heading}\n${topic} ${filler.repeat(Math.ceil(chars / filler.length))}\n`
+  await register({
+    첫째: part('하나', '배포', 5_000) + part('둘', '릴리스', 5_000),
+    둘째: `${part('답', '출시', 5_000)}# 참고\n링크\n`
+  })
+  await saveWikiSearch(model())
+  await settled()
+  const { hits } = await searchGitWikis('배포')
+  expect(hits.map(({ sections }) => sections?.[0]?.heading).toSorted()).toEqual(['답', '하나'])
 })
 
 it("deletes a removed repository's index", async () => {

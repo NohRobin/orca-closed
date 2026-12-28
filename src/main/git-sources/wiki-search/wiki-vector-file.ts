@@ -2,8 +2,9 @@
 // stopped. Layout: a 64-byte header (magic, model key, vector size), then hash + vector records.
 // A section is named by the hash of its text; the text itself is not written.
 import { createHash } from 'node:crypto'
-import { appendFile, mkdir, readFile, rename, rm, truncate, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, rm, truncate, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
 import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 
 const MAGIC = Buffer.from('ORCAWV1\n', 'latin1')
@@ -19,6 +20,9 @@ const isUnit = (vector: WikiVector): boolean =>
   Math.abs(vector.reduce((sum, value) => sum + value * value, 0) - 1) < 0.01
 
 export class WikiVectorFile {
+  /** Whether the file holds exactly `vectors`, so records can go at its end. */
+  private whole = false
+
   private constructor(
     private readonly path: string,
     private readonly key: Buffer,
@@ -63,6 +67,7 @@ export class WikiVectorFile {
     if (whole !== bytes.length) {
       await truncate(path, whole)
     }
+    file.whole = true
     return file
   }
 
@@ -73,26 +78,32 @@ export class WikiVectorFile {
   /** False, with nothing written, when the vectors have another size than those kept. */
   async append(entries: readonly WikiVectorEntry[]): Promise<boolean> {
     const size = entries[0]!.vector.length
-    if (this.dimensions === 0) {
-      this.dimensions = size
-      await this.rewrite(entries)
-    } else if (this.dimensions === size) {
-      await appendFile(this.path, this.records(entries))
-    } else {
+    if (this.dimensions > 0 && this.dimensions !== size) {
       return false
     }
+    const vectors = new Map(this.vectors)
     for (const { hash, vector } of entries) {
-      this.vectors.set(hash, vector)
+      vectors.set(hash, vector)
     }
+    if (this.whole) {
+      // Until all of it is written, the end of the file may be half a record.
+      this.whole = false
+      await appendFile(this.path, this.records(entries))
+      this.whole = true
+    } else {
+      await this.rewrite(vectors, size)
+    }
+    this.vectors = vectors
+    this.dimensions = size
     return true
   }
 
   /** Drops what no page holds any more. */
   async keepOnly(hashes: ReadonlySet<string>): Promise<void> {
-    const kept = [...this.vectors].filter(([hash]) => hashes.has(hash))
-    if (kept.length < this.vectors.size) {
-      await this.rewrite(kept.map(([hash, vector]) => ({ hash, vector })))
-      this.vectors = new Map(kept)
+    const kept = new Map([...this.vectors].filter(([hash]) => hashes.has(hash)))
+    if (kept.size < this.vectors.size) {
+      await this.rewrite(kept, this.dimensions)
+      this.vectors = kept
     }
   }
 
@@ -102,16 +113,18 @@ export class WikiVectorFile {
     )
   }
 
-  private async rewrite(entries: readonly WikiVectorEntry[]): Promise<void> {
+  private async rewrite(vectors: ReadonlyMap<string, WikiVector>, size: number): Promise<void> {
+    const entries = Array.from(vectors, ([hash, vector]) => ({ hash, vector }))
     const header = Buffer.alloc(HEADER_BYTES)
     MAGIC.copy(header)
     this.key.copy(header, MAGIC.length)
-    header.writeUInt32LE(this.dimensions, MAGIC.length + KEY_BYTES)
+    header.writeUInt32LE(size, MAGIC.length + KEY_BYTES)
     await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
     const temporary = `${this.path}.tmp`
     try {
       await writeFile(temporary, Buffer.concat([header, this.records(entries)]), { mode: 0o600 })
-      await rename(temporary, this.path)
+      await renameFileWithWindowsRetryAsync(temporary, this.path)
+      this.whole = true
     } finally {
       await rm(temporary, { force: true }).catch(() => undefined)
     }

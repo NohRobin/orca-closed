@@ -6,6 +6,7 @@ import type {
 import { embedWikiTexts } from './wiki-embedding-client'
 import { ensureWikiIndexing, scheduleWikiIndexing, wikiIndexStatus } from './wiki-indexer'
 import { wikiModelFailureOf } from './wiki-model-failure'
+import { forgetWikiModelOutage } from './wiki-model-outage'
 import {
   clearWikiModel,
   readWikiModel,
@@ -38,6 +39,7 @@ export async function checkWikiModel(input: WikiModelInput): Promise<WikiModelCh
     const [vector] = await embedWikiTexts(model, 'query', ['연결 확인'], {
       timeoutMs: CHECK_TIMEOUT_MS
     })
+    forgetWikiModelOutage()
     return { ok: true, dimensions: vector!.length }
   } catch (error) {
     return { ok: false, ...wikiModelFailureOf(error) }
@@ -51,6 +53,7 @@ export async function saveWikiSearch(input: WikiModelInput): Promise<WikiModelCh
   } catch (error) {
     return { ok: false, ...wikiModelFailureOf(error) }
   }
+  forgetWikiModelOutage()
   scheduleWikiIndexing()
   return null
 }

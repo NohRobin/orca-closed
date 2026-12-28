@@ -24,19 +24,15 @@ function words(flags: Map<string, string | boolean>, name: string): string {
   return text
 }
 
-function hitText({ ref, title, snippet, sections, offset }: GitWikiHit): string {
-  if (!sections) {
-    return `\n${title}\n  ref: ${ref}\n  ${snippet}`
-  }
-  const head = `\n=== ${title}\nref: ${ref}`
-  return sections.length > 0
+function hitText({ ref, title, snippet, sections }: GitWikiHit): string {
+  return sections
     ? [
-        head,
+        `\n=== ${title}\nref: ${ref}`,
         ...sections.map(
-          ({ heading, text, offset: at }) => `[${heading || title}, --offset ${at}]\n${text.trim()}`
+          ({ heading, text, offset }) => `[${heading || title}, --offset ${offset}]\n${text.trim()}`
         )
       ].join('\n\n')
-    : `${head}\n${snippet}\n[Not all shown. Read it with: wiki read "${ref}" --offset ${offset ?? 0}]`
+    : `\n${title}\n  ref: ${ref}\n  ${snippet}`
 }
 
 function searchText(result: GitWikiSearchResult): string {

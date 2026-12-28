@@ -9,6 +9,7 @@ import type { GitWikiPage } from '../git-wiki-pages'
 import { embedWikiTexts } from './wiki-embedding-client'
 import { indexedSections, type IndexedSection } from './wiki-index-sections'
 import {
+  catchUpWikiIndex,
   ensureWikiIndexing,
   readyWikiIndex,
   rebuildWikiIndexes,
@@ -16,16 +17,18 @@ import {
   wikiIndexStatus
 } from './wiki-indexer'
 import { wikiModelFailureOf } from './wiki-model-failure'
+import { currentWikiModelOutage, noteWikiModelFailure } from './wiki-model-outage'
 import { readWikiModel } from './wiki-model-store'
 import type { WikiVector, WikiVectorFile } from './wiki-vector-file'
 
 const MAX_HITS = 5
-const QUESTION_TIMEOUT_MS = 10_000
+// Keywords answer at once, so an agent isn't kept waiting for long before it gets them.
+const QUESTION_TIMEOUT_MS = 3_000
 const SNIPPET_CHARS = 160
 // Of 180 questions on a 231-page wiki, one section a page held the answer's own section for 77%;
 // three within this many characters, for 91%.
 const MAX_PAGE_SECTIONS = 3
-const MAX_ANSWER_CHARS = 12_000
+const ANSWER_CHARS = 14_000
 
 export type WikiToSearch = { id: string; pages: GitWikiPage[]; refOf(page: GitWikiPage): string }
 type Scored = { section: IndexedSection; ref: string; score: number }
@@ -43,34 +46,38 @@ function snippetOf({ page, start, end }: IndexedSection): string {
   return flat.length > SNIPPET_CHARS ? `${flat.slice(0, SNIPPET_CHARS)}…` : flat
 }
 
-/** The closest pages, with as many of their closest sections as fit, never one cut short. */
+/** The closest pages, each with its closest section, then more of theirs as far as they fit. */
 function hitsOf(scored: readonly Scored[]): GitWikiHit[] {
   const pages = new Map<string, GitWikiHit & { sections: GitWikiHitSection[] }>()
-  let left = MAX_ANSWER_CHARS
-  for (const { ref, section } of scored) {
+  const others: Scored[] = []
+  let left = ANSWER_CHARS
+  const add = (sections: GitWikiHitSection[], { section }: Scored): void => {
     const { page, heading, start, end } = section
-    if (!pages.has(ref) && pages.size < MAX_HITS) {
-      pages.set(ref, {
-        ref,
-        title: page.title,
-        snippet: snippetOf(section),
-        sections: [],
-        offset: start
-      })
+    sections.push({ heading, text: page.text.slice(start, end), offset: start })
+    left -= end - start
+  }
+  for (const one of scored) {
+    const { ref, section } = one
+    if (pages.has(ref)) {
+      others.push(one)
+    } else if (pages.size < MAX_HITS) {
+      const sections: GitWikiHitSection[] = []
+      pages.set(ref, { ref, title: section.page.title, snippet: snippetOf(section), sections })
+      add(sections, one)
     }
-    const sections = pages.get(ref)?.sections
-    const fits = end - start <= left || left === MAX_ANSWER_CHARS
-    if (sections && sections.length < MAX_PAGE_SECTIONS && fits) {
-      sections.push({ heading, text: page.text.slice(start, end), offset: start })
-      left -= end - start
+  }
+  for (const one of others) {
+    const { sections } = pages.get(one.ref)!
+    if (sections.length < MAX_PAGE_SECTIONS && one.section.end - one.section.start <= left) {
+      add(sections, one)
     }
   }
   return [...pages.values()]
 }
 
 function notReady(): GitWikiKeywordReason {
-  const { failure, done, total } = wikiIndexStatus() ?? {}
-  return failure ?? { code: 'indexing', ...(total ? { done, total } : {}) }
+  const { failure, done = 0, total = 0 } = wikiIndexStatus() ?? {}
+  return failure ?? { code: 'indexing', ...(done < total ? { done, total } : {}) }
 }
 
 /** The pages whose closest section is closest to the question, or why keywords have to do. */
@@ -93,16 +100,23 @@ export async function searchWikisByMeaning(
     const sections = await indexedSections(wiki.pages)
     const index = readyWikiIndex(wiki.id, model, sections)
     if (!index) {
+      catchUpWikiIndex()
       return notReady()
     }
     ready.push({ wiki, sections, index })
+  }
+  const outage = currentWikiModelOutage(model, QUESTION_TIMEOUT_MS)
+  if (outage) {
+    return outage
   }
   let asked: WikiVector
   try {
     const options = { timeoutMs: QUESTION_TIMEOUT_MS }
     asked = (await embedWikiTexts(model, 'query', [question], options))[0]!
   } catch (error) {
-    return wikiModelFailureOf(error)
+    const failure = wikiModelFailureOf(error)
+    noteWikiModelFailure(model, failure)
+    return failure
   }
   const scored: Scored[] = []
   for (const { wiki, sections, index } of ready) {

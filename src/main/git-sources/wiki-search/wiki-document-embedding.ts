@@ -8,7 +8,8 @@ import { splitWikiText } from './wiki-sections'
 const BATCH_SECTIONS = 16
 const BATCH_CHARS = 24_000
 const BATCH_TIMEOUT_MS = 180_000
-const SMALLEST_PART_CHARS = 700
+// A 512-token model takes this much of any language.
+const SMALLEST_PART_CHARS = 200
 
 export function* sectionBatches(sections: readonly IndexedSection[]): Generator<IndexedSection[]> {
   let batch: IndexedSection[] = []
@@ -72,6 +73,8 @@ export async function embedSections(
       throw error
     }
   }
+  // Servers also answer 400 for a model name they don't know; then cutting the text is no use.
+  await embedWikiTexts(model, 'document', ['.'], { timeoutMs: BATCH_TIMEOUT_MS, signal })
   const vectors: WikiVector[] = []
   for (const section of sections) {
     vectors.push(await embedSection(model, section, signal))

@@ -37,7 +37,7 @@ import {
 } from './git-source-store'
 import { gitWikiChanges, readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
 import { gitWikiSkillProblem, syncGitWikiSkill } from './git-wiki-skill'
-import { forgetWikiIndex, scheduleWikiIndexing } from './wiki-search/wiki-indexer'
+import { scheduleWikiIndexing } from './wiki-search/wiki-indexer'
 
 export type GitSourceRuntime = {
   skills: GitSourceSkillRuntime
@@ -287,6 +287,7 @@ export function removeGitSource(runtime: GitSourceRuntime, id: string): Promise<
     await syncWikiSkill(runtime, next)
     await writeGitSources(next)
     await removeUnusedGitSnapshots(next)
-    await forgetWikiIndex(id)
+    // The next pass deletes the index of a repository that's gone.
+    scheduleWikiIndexing()
   })
 }

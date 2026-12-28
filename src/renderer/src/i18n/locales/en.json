@@ -3202,6 +3202,9 @@
     },
     "wikiSearch": {
       "ready": "Ready · {{total}} sections indexed",
+      "preparing": "Reading the wiki to index…",
+      "forgetKey": "Connect without the saved key",
+      "keepKey": "Keep using the saved key",
       "indexing": "Indexing {{done}} of {{total}} sections. Until it’s done, agents search by keywords.",
       "progress": "Wiki indexing progress",
       "waiting": "Stopped at {{done}} of {{total}} sections and goes on from there at {{when}}. Until then, agents search by keywords.",

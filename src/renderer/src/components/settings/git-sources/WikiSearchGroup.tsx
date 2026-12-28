@@ -38,11 +38,13 @@ function IndexLines({ index }: { index: WikiIndexStatus }): React.JSX.Element {
       {state === 'indexing' ? (
         <>
           <p className={MUTED}>
-            {t(
-              'settings.wikiSearch.indexing',
-              'Indexing {{done}} of {{total}} sections. Until it’s done, agents search by keywords.',
-              counts
-            )}
+            {total > 0
+              ? t(
+                  'settings.wikiSearch.indexing',
+                  'Indexing {{done}} of {{total}} sections. Until it’s done, agents search by keywords.',
+                  counts
+                )
+              : t('settings.wikiSearch.preparing', 'Reading the wiki to index…')}
           </p>
           <Progress
             className="h-1"

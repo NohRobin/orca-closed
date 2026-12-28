@@ -17,10 +17,12 @@ type DownloadedWiki = { id: string; name: string; pages: GitWikiPage[] }
 
 async function readWikis(): Promise<DownloadedWiki[]> {
   const wikis = (await readGitSources()).filter(({ parts, wiki }) => parts.wiki && wiki.snapshot)
+  const names = wikis.map(({ name }) => name)
   return Promise.all(
     wikis.map(async ({ id, name, wiki }) => ({
       id,
-      name,
+      // Two servers can each have a `team/docs`; a ref has to name one of them.
+      name: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name}@${id.slice(0, 8)}`,
       pages: await readGitWikiSnapshot(gitSnapshotFolder(wiki.snapshot!))
     }))
   )

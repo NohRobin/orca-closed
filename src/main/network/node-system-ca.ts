@@ -62,7 +62,8 @@ function hasCustomGlobalDispatcher(): boolean {
   return current.some((value, index) => value !== startupGlobalDispatchers[index])
 }
 
-function resolveOsTrustCa(): readonly string[] | undefined {
+/** The default and system CAs for a request that brings its own `ca`; undefined leaves the defaults. */
+export function resolveOsTrustCa(): readonly string[] | undefined {
   if (hasExplicitCaPolicy(process.env) || typeof tls.getCACertificates !== 'function') {
     return undefined
   }

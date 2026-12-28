@@ -12,10 +12,8 @@ export type GitWikiHit = {
   ref: string
   title: string
   snippet: string
-  /** From a search by meaning, closest first; empty when the closer pages took the room. */
+  /** From a search by meaning, the closest one always, and then in the order of closeness. */
   sections?: GitWikiHitSection[]
-  /** Where the closest section of a page without `sections` starts. */
-  offset?: number
 }
 
 /** Why a search went by keywords. */

@@ -36,7 +36,8 @@ export type WikiModelSettings = {
   documentPrefix: string
 }
 
-export type WikiModelInput = WikiModelSettings & { apiKey: string }
+/** A blank key stands for the saved one of the same address, unless that one is to be forgotten. */
+export type WikiModelInput = WikiModelSettings & { apiKey: string; forgetKey?: boolean }
 
 export const WIKI_MODEL_FAILURE_CODES = [
   'url-invalid',
