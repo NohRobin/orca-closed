@@ -58,6 +58,16 @@ async function openWindow() {
   await page.evaluate(() => globalThis.api.settings.set({ uiLanguage: 'ko', theme: 'light' }))
   await page.reload()
   await page.getByRole('button', { name: '위키', exact: true }).first().waitFor()
+  await leaveWelcome()
+}
+/** A new computer's first window is covered by the welcome steps until someone puts them off. */
+async function leaveWelcome() {
+  const { closedAt } = await page.evaluate(() => globalThis.api.onboarding.get())
+  if (closedAt !== null) {
+    return
+  }
+  await page.getByRole('button', { name: '나중에 설정', exact: true }).click()
+  await page.locator('[data-onboarding-overlay]').waitFor({ state: 'detached' })
 }
 async function shot(name) {
   await page.screenshot({ path: join(shots, `${name}.png`) })
