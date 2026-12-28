@@ -3,6 +3,7 @@ import https from 'node:https'
 import type { LookupFunction } from 'node:net'
 import { isIP } from 'node:net'
 import { NULL_BODY_STATUSES } from '../network/readable-web-body'
+import { requestOverSocket } from './direct-socket-http'
 
 export type PinnedEndpoint = { address: string }
 
@@ -33,6 +34,17 @@ export function fetchWithPinnedAddresses(
     return Promise.reject(signal.reason)
   }
   const target = new URL(url)
+  if ('bun' in process.versions) {
+    const addresses = endpoints.map(({ address }) => address)
+    return requestOverSocket(target, {
+      method,
+      headers,
+      body,
+      addresses,
+      ca,
+      signal: signal ?? undefined
+    })
+  }
   const client = target.protocol === 'https:' ? https : http
   return new Promise((resolve, reject) => {
     const request = client.request(
