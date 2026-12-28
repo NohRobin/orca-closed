@@ -191,6 +191,7 @@ function WikiHostPage({
         visit={visit}
         scroll={scroll}
         onOpen={onOpen}
+        onStale={reload}
         header={header}
       />
     ) : (

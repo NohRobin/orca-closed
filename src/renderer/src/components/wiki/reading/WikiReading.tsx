@@ -49,6 +49,7 @@ export function WikiReading({
   visit,
   scroll,
   onOpen,
+  onStale,
   header
 }: {
   target: RuntimeClientTarget
@@ -58,6 +59,7 @@ export function WikiReading({
   visit: WikiVisit
   scroll: { top: number }
   onOpen: (place: WikiPlace, jump?: WikiJump) => void
+  onStale: () => void
   header: (outlineControl?: React.ReactNode) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -205,6 +207,7 @@ export function WikiReading({
               view={view}
               pageUrl={wikiPageWebAddress(wiki, page.path)}
               onOpen={onOpen}
+              onStale={onStale}
             />
             {wiki.refreshedAt ? (
               <footer className="mt-10 border-t pt-3 text-xs text-muted-foreground">

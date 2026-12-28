@@ -10,13 +10,20 @@ const UNSAFE = /[\\\u0000-\u001f\u007f]/
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/')
 const folderOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 
-function decoded(text: string): string {
+export function decoded(text: string): string {
   try {
     return decodeURIComponent(text)
   } catch {
     return text
   }
 }
+
+/** One spelling of a web path, however much of it was written encoded. */
+export const canonicalPath = (path: string): string =>
+  path
+    .split('/')
+    .map((segment) => encodeURIComponent(decoded(segment)))
+    .join('/')
 
 export function repositoryWebAddress(repositoryUrl: string): string | null {
   const url = URL.parse(repositoryUrl)
@@ -67,7 +74,7 @@ export function docsLinks(
   // The addresses Gitea shows a file of this branch at.
   const own = ['src', 'raw', 'media'].map(
     (view) =>
-      `${repository?.pathname}/${view}/${docs.revision.kind}/${encoded(docs.revision.name)}/`
+      `${canonicalPath(repository?.pathname ?? '')}/${view}/${docs.revision.kind}/${encoded(docs.revision.name)}/`
   )
 
   /** Where in the repository an address leads: `path`, or another site, or nowhere it may go. */
@@ -80,7 +87,7 @@ export function docsLinks(
       return null
     }
     const [, written = '', fragment = ''] = /^([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/s.exec(address) ?? []
-    let path = written
+    let path = canonicalPath(written)
     if (SCHEME.test(address)) {
       const url = URL.parse(address)
       if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password) {
@@ -90,7 +97,7 @@ export function docsLinks(
         return { web: url.href }
       }
       // As written: URL parsing would have resolved `..` before it's checked.
-      path = written.replace(/^https?:\/\/[^/]*/i, '')
+      path = canonicalPath(written.replace(/^https?:\/\/[^/]*/i, ''))
       if (!own.some((prefix) => path.startsWith(prefix))) {
         return { web: url.href }
       }

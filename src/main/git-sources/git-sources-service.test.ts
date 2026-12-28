@@ -676,6 +676,85 @@ it('keeps what fits of a large repository and names what it left out', async () 
   expect(Buffer.concat(parts).equals(long)).toBe(true)
 })
 
+it('counts pages with the same content one by one', async () => {
+  const same = 'x'.repeat(1024 * 1024 - 1)
+  for (let at = 0; at < 30; at += 1) {
+    writeWork(`docs/big/${at}.md`, same)
+  }
+  publish()
+  const big = await addDocs('docs')
+  expect(big.wiki).toMatchObject({ pageCount: 20, leftOut: { pages: 10 } })
+  for (let at = 0; at < 2500; at += 1) {
+    writeWork(`many/${at}.md`, 'same')
+  }
+  publish()
+  const many = await addDocs('many')
+  expect(many.wiki).toMatchObject({ pageCount: 2000, leftOut: { pages: 500 } })
+
+  publishWiki(Object.fromEntries([...Array(30).keys()].map((at) => [`${at}.md`, same])))
+  await expect(
+    addGitSource(runtime, {
+      url: `${server.url}/team/agents`,
+      ref: '',
+      parts: { skills: false, mcp: false, wiki: true }
+    })
+  ).rejects.toMatchObject({ code: 'too-large' })
+})
+
+it('reads the page an agent names among names that differ by case', async () => {
+  // Straight into the index: Mac and Windows folders can't hold both.
+  for (const [path, text] of [
+    ['docs/Guide.md', '# 대문자'],
+    ['docs/guide.md', '# 소문자']
+  ]) {
+    const object = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+      cwd: work,
+      input: text,
+      encoding: 'utf8'
+    }).trim()
+    git('update-index', '--add', '--cacheinfo', `100644,${object},${path}`)
+  }
+  git('commit', '--quiet', '-m', 'case')
+  git('push', '--quiet', '--force', bare, 'HEAD:main')
+  await addDocs('docs')
+  const text = async (name: string): Promise<string> => (await readGitWikiPage(name, 0)).text
+  expect(await text('team/agents:docs/guide.md')).toBe('# 소문자')
+  expect(await text('team/agents:docs/Guide.md')).toBe('# 대문자')
+  expect(await text('docs/guide.md')).toBe('# 소문자')
+  expect(await text('TEAM/agents:docs/GUIDE.md')).toBe('# 대문자')
+})
+
+it('hands out only the picture it saved', async () => {
+  writeWork('docs/README.md', '![p](p.png)')
+  writeWork('docs/p.png', '')
+  writeFileSync(join(work, 'docs/p.png'), PNG)
+  publish()
+  const { id } = await addDocs('docs')
+  const { version } = await readGitWikiPageView(id, 'docs/README.md')
+  const folder = join(userData, 'git-sources', 'snapshots', version)
+  const index = JSON.parse(readFileSync(join(folder, 'wiki-images.json'), 'utf8'))
+  const image = index.images[0]
+  const blob = join(folder, 'wiki-images', image.object)
+  const read = () => readGitWikiImage(id, version, 'docs/p.png', 0)
+  const changeIndex = (change: object): void =>
+    writeFileSync(
+      join(folder, 'wiki-images.json'),
+      JSON.stringify({ ...index, images: [{ ...image, ...change }] })
+    )
+  expect(await read()).toMatchObject({ mime: 'image/png' })
+  for (const change of [{ mime: 'text/html' }, { mime: 'image/gif' }, { size: 1 }, { size: 6e6 }]) {
+    changeIndex(change)
+    expect(await read()).toBeNull()
+  }
+  const huge = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)])
+  writeFileSync(blob, huge)
+  changeIndex({ size: huge.length })
+  expect(await read()).toBeNull()
+  writeFileSync(blob, Buffer.alloc(PNG.length, '<html>'))
+  changeIndex({})
+  expect(await read()).toBeNull()
+})
+
 it('reports unreadable state instead of starting over', async () => {
   await add()
   const file = join(userData, 'git-sources', 'sources.json')

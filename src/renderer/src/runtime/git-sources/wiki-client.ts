@@ -5,6 +5,7 @@ import type {
   GitWikiPageView,
   GitWikiSearchResult
 } from '../../../../shared/git-sources/git-wiki'
+import { joinWikiImage } from '../../../../shared/git-sources/wiki-image-parts'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
@@ -32,30 +33,24 @@ export async function readWikiImage(
   image: { id: string; version: string; path: string },
   signal: AbortSignal
 ): Promise<string | null> {
-  const parts: string[] = []
-  for (let offset = 0; ;) {
-    const part: WikiImagePart | null = await callRuntimeRpc(target, 'gitSources.wiki.image', {
-      ...image,
-      offset
-    })
-    if (!part?.data || signal.aborted) {
-      return null
-    }
-    parts.push(part.data)
-    offset += atob(part.data).length
-    if (offset < part.size) {
-      continue
-    }
-    // A drawing's address must not share the app's origin, wherever it might get opened.
-    return part.mime === 'image/svg+xml'
-      ? `data:${part.mime};base64,${parts.join('')}`
-      : URL.createObjectURL(
-          new Blob(
-            parts.map((data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0))),
-            { type: part.mime }
-          )
-        )
+  const read = await joinWikiImage((offset) =>
+    signal.aborted
+      ? Promise.resolve(null)
+      : callRuntimeRpc<WikiImagePart | null>(target, 'gitSources.wiki.image', { ...image, offset })
+  )
+  if (!read || signal.aborted) {
+    return null
   }
+  const { mime, parts } = read
+  // A drawing's address must not share the app's origin, wherever it might get opened.
+  return mime === 'image/svg+xml'
+    ? `data:${mime};base64,${parts.join('')}`
+    : URL.createObjectURL(
+        new Blob(
+          parts.map((data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0))),
+          { type: mime }
+        )
+      )
 }
 
 export function openWikiWeb(url: string): void {

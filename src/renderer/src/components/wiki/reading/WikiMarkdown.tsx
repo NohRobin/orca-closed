@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react'
+import React, { memo, useCallback, useMemo, useRef } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
@@ -54,7 +54,8 @@ export const WikiMarkdown = memo(function WikiMarkdown({
   page,
   view,
   pageUrl,
-  onOpen
+  onOpen,
+  onStale
 }: {
   target: RuntimeClientTarget
   wiki: GitWikiListed
@@ -62,9 +63,19 @@ export const WikiMarkdown = memo(function WikiMarkdown({
   view: GitWikiPageView
   pageUrl: string | null
   onOpen: (page: WikiPlace, jump?: WikiJump) => void
+  /** Asks for the wiki again, as this copy of it may have been replaced. */
+  onStale: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const links = useMemo(() => wikiLinks(wiki.pages, wiki), [wiki])
+  const asked = useRef('')
+  const onGone = useCallback(() => {
+    // Once per copy: a picture missing from the newest one too would ask forever.
+    if (asked.current !== view.version) {
+      asked.current = view.version
+      onStale()
+    }
+  }, [onStale, view.version])
   const components = useMemo<Components>(() => {
     const saved = new Map(view.images?.map((image) => [image.path, image]))
     return {
@@ -94,6 +105,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
             image={(path && saved.get(path)) || null}
             alt={alt ?? ''}
             pageUrl={(path && wikiFileWebAddress(wiki, path)) || pageUrl}
+            onGone={onGone}
           />
         )
       },
@@ -135,7 +147,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
         )
       }
     }
-  }, [links, onOpen, page, pageUrl, t, target, view.images, view.version, wiki])
+  }, [links, onGone, onOpen, page, pageUrl, t, target, view.images, view.version, wiki])
 
   const text = useMemo(() => hideFrontMatter(view.text ?? ''), [view.text])
   return (

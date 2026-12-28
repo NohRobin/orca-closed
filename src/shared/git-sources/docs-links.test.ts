@@ -67,3 +67,19 @@ it.each([
 it('opens a page in Gitea on its branch', () => {
   expect(wikiPageWebAddress(origin, from.path)).toBe(`${src}/docs/guide/a-b%20100%25.md`)
 })
+
+it.each([
+  ['http://git.test/팀/문서/src/branch/main/docs/%EA%B0%80.md#절', 'docs/가.md'],
+  ['/팀/문서/src/branch/main/docs/가.md', 'docs/가.md'],
+  ['http://git.test/%ED%8C%80/%EB%AC%B8%EC%84%9C/src/branch/main/docs/가.md', 'docs/가.md']
+])('knows its own repository in %s, encoded or not', (href, path) => {
+  const korean: WikiOrigin = {
+    url: 'http://git.test/팀/문서.git',
+    docs: { folder: '', revision: { kind: 'branch', name: 'main' } }
+  }
+  const own = wikiLinks([page(path)], korean)
+  expect(own.resolve(href, page('README.md'))).toMatchObject({ kind: 'page', path })
+  const image = href.replace(/src(?=.branch)/, 'raw').replace(/[^/]*$/, '그림.png')
+  expect(own.imagePath(image, page('README.md'))).toBe('docs/그림.png')
+  expect(own.imagePath(image.replace('docs/', '../../../../'), page('README.md'))).toBeNull()
+})
