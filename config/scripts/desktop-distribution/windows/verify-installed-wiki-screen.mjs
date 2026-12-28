@@ -301,6 +301,8 @@ async function shell(name, lines, cwd) {
   writeFileSync(script, `\uFEFF${checked.join('\n')}\n`)
   return run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
     cwd,
+    // The newer PowerShell that runs this check points at its own modules, which 5.1 cannot load.
+    env: { ...process.env, PSModulePath: undefined },
     timeoutMs: 180_000
   })
 }
