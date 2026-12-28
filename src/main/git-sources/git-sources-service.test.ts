@@ -701,6 +701,29 @@ it('counts pages with the same content one by one', async () => {
   ).rejects.toMatchObject({ code: 'too-large' })
 })
 
+it('reads the page an agent names among names that differ by case', async () => {
+  // Straight into the index: Mac and Windows folders can't hold both.
+  for (const [path, text] of [
+    ['docs/Guide.md', '# 대문자'],
+    ['docs/guide.md', '# 소문자']
+  ]) {
+    const object = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+      cwd: work,
+      input: text,
+      encoding: 'utf8'
+    }).trim()
+    git('update-index', '--add', '--cacheinfo', `100644,${object},${path}`)
+  }
+  git('commit', '--quiet', '-m', 'case')
+  git('push', '--quiet', '--force', bare, 'HEAD:main')
+  await addDocs('docs')
+  const text = async (name: string): Promise<string> => (await readGitWikiPage(name, 0)).text
+  expect(await text('team/agents:docs/guide.md')).toBe('# 소문자')
+  expect(await text('team/agents:docs/Guide.md')).toBe('# 대문자')
+  expect(await text('docs/guide.md')).toBe('# 소문자')
+  expect(await text('TEAM/agents:docs/GUIDE.md')).toBe('# 대문자')
+})
+
 it('hands out only the picture it saved', async () => {
   writeWork('docs/README.md', '![p](p.png)')
   writeWork('docs/p.png', '')

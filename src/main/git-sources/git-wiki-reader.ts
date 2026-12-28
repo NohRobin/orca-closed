@@ -90,14 +90,16 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
   }
 }
 
-const comparable = (text: string): string => text.normalize('NFC').trim().toLowerCase()
+const exact = (text: string): string => text.normalize('NFC').trim()
+const comparable = (text: string): string => exact(text).toLowerCase()
 
 export async function readGitWikiPage(name: string, offset: number): Promise<GitWikiPageResult> {
   const pages = searchable(await allWikis())
-  const wanted = comparable(name)
-  const page =
-    pages.find(({ ref }) => comparable(ref) === wanted) ??
-    pages.find(({ title, path }) => [title, path].some((own) => comparable(own) === wanted))
+  const named = (form: (text: string) => string): SearchablePage | undefined =>
+    pages.find(({ ref }) => form(ref) === form(name)) ??
+    pages.find(({ title, path }) => [title, path].some((own) => form(own) === form(name)))
+  // Git can hold `Guide.md` beside `guide.md`.
+  const page = named(exact) ?? named(comparable)
   if (!page) {
     throw new GitSourceError('failed', `No wiki page is named "${name}". Search for it first.`)
   }
