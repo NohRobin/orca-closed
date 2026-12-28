@@ -1,7 +1,18 @@
-import type { Definition, Image, Link, Parent, PhrasingContent, Root, RootContent } from 'mdast'
+import type {
+  Definition,
+  Emphasis,
+  Heading,
+  Image,
+  Link,
+  Parent,
+  PhrasingContent,
+  Root,
+  RootContent
+} from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
+import { splitHeadingId } from './wiki-shown-text'
 import type { WikiLinks, WikiLinkTarget } from './wiki-links'
 
 const WIKI_NAME = 'wiki-name:'
@@ -9,13 +20,13 @@ const WIKI_IMAGE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)(?:[?#].*)?$/i
 
 export const wikiMarkdownPlugins = [remarkGfm, remarkWikiMarkup]
 
-function htmlImage(value: string): Image | undefined {
-  const tag = /^\s*<img\s+((?:"[^"]*"|'[^']*'|[^"'<>])*)>\s*$/i.exec(value)
-  if (!tag) {
-    return
+function htmlAttributes(name: string, value: string): Map<string, string> | null {
+  const tag = /^\s*<([a-z]+)\s+((?:"[^"]*"|'[^']*'|[^"'<>])*)>\s*(?:<\/\1>\s*)?$/i.exec(value)
+  if (tag?.[1]!.toLowerCase() !== name) {
+    return null
   }
   const attrs = new Map<string, string>()
-  for (const [, name, double, single, bare] of tag[1]!.matchAll(
+  for (const [, name, double, single, bare] of tag[2]!.matchAll(
     /([^\s=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=`<>]+)))?/g
   )) {
     const key = name!.toLowerCase()
@@ -23,11 +34,41 @@ function htmlImage(value: string): Image | undefined {
       attrs.set(key, double ?? single ?? bare ?? '')
     }
   }
-  const url = attrs.get('src')
+  return attrs
+}
+
+function htmlImage(value: string): Image | undefined {
+  const attrs = htmlAttributes('img', value)
+  const url = attrs?.get('src')
   return url
-    ? { type: 'image', url, alt: attrs.get('alt') ?? '', title: attrs.get('title') }
+    ? { type: 'image', url, alt: attrs?.get('alt') ?? '', title: attrs?.get('title') }
     : undefined
 }
+
+/** `<a id="usage"></a>`, which marks the place a link to `#usage` goes. */
+function htmlAnchor(value: string): Emphasis | undefined {
+  const attrs = htmlAttributes('a', value)
+  const id = attrs?.get('id') || attrs?.get('name')
+  return id && !attrs?.has('href')
+    ? { type: 'emphasis', children: [], data: { hName: 'span', hProperties: { id } } }
+    : undefined
+}
+
+function takeHeadingId(heading: Heading): void {
+  const last = heading.children.at(-1)
+  if (last?.type !== 'text') {
+    return
+  }
+  const { text, id } = splitHeadingId(last.value)
+  if (id) {
+    last.value = text
+    heading.data = { ...heading.data, hProperties: { ...heading.data?.hProperties, id } }
+  }
+}
+
+const isBlankText = (node: RootContent): boolean => node.type === 'text' && !node.value.trim()
+const isAnchor = (node: RootContent): boolean =>
+  node.type === 'emphasis' && node.data?.hName === 'span'
 
 function wikiInline(text: string): PhrasingContent[] {
   const nodes: PhrasingContent[] = []
@@ -55,13 +96,13 @@ function wikiInline(text: string): PhrasingContent[] {
   return nodes
 }
 
-/** Only stand-alone img tags become Markdown images. All other HTML is discarded. */
+/** Only stand-alone img tags and link targets survive as Markdown. All other HTML is discarded. */
 export function remarkWikiMarkup(): (root: Root) => void {
   return (root) => {
     const convert = (parent: Parent, inLink = false): void => {
       parent.children = parent.children.flatMap((node): RootContent[] => {
         if (node.type === 'html') {
-          const image = htmlImage(node.value)
+          const image = htmlImage(node.value) ?? htmlAnchor(node.value)
           if (!image) {
             return []
           }
@@ -74,8 +115,19 @@ export function remarkWikiMarkup(): (root: Root) => void {
         if (node.type === 'text' && !inLink && node.value.includes('[[')) {
           return wikiInline(node.value).map((part) => ({ ...part, position: node.position }))
         }
+        if (node.type === 'heading') {
+          takeHeadingId(node)
+        }
         if ('children' in node) {
           convert(node, inLink || node.type === 'link' || node.type === 'linkReference')
+        }
+        if (
+          node.type === 'paragraph' &&
+          node.children.some(isAnchor) &&
+          node.children.every((child) => isAnchor(child) || isBlankText(child))
+        ) {
+          // A paragraph would leave an empty line above the heading it marks.
+          node.data = { ...node.data, hName: 'div' }
         }
         return [node]
       })

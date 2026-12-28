@@ -13,6 +13,7 @@ import {
   wikiMarkdownLink,
   wikiMarkdownPlugins
 } from '../../../../../shared/git-sources/wiki-markdown'
+import { hideFrontMatter } from '../../../../../shared/git-sources/wiki-shown-text'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { WikiJump, WikiPageRef, WikiPlace } from '../wiki-place'
 import { openWikiWeb } from '@/runtime/git-sources/wiki-client'
@@ -20,29 +21,27 @@ import { WikiImage, WikiImageLinkContext } from './WikiImage'
 
 const remarkPlugins = [...wikiMarkdownPlugins, remarkGitHubCallouts]
 
-function childText(child: React.ReactNode): string {
-  if (typeof child === 'string' || typeof child === 'number') {
-    return String(child)
-  }
-  if (React.isValidElement<{ children?: React.ReactNode }>(child)) {
-    return childText(child.props.children)
-  }
-  return Array.isArray(child) ? child.map(childText).join('') : ''
+function heading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
+  const Heading: NonNullable<Components['h1']> = ({ node, id, children }) => (
+    <Tag
+      id={id}
+      data-wiki-offset={node?.position?.start.offset}
+      tabIndex={-1}
+      className="scroll-mt-5 rounded-sm"
+    >
+      {children}
+    </Tag>
+  )
+  return Heading
 }
 
-function heading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', title: string) {
-  const Heading: NonNullable<Components['h1']> = ({ node, id, children }) => {
-    const offset = node?.position?.start.offset
-    if (Tag === 'h1' && node?.position?.start.line === 1 && childText(children).trim() === title) {
-      return <span id={id} aria-hidden />
-    }
-    return (
-      <Tag id={id} data-wiki-offset={offset} tabIndex={-1} className="scroll-mt-5 rounded-sm">
-        {children}
-      </Tag>
-    )
-  }
-  return Heading
+const headings = {
+  h1: heading('h1'),
+  h2: heading('h2'),
+  h3: heading('h3'),
+  h4: heading('h4'),
+  h5: heading('h5'),
+  h6: heading('h6')
 }
 
 export const WikiMarkdown = memo(function WikiMarkdown({
@@ -65,12 +64,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
   const components = useMemo<Components>(() => {
     const saved = new Set(view.images)
     return {
-      h1: heading('h1', page.title.split('/').at(-1) ?? page.title),
-      h2: heading('h2', page.title),
-      h3: heading('h3', page.title),
-      h4: heading('h4', page.title),
-      h5: heading('h5', page.title),
-      h6: heading('h6', page.title),
+      ...headings,
       table: ({ node: _node, ...props }) => (
         <div className="max-w-full overflow-x-auto scrollbar-sleek">
           <table {...props} />
@@ -139,6 +133,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
     }
   }, [links, onOpen, page, pageUrl, t, target, view.images, view.version])
 
+  const text = useMemo(() => hideFrontMatter(view.text ?? ''), [view.text])
   return (
     <Markdown
       remarkPlugins={remarkPlugins}
@@ -147,7 +142,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
       urlTransform={(url) => url}
       components={components}
     >
-      {view.text}
+      {text}
     </Markdown>
   )
 })

@@ -4,7 +4,15 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { GitWikiHit, GitWikiListed } from '../../../../../shared/git-sources/git-wiki'
-import { wikiTitleParts, type WikiJump, type WikiPlace } from '../wiki-place'
+import {
+  findWikiPage,
+  wikiPageName,
+  wikiPageTrail,
+  wikiPlaceKey,
+  type WikiJump,
+  type WikiPageRef,
+  type WikiPlace
+} from '../wiki-place'
 import type { WikiSearch } from './use-wiki-search'
 import { wikiExcerpt } from './wiki-excerpt'
 import { wikiSearchMethodText, wikiSearchNeedsSettings } from './wiki-search-method'
@@ -17,23 +25,22 @@ const LABEL_CLASS = 'px-2 pt-2 pb-1 text-xs text-muted-foreground'
 const folded = (text: string): string => text.normalize('NFC').toLowerCase()
 
 /** Pages whose title holds every word typed so far, the closest title first. */
-function titleMatches(
-  wikis: readonly GitWikiListed[],
-  query: string
-): (WikiPlace & { title: string })[] {
+function titleMatches(wikis: readonly GitWikiListed[], query: string): WikiPageRef[] {
   const words = folded(query).split(/\s+/).filter(Boolean)
   const whole = words.join(' ')
-  const rank = (title: string): number => {
-    const name = folded(wikiTitleParts(title).at(-1)!)
+  const rank = (page: WikiPageRef): number => {
+    const name = folded(wikiPageName(page))
     return name === whole ? 0 : name.startsWith(whole) ? 1 : name.includes(whole) ? 2 : 3
   }
   return words.length === 0
     ? []
     : wikis
         .flatMap(({ id, pages }) => pages.map((page) => ({ id, ...page })))
-        .filter(({ title }) => words.every((word) => folded(title).includes(word)))
-        .map((page) => ({ page, rank: rank(page.title) }))
-        .toSorted((a, b) => a.rank - b.rank || a.page.title.length - b.page.title.length)
+        .filter(({ title, heading = '' }) =>
+          words.every((word) => folded(`${heading}\n${title}`).includes(word))
+        )
+        .map((page) => ({ page, rank: rank(page), length: wikiPageName(page).length }))
+        .toSorted((a, b) => a.rank - b.rank || a.length - b.length)
         .slice(0, MAX_TITLES)
         .map(({ page }) => page)
 }
@@ -48,17 +55,15 @@ export function focusWikiResult(list: HTMLElement | null, step: 1 | -1): boolean
   return next !== undefined
 }
 
-function Title({ title }: { title: string }): React.JSX.Element {
-  const parts = wikiTitleParts(title)
+function Title({ page }: { page: Pick<WikiPageRef, 'title' | 'heading'> }): React.JSX.Element {
+  const trail = wikiPageTrail(page)
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       <span className="min-w-0 truncate text-[13px] font-medium text-worktree-sidebar-foreground">
-        {parts.at(-1)}
+        {wikiPageName(page)}
       </span>
-      {parts.length > 1 ? (
-        <span className="min-w-0 shrink-[2] truncate text-xs text-muted-foreground">
-          {parts.slice(0, -1).join(' › ')}
-        </span>
+      {trail ? (
+        <span className="min-w-0 shrink-[2] truncate text-xs text-muted-foreground">{trail}</span>
       ) : null}
     </span>
   )
@@ -93,11 +98,11 @@ export function WikiSearchResults({
         <button
           type="button"
           data-wiki-result=""
-          title={title}
+          title={place!.path}
           onClick={() => onOpen(place!, { offset: first?.offset ?? 0 })}
           className={ROW_CLASS}
         >
-          <Title title={title} />
+          <Title page={findWikiPage(wikis, place!) ?? { title }} />
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-worktree-sidebar-foreground/80">
             <Hash aria-hidden className="size-3 shrink-0 text-muted-foreground" />
             <span className="truncate">{heading}</span>
@@ -133,17 +138,17 @@ export function WikiSearchResults({
         <>
           <h2 className={LABEL_CLASS}>{t('wiki.search.titles', 'Page titles')}</h2>
           <ul>
-            {titles.map(({ title, ...place }) => (
-              <li key={`${place.id}/${place.path}`}>
+            {titles.map((page) => (
+              <li key={wikiPlaceKey(page)}>
                 <button
                   type="button"
                   data-wiki-result=""
-                  title={title}
-                  onClick={() => onOpen(place)}
+                  title={page.path}
+                  onClick={() => onOpen(page)}
                   className={cn(ROW_CLASS, 'flex items-center gap-1.5')}
                 >
                   <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                  <Title title={title} />
+                  <Title page={page} />
                 </button>
               </li>
             ))}

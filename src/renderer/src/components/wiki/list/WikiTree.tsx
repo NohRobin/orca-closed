@@ -113,7 +113,11 @@ export function WikiTree({
           aria-level={depth + 1}
           aria-expanded={folder ? open : undefined}
           aria-current={active ? 'page' : undefined}
-          title={node.hint ? `${node.label} (${node.hint})` : node.label}
+          title={
+            (node.page?.path ?? node.hint)
+              ? `${node.label} (${node.page?.path ?? node.hint})`
+              : node.label
+          }
           onFocus={() => setVisited({ key: node.key, currentKey })}
           onClick={() => activate(node)}
           className={cn(

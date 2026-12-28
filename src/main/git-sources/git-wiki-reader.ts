@@ -13,7 +13,7 @@ import { readWikiImage, readWikiImageIndex } from './git-wiki-images'
 import { wikiRelations } from './git-wiki-relations'
 import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
-import { readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
+import { readGitWikiSnapshot, wikiPageSource, type GitWikiPage } from './git-wiki-pages'
 import { keywordMatch, searchGitWiki, type SearchablePage } from './git-wiki-search'
 import { searchWikisByMeaning } from './wiki-search/wiki-semantic-search'
 
@@ -95,13 +95,14 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
   if (!page) {
     throw new GitSourceError('failed', `No wiki page is named "${name}". Search for it first.`)
   }
+  const source = wikiPageSource(page)
   const end = offset + GIT_WIKI_READ_CHARS
   return {
     ref: page.ref,
     title: page.title,
-    text: page.text.slice(offset, end),
+    text: source.slice(offset, end),
     offset,
-    ...(end < page.text.length ? { nextOffset: end } : {})
+    ...(end < source.length ? { nextOffset: end } : {})
   }
 }
 
@@ -120,7 +121,11 @@ export async function listGitWikis(): Promise<GitWikiListed[]> {
             ...(snapshot ? { version: snapshot } : {}),
             ...(refreshedAt ? { refreshedAt } : {}),
             ...(error ? { error } : {}),
-            pages: pages.map(({ path, title }) => ({ path, title }))
+            pages: pages.map(({ path, title, heading }) => ({
+              path,
+              title,
+              ...(heading ? { heading } : {})
+            }))
           }
         })
     )
@@ -145,7 +150,12 @@ export async function readGitWikiPageView(id: string, path: string): Promise<Git
       readWikiImageIndex(folder).catch(() => null),
       wikiRelations(id, pages, source.url, path).catch(() => [])
     ])
-    return { version: snapshot, text: page.text, images: index?.pages[path] ?? [], relations }
+    return {
+      version: snapshot,
+      text: wikiPageSource(page),
+      images: index?.pages[path] ?? [],
+      relations
+    }
   }
   return read().catch((error: unknown) => {
     if (error instanceof GitSourceError) {

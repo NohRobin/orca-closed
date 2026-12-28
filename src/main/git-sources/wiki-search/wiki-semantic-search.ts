@@ -7,7 +7,7 @@ import type {
 import type { WikiModelInput } from '../../../shared/git-sources/wiki-search-model'
 import type { GitWikiPage } from '../git-wiki-pages'
 import { embedWikiTexts } from './wiki-embedding-client'
-import { indexedSections, type IndexedSection } from './wiki-index-sections'
+import { indexedSections, sectionText, type IndexedSection } from './wiki-index-sections'
 import {
   catchUpWikiIndex,
   ensureWikiIndexing,
@@ -41,8 +41,8 @@ function dot(left: WikiVector, right: WikiVector): number {
   return sum
 }
 
-function snippetOf({ page, start, end }: IndexedSection): string {
-  const flat = page.text.slice(start, end).replace(/\s+/g, ' ').trim()
+function snippetOf(section: IndexedSection): string {
+  const flat = sectionText(section).replace(/\s+/g, ' ').trim()
   return flat.length > SNIPPET_CHARS ? `${flat.slice(0, SNIPPET_CHARS)}…` : flat
 }
 
@@ -52,8 +52,8 @@ function hitsOf(scored: readonly Scored[]): GitWikiHit[] {
   const others: Scored[] = []
   let left = ANSWER_CHARS
   const add = (sections: GitWikiHitSection[], { section }: Scored): void => {
-    const { page, heading, start, end } = section
-    sections.push({ heading, text: page.text.slice(start, end), offset: start })
+    const { heading, start, end } = section
+    sections.push({ heading, text: sectionText(section), offset: start })
     left -= end - start
   }
   for (const one of scored) {

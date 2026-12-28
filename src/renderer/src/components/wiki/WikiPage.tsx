@@ -24,6 +24,7 @@ import { useWikiDocument, useWikiLibrary } from './use-wiki-library'
 import {
   findWikiPage,
   homeWikiPage,
+  wikiPageName,
   wikiPlaceKey,
   type WikiJump,
   type WikiPlace
@@ -169,7 +170,7 @@ function WikiHostPage({
     <WikiToolbar
       listButton={toggleList}
       hasPages={hasPages}
-      title={current?.title}
+      title={current ? wikiPageName(current) : undefined}
       pageUrl={pageUrl}
       onList={focusSearch}
       onBack={visits.canGoBack ? visits.goBack : undefined}

@@ -2,25 +2,26 @@ import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { WikiRelation } from '../../../../../shared/git-sources/git-wiki'
+import type { GitWikiListed, WikiRelation } from '../../../../../shared/git-sources/git-wiki'
 import { wikiExcerpt } from '../list/wiki-excerpt'
-import type { WikiJump, WikiPlace } from '../wiki-place'
+import { findWikiPage, wikiPageName, type WikiJump, type WikiPlace } from '../wiki-place'
 
-export type WikiOutline = { id: string; label: string; depth: number; offset: number }
+export type WikiOutline = { label: string; depth: number; offset: number }
 const INITIAL_LINKS = 8
 
 function RelatedRow({
   link,
-  id,
+  wiki,
   onOpen
 }: {
   link: WikiRelation
-  id: string
+  wiki: GitWikiListed
   onOpen: (page: WikiPlace, jump?: WikiJump) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const top = t('wiki.search.pageTop', 'Top of the page')
   const evidence = link.evidence
+  const page = findWikiPage([wiki], { id: wiki.id, path: link.path }) ?? link
   const jump =
     link.kind === 'incoming'
       ? { offset: link.evidence.offset }
@@ -32,10 +33,11 @@ function RelatedRow({
       <Button
         variant="ghost-inset"
         size="menu"
+        title={link.path}
         className="h-auto w-full justify-start whitespace-normal text-left"
-        onClick={() => onOpen({ id, path: link.path }, jump)}
+        onClick={() => onOpen({ id: wiki.id, path: link.path }, jump)}
       >
-        <span className="line-clamp-2 break-all">{link.title}</span>
+        <span className="line-clamp-2 break-all">{wikiPageName(page)}</span>
       </Button>
       <p className="line-clamp-2 px-2 pb-1 text-2xs leading-relaxed break-words text-muted-foreground">
         {'from' in evidence
@@ -50,16 +52,16 @@ function RelatedRow({
 }
 
 export function WikiDocumentNav({
-  id,
+  wiki,
   outline,
   active,
   relations,
   onJump,
   onOpen
 }: {
-  id: string
+  wiki: GitWikiListed
   outline: readonly WikiOutline[]
-  active: string | null
+  active: number | null
   relations: readonly WikiRelation[]
   onJump: (jump: WikiJump) => void
   onOpen: (page: WikiPlace, jump?: WikiJump) => void
@@ -77,14 +79,14 @@ export function WikiDocumentNav({
         <nav aria-label={t('wiki.outline', 'Contents')}>
           <h2 className="mb-2 px-2 text-xs font-semibold">{t('wiki.outline', 'Contents')}</h2>
           <ul>
-            {outline.map(({ id: anchor, label, depth, offset }) => (
-              <li key={anchor}>
+            {outline.map(({ label, depth, offset }) => (
+              <li key={offset}>
                 <button
                   type="button"
-                  aria-current={active === anchor ? 'location' : undefined}
+                  aria-current={active === offset ? 'location' : undefined}
                   className={cn(
                     'w-full rounded-r-sm border-l px-2 py-1 text-left text-xs break-words hover:bg-accent focus-visible:outline-ring',
-                    active === anchor
+                    active === offset
                       ? 'border-foreground font-medium'
                       : 'border-border text-muted-foreground',
                     depth === 3 && 'pl-4'
@@ -104,7 +106,7 @@ export function WikiDocumentNav({
           return null
         }
         const render = (link: WikiRelation): React.JSX.Element => (
-          <RelatedRow key={link.path} id={id} link={link} onOpen={onOpen} />
+          <RelatedRow key={link.path} wiki={wiki} link={link} onOpen={onOpen} />
         )
         return (
           <section key={kind} aria-label={label}>

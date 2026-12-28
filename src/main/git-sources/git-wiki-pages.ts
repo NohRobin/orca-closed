@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { GitSourceWikiChanges } from '../../shared/git-sources/git-sources'
+import { wikiPageHeading, wikiShownText } from '../../shared/git-sources/wiki-shown-text'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import { GitSourceError } from './git-source-error'
 import { writeWikiImages } from './git-wiki-images'
@@ -14,7 +15,30 @@ const MAX_CHANGE_NAMES = 50
 const LAYOUT_PAGE = /^_(?:sidebar|footer)\.md$/i
 const DASH_MARKER = '.-'
 
-export type GitWikiPage = { path: string; title: string; text: string }
+export type GitWikiPage = {
+  path: string
+  title: string
+  /** What a reader sees of it, at the offsets of its source. */
+  text: string
+  /** As written, when that differs. */
+  source?: string
+  /** What the page calls itself. */
+  heading?: string
+}
+
+function readPage({ path, title, text: source }: GitWikiPage): GitWikiPage {
+  const text = wikiShownText(source)
+  const heading = wikiPageHeading(source, text)
+  return {
+    path,
+    title,
+    text,
+    ...(text === source ? {} : { source }),
+    ...(heading ? { heading } : {})
+  }
+}
+
+export const wikiPageSource = ({ source, text }: GitWikiPage): string => source ?? text
 
 /** Gitea's page name for a file: `-` stands for a space unless the name ends in its dash marker. */
 export function giteaWikiTitle(path: string): string {
@@ -84,7 +108,7 @@ export function readGitWikiSnapshot(folder: string): Promise<GitWikiPage[]> {
   }
   const pages = readFile(join(folder, 'wiki.json'), 'utf8').then((text) => {
     const wiki: { pages: GitWikiPage[] } = JSON.parse(text)
-    return wiki.pages
+    return wiki.pages.map(readPage)
   })
   read.set(folder, pages)
   pages.catch(() => read.delete(folder))
@@ -98,7 +122,7 @@ export function gitWikiChanges(
   before: readonly GitWikiPage[],
   after: readonly GitWikiPage[]
 ): GitSourceWikiChanges {
-  const old = new Map(before.map((page) => [page.path, page.text]))
+  const old = new Map(before.map((page) => [page.path, wikiPageSource(page)]))
   const now = new Set(after.map(({ path }) => path))
   const named = (pages: readonly GitWikiPage[]) => ({
     count: pages.length,
@@ -106,7 +130,9 @@ export function gitWikiChanges(
   })
   return {
     added: named(after.filter(({ path }) => !old.has(path))),
-    changed: named(after.filter(({ path, text }) => old.has(path) && old.get(path) !== text)),
+    changed: named(
+      after.filter((page) => old.has(page.path) && old.get(page.path) !== wikiPageSource(page))
+    ),
     removed: named(before.filter(({ path }) => !now.has(path)))
   }
 }

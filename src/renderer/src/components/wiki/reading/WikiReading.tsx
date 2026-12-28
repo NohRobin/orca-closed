@@ -1,5 +1,5 @@
 import '@/assets/markdown-preview.css'
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -7,11 +7,34 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { GitWikiListed, GitWikiPageView } from '../../../../../shared/git-sources/git-wiki'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { wikiPageWebAddress } from '../../../../../shared/git-sources/wiki-links'
-import { wikiTitleParts, type WikiJump, type WikiPageRef, type WikiPlace } from '../wiki-place'
+import { wikiBodyHeading, wikiShownText } from '../../../../../shared/git-sources/wiki-shown-text'
+import {
+  wikiPageName,
+  wikiPageTrail,
+  type WikiJump,
+  type WikiPageRef,
+  type WikiPlace
+} from '../wiki-place'
 import { WikiDocumentNav, type WikiOutline } from './WikiDocumentNav'
 import { WikiMarkdown } from './WikiMarkdown'
 
 export type WikiVisit = { jump?: WikiJump }
+
+/** The place `#anchor` names; for a mark without text, the block it stands in or before. */
+function findWikiAnchor(doc: HTMLElement, anchor: string): HTMLElement | undefined {
+  // Gitea puts this before the addresses it makes, and people copy them from there.
+  const names = [anchor, anchor.replace(/^user-content-/, '')]
+  const marked = Array.from(doc.querySelectorAll<HTMLElement>('[id]'))
+  const place = names
+    .map((name) => marked.find(({ id }) => id === name))
+    .find((element) => element !== undefined)
+  if (!place || place.textContent?.trim()) {
+    return place
+  }
+  const block = place.parentElement
+  const next = block?.textContent?.trim() ? block : block?.nextElementSibling
+  return next instanceof HTMLElement ? next : place
+}
 
 export function WikiReading({
   target,
@@ -39,27 +62,32 @@ export function WikiReading({
   const article = useRef<HTMLElement>(null)
   const lastVisit = useRef<WikiVisit | null>(null)
   const [outline, setOutline] = useState<WikiOutline[]>([])
-  const [active, setActive] = useState<string | null>(null)
+  const [active, setActive] = useState<number | null>(null)
   const [highlight, setHighlight] = useState<HTMLElement | null>(null)
   const [popover, setPopover] = useState(false)
   const relations = view.relations ?? []
-  const parts = wikiTitleParts(page.title)
+  const trail = wikiPageTrail(page)
+  const startsWithHeading = useMemo(
+    () => wikiBodyHeading(wikiShownText(view.text ?? '')) !== null,
+    [view.text]
+  )
 
   function updateActive(): void {
     const limit = (scroller.current?.getBoundingClientRect().top ?? 0) + 32
     const current = headings.current.findLast(
       (heading) => heading.getBoundingClientRect().top <= limit
     )
-    setActive(current?.id ?? null)
+    setActive(current ? Number(current.dataset.wikiOffset) : null)
   }
 
   useLayoutEffect(() => {
     headings.current = Array.from(
-      article.current?.querySelectorAll<HTMLElement>('h2[id], h3[id]') ?? []
+      article.current?.querySelectorAll<HTMLElement>(
+        'h2[data-wiki-offset], h3[data-wiki-offset]'
+      ) ?? []
     )
     setOutline(
       headings.current.map((heading) => ({
-        id: heading.id,
         label: heading.textContent ?? '',
         offset: Number(heading.dataset.wikiOffset),
         depth: Number(heading.tagName.slice(1))
@@ -84,7 +112,7 @@ export function WikiReading({
     const elements = Array.from(doc.querySelectorAll<HTMLElement>('[data-wiki-offset]'))
     const destination =
       'anchor' in jump
-        ? Array.from(doc.querySelectorAll<HTMLElement>('[id]')).find(({ id }) => id === jump.anchor)
+        ? findWikiAnchor(doc, jump.anchor)
         : elements.findLast((element) => Number(element.dataset.wikiOffset) <= jump.offset)
     if (destination) {
       const top = destination.getBoundingClientRect().top - container.getBoundingClientRect().top
@@ -114,7 +142,7 @@ export function WikiReading({
   }
   const navigation = (
     <WikiDocumentNav
-      id={page.id}
+      wiki={wiki}
       outline={outline}
       active={active}
       relations={relations}
@@ -156,20 +184,14 @@ export function WikiReading({
         >
           <article
             ref={article}
-            className="markdown-body mx-auto max-w-[calc(var(--markdown-reading-measure-em)*1em)] text-sm leading-[1.7] break-words [word-break:keep-all] [&_pre]:border [&_pre]:bg-muted/40 [&_td]:[word-break:normal] [&_tr:nth-child(even)]:bg-muted/40"
+            className="markdown-body mx-auto max-w-[calc(var(--markdown-reading-measure-em)*1em)] text-sm leading-[1.7] break-words [word-break:keep-all] [&_pre]:border [&>h1:first-of-type]:mt-0! [&_pre]:bg-muted/40 [&_td]:[word-break:normal] [&_tr:nth-child(even)]:bg-muted/40"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                {parts.length > 1 ? (
-                  <div className="mb-1 text-xs text-muted-foreground">
-                    {parts.slice(0, -1).join(' › ')}
-                  </div>
-                ) : null}
-                <h1 data-wiki-offset={0} tabIndex={-1} className="mt-0!">
-                  {parts.at(-1)}
-                </h1>
-              </div>
-            </div>
+            {trail ? <div className="mb-1 text-xs text-muted-foreground">{trail}</div> : null}
+            {startsWithHeading ? null : (
+              <h1 data-wiki-offset={0} tabIndex={-1} className="mt-0!">
+                {wikiPageName(page)}
+              </h1>
+            )}
             <WikiMarkdown
               target={target}
               wiki={wiki}

@@ -1,5 +1,5 @@
 import type { GitWikiListed } from '../../../../../shared/git-sources/git-wiki'
-import { wikiTitleParts, type WikiPageRef } from '../wiki-place'
+import { wikiPageName, wikiTitleParts, type WikiPageRef } from '../wiki-place'
 
 export type WikiTreeNode = {
   key: string
@@ -24,27 +24,39 @@ function newFolder(id: string, parts: readonly string[]): Folder {
   return { node, folders: new Map(), pages: [] }
 }
 
+/** A page with others below it keeps its folder's name; any other shows its own heading. */
+function pageNode(node: WikiTreeNode, page: WikiPageRef | undefined): WikiTreeNode {
+  return page
+    ? { ...node, page, ...(node.children.length > 0 ? {} : { label: wikiPageName(page) }) }
+    : node
+}
+
 function sortedNodes(folder: Folder, root: boolean): WikiTreeNode[] {
-  const rank = (node: WikiTreeNode): number =>
-    root && node.label.toLowerCase() === 'home' ? 0 : node.children.length > 0 ? 1 : 2
-  return [...folder.folders.values()]
-    .flatMap((child): WikiTreeNode[] => {
+  const rank = ({ node }: { node: WikiTreeNode }, name: string): number =>
+    root && name.toLowerCase() === 'home' ? 0 : node.children.length > 0 ? 1 : 2
+  const nodes = [...folder.folders.values()]
+    .flatMap((child) => {
+      const name = child.node.label
       const children = sortedNodes(child, false)
       const [first, ...others] = child.pages.toSorted((a, b) => (a.path < b.path ? -1 : 1))
-      const hint = others.length > 0 ? { hint: first?.path } : {}
       return [
-        { ...child.node, ...(first ? { page: first } : {}), ...hint, children },
-        // Files such as `a-b.md` and `a b.md` have one title; each keeps a row, told apart by file.
+        { name, node: pageNode({ ...child.node, children }, first) },
+        // Files such as `a-b.md` and `a b.md` have one title; each keeps a row.
         ...others.map((page) => ({
-          key: `${child.node.key}:${page.path}`,
-          label: child.node.label,
-          page,
-          hint: page.path,
-          children: []
+          name,
+          node: pageNode({ ...child.node, key: `${child.node.key}:${page.path}` }, page)
         }))
       ]
     })
-    .toSorted((a, b) => rank(a) - rank(b) || collator.compare(a.label, b.label))
+    // By file name, so pages named to stand together or in order still do.
+    .toSorted((a, b) => rank(a, a.name) - rank(b, b.name) || collator.compare(a.name, b.name))
+  const labels = nodes.map(({ node }) => node.label)
+  return nodes.map(({ name, node }) => {
+    if (!node.page || labels.indexOf(node.label) === labels.lastIndexOf(node.label)) {
+      return node
+    }
+    return { ...node, hint: node.label === name ? node.page.path : name }
+  })
 }
 
 function wikiNodes({ id, pages }: GitWikiListed): WikiTreeNode[] {

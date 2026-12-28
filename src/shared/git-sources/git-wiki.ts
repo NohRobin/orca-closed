@@ -53,6 +53,13 @@ export type GitWikiPageResult = {
 
 export const GIT_WIKI_READ_CHARS = 6_000
 
+export type GitWikiListedPage = {
+  path: string
+  title: string
+  /** What the page calls itself, when that isn't empty; absent from an older host. */
+  heading?: string
+}
+
 /** A registered wiki as the app lists it: the page names, without their text. */
 export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> & {
   id: string
@@ -60,7 +67,7 @@ export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> &
   url: string
   /** Names the downloaded copy, so a page and a list can be told to be of the same one. */
   version?: string
-  pages: { path: string; title: string }[]
+  pages: GitWikiListedPage[]
 }
 
 /** One page whole; `text` is null once the wiki no longer has it. */

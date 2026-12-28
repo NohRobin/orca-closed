@@ -1,8 +1,8 @@
-import type { GitWikiListed } from '../../../../shared/git-sources/git-wiki'
+import type { GitWikiListed, GitWikiListedPage } from '../../../../shared/git-sources/git-wiki'
 
 /** One page of one wiki: two wikis can each have a `Home.md`. */
 export type WikiPlace = { id: string; path: string }
-export type WikiPageRef = WikiPlace & { title: string }
+export type WikiPageRef = WikiPlace & Pick<GitWikiListedPage, 'title' | 'heading'>
 
 /** Where to go on an opened page; absent keeps to its top. */
 export type WikiJump = { offset: number } | { anchor: string } | { scrollTop: number }
@@ -36,4 +36,16 @@ export function homeWikiPage(wikis: readonly GitWikiListed[]): WikiPageRef | nul
 export const wikiTitleParts = (title: string): string[] => {
   const parts = title.normalize('NFC').split('/').filter(Boolean)
   return parts.length > 0 ? parts : [title]
+}
+
+type NamedPage = Pick<GitWikiListedPage, 'title' | 'heading'>
+
+/** A page is called what its own heading says, and its file's name otherwise. */
+export const wikiPageName = ({ title, heading }: NamedPage): string =>
+  heading ?? wikiTitleParts(title).at(-1)!
+
+/** Where a page is, for telling it from others of its name: its folders, and its file's name if that differs. */
+export function wikiPageTrail(page: NamedPage): string {
+  const parts = wikiTitleParts(page.title)
+  return (parts.at(-1) === wikiPageName(page) ? parts.slice(0, -1) : parts).join(' › ')
 }

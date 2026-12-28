@@ -3,6 +3,8 @@ const EXCERPT_CHARS = 160
 /** A part of a page as one line of plain words, without its heading and Markdown marks. */
 export function wikiExcerpt(text: string): string {
   const plain = text
+    .replace(/<!--.*?(?:-->|$)/gs, ' ')
+    .replace(/^(\s*#{1,6}\s.*?)\s*\{#[^\s{}]+\}\s*$/gm, '$1')
     .replace(/^\s*#{1,6}\s.*(?:\n|$)/, '')
     .replace(/<[^>\n]*>/g, ' ')
     .replace(/!\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
