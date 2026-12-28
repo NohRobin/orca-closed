@@ -27,7 +27,7 @@ import {
 } from './hosted-review-creation-git-state'
 import { isProviderAuthenticated, reviewCopy } from './hosted-review-creation-provider'
 import {
-  getHostedReviewLocalGitOptions,
+  hasHostedReviewLocalGitOptions,
   type HostedReviewExecutionOptions
 } from './hosted-review-git-options'
 
@@ -41,12 +41,12 @@ type HostedReviewCreationEligibilityInput = Omit<
   enforceBaseOnRemote?: boolean
 } & HostedReviewExecutionOptions
 
-async function prepareHostedReviewBase(
+async function prepareHostedReview(
   repoPath: string,
   executionHostId: ExecutionHostId,
   input: CreateHostedReviewInput,
   options: HostedReviewExecutionOptions = {}
-): Promise<CreateHostedReviewResult | string> {
+): Promise<CreateHostedReviewResult | { base: string; headOid: string | null }> {
   const requestedHead = input.head ? stripRefPrefix(input.head).trim() : ''
   const { branch: currentBranch, headOid } = await getCurrentBranchAndHead(
     repoPath,
@@ -102,7 +102,7 @@ async function prepareHostedReviewBase(
         reason: 'review_lookup_unavailable'
       }
     }
-    return blocked ?? baseProbe.ref
+    return blocked ?? { base: baseProbe.ref, headOid }
   } catch (error) {
     console.warn('Hosted review creation preflight failed:', error)
     return {
@@ -275,16 +275,19 @@ export async function createHostedReview(
       reason: 'unsupported_provider'
     }
   }
-  const base = await prepareHostedReviewBase(repoPath, executionHostId, input, options)
-  if (typeof base !== 'string') {
-    return base
+  const prepared = await prepareHostedReview(repoPath, executionHostId, input, options)
+  if ('ok' in prepared) {
+    return prepared
   }
-  const resolvedInput = { ...input, base }
-  const localGitOptions = getHostedReviewLocalGitOptions(options)
-  const result =
-    Object.keys(localGitOptions).length > 0
-      ? await provider.createReview(repoPath, resolvedInput, executionHostId, options)
-      : await provider.createReview(repoPath, resolvedInput, executionHostId)
+  const resolvedInput = { ...input, base: prepared.base }
+  const executionOptions = hasHostedReviewLocalGitOptions(options) ? options : null
+  const creationOptions =
+    provider.id === 'gitea'
+      ? { ...executionOptions, currentHeadOid: prepared.headOid }
+      : executionOptions
+  const result = creationOptions
+    ? await provider.createReview(repoPath, resolvedInput, executionHostId, creationOptions)
+    : await provider.createReview(repoPath, resolvedInput, executionHostId)
   if (result.ok) {
     // Retire long-lived negative answers immediately after Orca creates a review (#11532).
     invalidateHostedReviewBranchCache(repoPath, executionHostId)
