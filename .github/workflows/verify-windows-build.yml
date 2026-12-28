@@ -4,14 +4,14 @@ name: Verify Windows Build
 # offers a manual run only once this file is on the default branch.
 on:
   push:
-    branches: [shwhdgns/closed7-integration]
+    branches: [shwhdgns/closed8-integration]
   workflow_dispatch:
     inputs:
       release_version:
         description: Version given to the test build in the runner only, so it installs over the latest release
         required: true
         type: string
-        default: 1.4.214-closed.7
+        default: 1.4.214-closed.8
 
 permissions:
   contents: read
@@ -90,7 +90,7 @@ jobs:
           src/main/windows/windows-process-tree-command-line-patch.test.ts
           src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts
 
-      - name: Skill install, update, removal, locked files, HTTP Git and plugins, Git Credential Manager
+      - name: Skill install, update, removal, wiki search, locked files, HTTP Git and plugins, Git Credential Manager
         if: ${{ !cancelled() }}
         shell: bash
         run: >-
@@ -101,6 +101,18 @@ jobs:
           src/shared/plugins/installation/plugin-git-install-input.test.ts
           src/main/skills/install
           src/main/skills/filesystem
+
+      - name: Direct model server connection past proxies, OpenCode MCP servers in a terminal, Gitea
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=2
+          src/main/host/pinned-address-fetch
+          src/main/ipc/pty/spawn/spawn-options-opencode-mcp.test.ts
+          src/main/credentials/encrypted-api-key-file-store
+          src/main/gitea
+          src/renderer/src/store/slices/hosted-review/refresh/gitea-visible-review-targets.test.ts
 
       - name: Deleted folder watch tests
         if: ${{ !cancelled() }}
@@ -136,7 +148,7 @@ jobs:
       - name: Give this runner's copy the test version
         shell: bash
         env:
-          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.7' }}
+          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
         run: |
           npm pkg set "releaseVersion=$TEST_VERSION"
           node config/scripts/build-identity/release-version.cjs
@@ -178,7 +190,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.7' }}
+          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
         run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
 
       - name: Start and stop an agent in the installed app
@@ -191,3 +203,12 @@ jobs:
           node config/scripts/desktop-distribution/windows/verify-installed-agent.mjs `
             (Join-Path $env:RUNNER_TEMP 'orca-agent') (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
           exit $LASTEXITCODE
+
+      - name: Team wiki search by meaning in the installed app, from the latest release and back to it
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
+        run: ./config/scripts/desktop-distribution/windows/verify-windows-wiki-upgrade.ps1

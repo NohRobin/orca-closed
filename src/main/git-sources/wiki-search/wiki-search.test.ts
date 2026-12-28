@@ -8,13 +8,15 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  truncateSync
+  truncateSync,
+  unlinkSync,
+  writeFileSync
 } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { WikiModelInput } from '../../../shared/git-sources/wiki-search-model'
 import { setSecretStore } from '../../../shared/secure-storage/secret-store'
@@ -23,6 +25,7 @@ import { LazyRuntimeSkillCommands } from '../../runtime/integrations/skill/lazy-
 import { createGitSnapshot, writeGitSources, type StoredGitSource } from '../git-source-store'
 import { removeGitSource } from '../git-sources-service'
 import { readGitWikiPage, searchGitWikis } from '../git-wiki-reader'
+import { holdFileOnWindows } from '../windows-file-holder.test-fixture'
 import { embedWikiTexts } from './wiki-embedding-client'
 import { scheduleWikiIndexing } from './wiki-indexer'
 import {
@@ -416,6 +419,7 @@ it('cuts sections down to a 512-token model, but not for a server that refuses e
   log.mockRestore()
 })
 
+// A silent server is waited for in real time before keywords take over.
 it('waits for a silent server once, then searches by keywords until it answers again', async () => {
   await register(PAGES)
   await saveWikiSearch(model())
@@ -489,11 +493,7 @@ it('never leaves out the closest section of a page while showing a lesser one of
   expect(hits.map(({ sections }) => sections?.[0]?.heading).toSorted()).toEqual(['답', '하나'])
 })
 
-it("deletes a removed repository's index", async () => {
-  await register(PAGES)
-  await saveWikiSearch(model())
-  await settled()
-  expect(readdirSync(indexFolder)).toEqual([`${ID}.vec`])
+const removeSource = (id: string): Promise<void> => {
   const skills = new LazyRuntimeSkillCommands({
     getRuntimeId: () => 'test-runtime',
     getUserDataPath: () => userData,
@@ -507,6 +507,64 @@ it("deletes a removed repository's index", async () => {
     },
     skillTransactionRecovery: Promise.resolve()
   })
-  await removeGitSource({ skills, agentMcpServerNames: async () => new Set() }, ID)
+  return removeGitSource({ skills, agentMcpServerNames: async () => new Set() }, id)
+}
+
+it("deletes a removed repository's index", async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  expect(readdirSync(indexFolder)).toEqual([`${ID}.vec`])
+  await removeSource(ID)
   await vi.waitFor(() => expect(readdirSync(indexFolder)).toEqual([]))
+})
+
+// Windows refuses to replace, write or delete what a scanner or a backup holds open.
+describe.runIf(process.platform === 'win32')('an index file another program holds', () => {
+  const entry = (digit: string) => ({
+    hash: digit.repeat(64),
+    vector: Float32Array.from([1, 0, 0])
+  })
+  const kept = async (path: string) => {
+    const file = await WikiVectorFile.open(path, 'model')
+    return ['a', 'b', 'c'].filter((digit) => file.get(digit.repeat(64)))
+  }
+
+  // PowerShell takes seconds to start on a busy runner.
+  it('is replaced once it is let go, and stays whole when it is not', async () => {
+    const path = join(base, 'held', 'one.vec')
+    const file = await WikiVectorFile.open(path, 'model')
+    await file.append([entry('a'), entry('b')])
+
+    const brief = await holdFileOnWindows(path)
+    writeFileSync(`${path}.other`, '')
+    expect(() => renameSync(`${path}.other`, path)).toThrow(/EPERM|EACCES|EBUSY/)
+    const released = brief.letGo(300)
+    await file.keepOnly(new Set([entry('a').hash]))
+    await released
+    expect(await kept(path)).toEqual(['a'])
+
+    const long = await holdFileOnWindows(path)
+    await expect(file.append([entry('b')])).rejects.toThrow(/EPERM|EACCES|EBUSY/)
+    await expect(file.append([entry('b')])).rejects.toThrow(/EPERM|EACCES|EBUSY/)
+    await long.letGo(0)
+    expect(existsSync(`${path}.tmp`)).toBe(false)
+    expect(await kept(path)).toEqual(['a'])
+    await file.append([entry('c')])
+    expect(await kept(path)).toEqual(['a', 'c'])
+  }, 60_000)
+
+  // PowerShell takes seconds to start on a busy runner.
+  it('is deleted once it is let go', async () => {
+    await register(PAGES)
+    await saveWikiSearch(model())
+    await settled()
+    const path = join(indexFolder, `${ID}.vec`)
+    const holder = await holdFileOnWindows(path)
+    expect(() => unlinkSync(path)).toThrow(/EPERM|EACCES|EBUSY/)
+    await removeSource(ID)
+    const released = holder.letGo(1_000)
+    await vi.waitFor(() => expect(readdirSync(indexFolder)).toEqual([]), 10_000)
+    await released
+  }, 60_000)
 })

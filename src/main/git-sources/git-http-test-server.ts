@@ -46,7 +46,7 @@ function serve(root: string, request: IncomingMessage, response: ServerResponse)
   })
 }
 
-export async function startGitHttpTestServer(root: string): Promise<GitHttpTestServer> {
+export async function startGitHttpTestServer(root: string, port = 0): Promise<GitHttpTestServer> {
   const server = createServer((request, response) => {
     if (handle.redirect) {
       response.writeHead(302, { location: `${handle.redirect}${request.url}` }).end()
@@ -59,11 +59,10 @@ export async function startGitHttpTestServer(root: string): Promise<GitHttpTestS
     }
     serve(root, request, response)
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
   const address = server.address()
-  const port = typeof address === 'object' ? address?.port : null
   const handle: GitHttpTestServer = {
-    url: `http://localhost:${port}`,
+    url: `http://localhost:${typeof address === 'object' ? address?.port : port}`,
     credential: null,
     redirect: null,
     close: () =>

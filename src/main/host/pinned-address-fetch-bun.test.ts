@@ -128,6 +128,7 @@ async function inBun(cases: Case[]): Promise<string[]> {
   return JSON.parse(stdout)
 }
 
+// Starts a Bun of its own, which compiles the sources first.
 it('sends a request straight to the pinned address, never through the environment proxy', async () => {
   const results = await inBun([
     { url: `http://${HOST}:${web}/named`, pinned: true, ca: false },
@@ -143,6 +144,7 @@ it('sends a request straight to the pinned address, never through the environmen
   ])
 }, 20_000)
 
+// Starts a Bun of its own, which compiles the sources first.
 it('refuses a certificate it does not know or that is for another host', async () => {
   received.length = 0
   expect(
@@ -155,6 +157,7 @@ it('refuses a certificate it does not know or that is for another host', async (
   expect(received).toEqual([])
 }, 20_000)
 
+// Starts a Bun of its own, which compiles the sources first.
 it('reads each way a body can end, and fails for one that was cut off', async () => {
   const paths = [...Object.keys(RAW), '/hangs']
   const cases = paths.map((path) => ({
