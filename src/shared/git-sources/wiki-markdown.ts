@@ -12,6 +12,7 @@ import type {
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
+import { decoded } from './docs-links'
 import { splitHeadingId } from './wiki-shown-text'
 import type { WikiLinks, WikiLinkTarget, WikiOrigin } from './wiki-links'
 
@@ -82,7 +83,8 @@ function wikiInline(text: string): PhrasingContent[] {
         ? { type: 'image', url: target, alt: caption === target ? '' : caption }
         : {
             type: 'link',
-            url: WIKI_NAME + target,
+            // Encoded, or Markdown's own encoding would change some of the names.
+            url: WIKI_NAME + encodeURIComponent(target.toWellFormed()),
             children: [{ type: 'text', value: caption! }]
           }
     )
@@ -141,7 +143,7 @@ export function wikiMarkdownLink(
   url: string
 ): WikiLinkTarget {
   return url.startsWith(WIKI_NAME)
-    ? links.resolveName(url.slice(WIKI_NAME.length), page)
+    ? links.resolveName(decoded(url.slice(WIKI_NAME.length)), page)
     : links.resolve(url, page)
 }
 

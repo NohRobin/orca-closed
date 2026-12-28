@@ -1,6 +1,14 @@
+import remarkParse from 'remark-parse'
+import remarkRehype from 'remark-rehype'
+import { unified } from 'unified'
+import { visit } from 'unist-util-visit'
 import { expect, it } from 'vitest'
 import { wikiLinks } from '../../shared/git-sources/wiki-links'
-import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
+import {
+  remarkWikiMarkup,
+  visitWikiReferences,
+  wikiMarkdownLink
+} from '../../shared/git-sources/wiki-markdown'
 import { wikiImageInfo } from './git-wiki-images'
 import { giteaWikiTitle } from './git-wiki-pages'
 import { searchGitWiki } from './git-wiki-search'
@@ -79,6 +87,34 @@ it.each([
   ['<svg>', null]
 ])('knows a drawing by its content: %s', (text, info) => {
   expect(wikiImageInfo(Buffer.from(text))).toEqual(info)
+})
+
+it.each(['HTTP: 가이드', 'C# 가이드', 'FAQ? 가이드', '100%25 가이드', 'a/b 가이드'])(
+  'opens [[%s]] both where relations and where the page read it',
+  (title) => {
+    const page = { path: `${encodeURIComponent(title)}.md`, title }
+    const origin = { url: 'http://git.test/팀/문서.git' }
+    const links = wikiLinks([page], origin)
+    const markdown = `[[${title}]]`
+    const urls: string[] = []
+    visitWikiReferences(markdown, origin, ({ url }) => urls.push(url))
+    const shown = unified().use(remarkParse).use(remarkWikiMarkup).use(remarkRehype)
+    visit(shown.runSync(shown.parse(markdown)), 'element', ({ tagName, properties }) => {
+      if (tagName === 'a') {
+        urls.push(String(properties.href))
+      }
+    })
+    expect(urls.map((url) => wikiMarkdownLink(links, page, url))).toEqual([
+      { kind: 'page', path: page.path },
+      { kind: 'page', path: page.path }
+    ])
+  }
+)
+
+it('refuses a badly encoded page name instead of failing the whole page', () => {
+  expect(
+    wikiMarkdownLink(wikiLinks([], { url: '' }), { path: '', title: '' }, 'wiki-name:%zz')
+  ).toEqual({ kind: 'missing' })
 })
 
 it("knows a Korean wiki's own addresses, and keeps raw files inside it", () => {
