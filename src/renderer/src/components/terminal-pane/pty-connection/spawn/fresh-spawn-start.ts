@@ -1,3 +1,5 @@
+import { retireSleepRecordInMain } from '@/lib/agent-session/resume/sleep-record-retirement'
+import { preSignalPaneSerializer } from './pane-serializer-pre-signal'
 import { applyTerminalLaunchResult } from '../startup/terminal-launch-result-policy'
 import { armPaneOwnerRetry, isPaneOwnerRefusal } from '../host-ownership/pane-owner-recovery'
 import type { SpawnDeferralReason } from '../../../../../../shared/terminal/pty/admission/spawn-admission-contract'
@@ -56,18 +58,7 @@ export function bindStartFreshSpawn(session: ConnectPanePtySession): void {
       startupOverride && 'launchConfig' in startupOverride
         ? (startupOverride as ColdRestoreAgentResumeStartup)
         : null
-    // Declare before spawn to suppress daemon seeding; ordered Electron IPC needs no await, and the captured generation later settles/clears ownership (docs/mobile-prefer-renderer-scrollback.md).
-    const preSignalPromise = session.runtimeEnvironmentId
-      ? Promise.resolve(null)
-      : window.api.pty.declarePendingPaneSerializer(session.cacheKey).catch(() => null)
-    const clearPreSignaledSerializer = (): void => {
-      // Slow serializer declarations must not block successor spawns; finish disposed pre-bind cleanup independently.
-      void preSignalPromise.then((gen) =>
-        typeof gen === 'number'
-          ? window.api.pty.clearPendingPaneSerializer(session.cacheKey, gen).catch(() => {})
-          : undefined
-      )
-    }
+    const { preSignalPromise, clearPreSignaledSerializer } = preSignalPaneSerializer(session)
 
     session.transportConnectInFlightSince = Date.now()
     session.pendingSpawnDeferral = null
@@ -75,6 +66,7 @@ export function bindStartFreshSpawn(session: ConnectPanePtySession): void {
     let ownerRefused = false
     let paneClosed = false
     const activeStartup = coldRestoreOverride ?? effectiveStartup
+    const sweptRecord = startupOverride ? undefined : effectiveStartup?.resumeSource?.record
     const outputCallbacks = session.captureTransportOutputCallbacks(
       (message: string) => {
         if (isClosedPaneRefusal(message)) {
@@ -210,6 +202,10 @@ export function bindStartFreshSpawn(session: ConnectPanePtySession): void {
         if (!resolvedPtyId) {
           cleanupUnbound()
           return null
+        }
+        // Not after a reattach above: it ran no launch command, so it proves no resume.
+        if (sweptRecord && connectResult?.agentResumeRefused !== 'unverifiable') {
+          retireSleepRecordInMain(sweptRecord)
         }
         if (connectResult?.startupCwdFallback?.kind === 'worktree') {
           writeTerminalOutput(session.pane.terminal, STARTUP_CWD_FALLBACK_NOTICE, {

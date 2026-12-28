@@ -12,10 +12,9 @@ import {
   HostedReviewApiRequestError,
   requestHostedReviewJson
 } from '../source-control/hosted-review-api-request'
-import {
-  getHostedReviewLocalGitOptions,
-  type HostedReviewExecutionOptions
-} from '../source-control/hosted-review-git-options'
+import { hostedReviewCreateErrorText } from '../source-control/hosted-review-create-error-text'
+import type { ForgeReviewCreationOptions } from '../source-control/forge-provider'
+import { getHostedReviewLocalGitOptions } from '../source-control/hosted-review-git-options'
 import { readHostedPullRequestTemplate } from '../source-control/pull-request-template'
 import {
   getGiteaAuthConfig,
@@ -53,14 +52,16 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
   if (message) {
     console.warn('createGiteaPullRequest failed:', message)
   }
-  const lower = message.toLowerCase()
+  // Gitea repeats branch names in its errors, and a branch may be called `authentication`.
+  const lower = hostedReviewCreateErrorText(message)
   const status = error instanceof HostedReviewApiRequestError ? error.status : null
   if (
     status === 401 ||
     status === 403 ||
-    lower.includes('unauthorized') ||
-    lower.includes('forbidden') ||
-    lower.includes('authentication')
+    (status === null &&
+      (lower.includes('unauthorized') ||
+        lower.includes('forbidden') ||
+        lower.includes('authentication')))
   ) {
     return {
       ok: false,
@@ -107,7 +108,7 @@ async function findExistingPullRequest(
   repoPath: string,
   head: string,
   connectionId?: string | null,
-  options: HostedReviewExecutionOptions = {}
+  options: ForgeReviewCreationOptions = {}
 ): Promise<{ number: number; url: string } | null> {
   // A create attempt may already have mutated the remote; discard pre-POST listings.
   const repo = await getGiteaRepoRef(
@@ -126,7 +127,7 @@ export async function createGiteaPullRequest(
   repoPath: string,
   input: CreateHostedReviewInput,
   executionHostId: ExecutionHostId,
-  options: HostedReviewExecutionOptions = {}
+  options: ForgeReviewCreationOptions = {}
 ): Promise<CreateHostedReviewResult> {
   if (input.provider !== 'gitea') {
     return {

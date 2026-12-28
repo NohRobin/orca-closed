@@ -160,7 +160,6 @@ it.each([
       git('update-ref', 'refs/remotes/origin/feature', 'HEAD')
     })
   }
-  let headLookups = 0
   setMainHttpClient({
     fetch: async (target: string | URL, init?: RequestInit) => {
       const url = new URL(target)
@@ -168,10 +167,12 @@ it.each([
         submissions.push(JSON.parse(String(init.body)))
         return Response.json(forgeReview(17, 'Feature'))
       }
+      if (lookup === 'found' && url.searchParams.get('page') === '1') {
+        return Response.json([forgeReview(700, 'Feature', 'closed')])
+      }
       if (url.searchParams.get('head') !== 'Feature' || url.searchParams.get('state') !== 'all') {
         throw new Error(`Unexpected lookup ${url}`)
       }
-      headLookups++
       if (lookup === 'failed') {
         return new Response(null, { status: 503 })
       }
@@ -181,7 +182,6 @@ it.each([
   })
 
   expect(await submitReview('origin/main')).toMatchObject(expected)
-  expect(headLookups).toBe(1)
   expect(submissions).toEqual(
     lookup === 'absent' ? [expect.objectContaining({ base: 'main', head: 'Feature' })] : []
   )

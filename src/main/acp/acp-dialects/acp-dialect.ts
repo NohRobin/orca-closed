@@ -238,6 +238,8 @@ export type AcpDialect = AcpHiddenCommands & {
   permissionConfig?: { readonly category: string; readonly defaultId: string }
   /** Effort replaces part of the native composite model selection. */
   effortChangesModel?: true
+  /** Until its first model write, a new or loaded session can report another chat's last pick. */
+  pinInitialModel?: true
   /** The reported model can differ from execution until a native setter confirms it. */
   requiresModelWrite?: true
   /** An open that lists no models cannot run a prompt. */

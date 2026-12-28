@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { errnoCodeOrUnknown } from '../../../errors/errno-code'
 import {
   writeCanonicalOpenCodePluginAtomically,
   writeOverlayOpenCodePluginAtomically
@@ -18,14 +19,36 @@ export function openCodeTuiPluginDirName(pluginFileName: string): string {
   return `${pluginFileName.replace(/\.js$/, '')}-tui`
 }
 
-/** Install the dual-context TUI copy before the server file, whose load-time check decides whether to stand down. */
+/** OpenCode 1.x loads a server file only from `flat`, OpenCode 2 from both places. */
+export function openCodeServerPluginPaths(pluginsDir: string, pluginFileName: string) {
+  return {
+    flat: join(pluginsDir, pluginFileName),
+    nested: join(pluginsDir, openCodeTuiPluginDirName(pluginFileName), 'server.js')
+  }
+}
+
+export function readOpenCodeFile(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch (error) {
+    if (errnoCodeOrUnknown(error) === 'ENOENT') {
+      return null
+    }
+    throw error
+  }
+}
+
+/**
+ * Install the dual-context TUI copy before the server file, whose load-time check decides whether to stand down.
+ * Returns false when OpenCode 1.x cannot load the copy.
+ */
 export function writeOpenCodeTuiPlugin(
   pluginsDir: string,
   pluginFileName: string,
   source: string,
   ownership: 'canonical' | 'overlay' = 'canonical'
-): void {
-  writeOpenCodeTuiPluginDirectory(
+): boolean {
+  return writeOpenCodeTuiPluginDirectory(
     pluginsDir,
     openCodeTuiPluginDirName(pluginFileName),
     source,
@@ -71,41 +94,36 @@ export function writeOpenCodeTuiPluginDirectory(
   directoryName: string,
   source: string,
   ownership: 'canonical' | 'overlay' = 'canonical'
-): void {
+): boolean {
   const dir = join(pluginsDir, directoryName)
   const entry = join(dir, 'tui.js')
   const { tuiSource, tuiBytes, isDerived } = resolveOpenCodeTuiSource(source, directoryName)
   const isCurrent =
     ownership === 'canonical' ? isInstalledOpenCodePluginCurrent : isOverlayOpenCodePluginCurrent
-  if (isCurrent(entry, tuiBytes)) {
-    if (isDerived) {
-      registerTuiPlugin(pluginsDir, entry, ownership)
-    }
-    return
+  if (!isCurrent(entry, tuiBytes)) {
+    const write =
+      ownership === 'canonical'
+        ? writeCanonicalOpenCodePluginAtomically
+        : writeOverlayOpenCodePluginAtomically
+    write(entry, tuiSource)
   }
-  mkdirSync(dir, { recursive: true })
-  const write =
-    ownership === 'canonical'
-      ? writeCanonicalOpenCodePluginAtomically
-      : writeOverlayOpenCodePluginAtomically
-  write(entry, tuiSource)
-  if (isDerived) {
-    registerTuiPlugin(pluginsDir, entry, ownership)
-  }
+  return !isDerived || registerTuiPlugin(pluginsDir, entry, ownership)
 }
 
 function registerTuiPlugin(
   pluginsDir: string,
   entry: string,
   ownership: 'canonical' | 'overlay'
-): void {
+): boolean {
   try {
     registerOpenCodeTuiPlugin(dirname(pluginsDir), entry, ownership)
+    return true
   } catch (error) {
     if (!(error instanceof InvalidOpenCodeTuiConfigError)) {
       throw error
     }
     // Invalid TUI settings must not block the separate server status plugin.
     console.warn('[OpenCode] Failed to register TUI status plugin:', entry, error)
+    return false
   }
 }

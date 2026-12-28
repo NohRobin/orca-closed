@@ -27,6 +27,7 @@ import {
   OPENCODE_LEGACY_HOOKS_DIR
 } from './legacy-shared-config-dir'
 import {
+  openCodeServerPluginPaths,
   openCodeTuiPluginDirName,
   writeOpenCodeTuiPlugin
 } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
@@ -195,7 +196,11 @@ export class OpenCodeHookService {
       : []
     const configDir = resolveOpenCodeConfigDirectory()
     for (const dir of [configDir, ...overlays]) {
-      if (!existsSync(join(dir, 'plugins', this.pluginFileName))) {
+      if (
+        !Object.values(openCodeServerPluginPaths(join(dir, 'plugins'), this.pluginFileName)).some(
+          (path) => existsSync(path)
+        )
+      ) {
         continue
       }
       try {
