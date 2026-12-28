@@ -132,3 +132,17 @@ describe('Windows PowerShell spawn chain startup command', () => {
     expect(attemptsFor(command)[1].startupCommand).toBeUndefined()
   })
 })
+
+it('escapes embedded OpenCode prompt quotes only for the Windows PowerShell fallback', () => {
+  const startupCommand = `opencode run '--' 'say "hi"'`
+  const [requested, fallback] = buildWindowsPowerShellSpawnAttempts({
+    shellPath: 'pwsh.exe',
+    cwd: 'C:\\repo',
+    defaultCwd: 'C:\\Users\\alice',
+    startupCommand,
+    launchAgent: 'opencode',
+    resolveOptions
+  })
+  expect(requested.startupCommand ?? startupCommand).toBe(startupCommand)
+  expect(fallback.startupCommand).toBe(String.raw`opencode run '--' 'say \"hi\"'`)
+})

@@ -1,10 +1,7 @@
 import { getPowerShellClaudeShellFunction } from './claude-shell-function'
 import { getPowerShellEscapeNativeArgsFunction } from '../powershell-native-argument'
 
-/** Orca's PowerShell `codex` and `claude` wrappers, after the argument escaping both call. */
+export const POWERSHELL_AGENT_WRAPPER_NAMES = ['claude'] as const
 export function getPowerShellAgentWrappers(): string {
-  return [
-    getPowerShellEscapeNativeArgsFunction(),
-    getPowerShellClaudeShellFunction()
-  ].join('\n')
+  return [getPowerShellEscapeNativeArgsFunction(), getPowerShellClaudeShellFunction()].join('\n')
 }
