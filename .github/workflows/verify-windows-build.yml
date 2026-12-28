@@ -4,14 +4,8 @@ name: Verify Windows Build
 # offers a manual run only once this file is on the default branch.
 on:
   push:
-    branches: [shwhdgns/closed9-integration]
+    branches: [closed-network, 'closed*-integration', '**/closed*-integration']
   workflow_dispatch:
-    inputs:
-      release_version:
-        description: Version given to the test build in the runner only, so it installs over the latest release
-        required: true
-        type: string
-        default: 1.4.214-closed.9
 
 permissions:
   contents: read
@@ -133,29 +127,29 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-    outputs:
-      found: ${{ steps.find.outputs.found }}
     steps:
       - name: Find the React documents archive among the releases and drafts
-        id: find
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" \
-            --jq 'map(select(any(.assets[]; .name == "react-docs-ko-md.zip")))[0] // empty | .id')
-          echo "found=${id:+yes}" >> "$GITHUB_OUTPUT"
-          [ -n "$id" ] || exit 0
+          set -euo pipefail
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          bundle_id=$(jq -sr 'add | map(select(any(.assets[]; .name == "react-docs-ko-md.zip")))[0].id // empty' <<< "$releases")
+          if [[ -z "$bundle_id" ]]; then
+            echo "::error::No React documents archive was found in the releases or drafts."
+            exit 1
+          fi
           mkdir bundle
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" \
-            --jq '.assets[] | select(.name | startswith("react-docs-ko-md.zip")) | "\(.id) \(.name)"' |
-            while read -r asset name; do
-              gh api -H 'Accept: application/octet-stream' \
-                "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "bundle/$name"
-            done
-          cd bundle && sha256sum -c react-docs-ko-md.zip.sha256
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$bundle_id")
+          for name in react-docs-ko-md.zip react-docs-ko-md.zip.sha256; do
+            asset=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .id' <<< "$release")
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "bundle/$name"
+          done
+          cd bundle
+          sha256sum react-docs-ko-md.zip | diff - react-docs-ko-md.zip.sha256
 
       - name: Hand the archive to the Windows job
-        if: steps.find.outputs.found == 'yes'
         uses: actions/upload-artifact@v7
         with:
           name: react-docs-bundle
@@ -182,13 +176,10 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Give this runner's copy the test version
+      - name: Read the release version from this commit
+        id: release
         shell: bash
-        env:
-          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
-        run: |
-          npm pkg set "releaseVersion=$TEST_VERSION"
-          node config/scripts/build-identity/release-version.cjs
+        run: node config/scripts/build-identity/release-version.cjs >> "$GITHUB_OUTPUT"
 
       - name: Ensure Rust toolchain
         shell: pwsh
@@ -227,7 +218,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
 
       - name: Start and stop an agent in the installed app
@@ -242,20 +233,18 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Get the React documents archive
-        if: ${{ !cancelled() && needs.docs-bundle.outputs.found == 'yes' }}
         uses: actions/download-artifact@v8
         with:
           name: react-docs-bundle
           path: ${{ runner.temp }}/react-docs-bundle
 
       - name: Team wiki, its page and repository documents in the installed app, from the latest release and back to it
-        if: ${{ !cancelled() }}
         shell: pwsh
         timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
-          ORCA_CHECK_DOCS_BUNDLE: ${{ needs.docs-bundle.outputs.found == 'yes' && format('{0}\react-docs-bundle', runner.temp) || '' }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          ORCA_CHECK_DOCS_BUNDLE: ${{ runner.temp }}/react-docs-bundle
         run: ./config/scripts/desktop-distribution/windows/verify-windows-wiki-upgrade.ps1
 
       - name: Keep the pictures of the wiki page
@@ -266,3 +255,28 @@ jobs:
           path: ${{ runner.temp }}/orca-wiki/screens
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Generate checksums for the tested installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          test -s orca-windows-setup.exe
+          files=(orca-windows-setup.exe)
+          if [[ -s orca-windows-setup.exe.blockmap ]]; then
+            files+=(orca-windows-setup.exe.blockmap)
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+
+      - name: Keep the tested installer for release
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-windows-installer-${{ github.sha }}
+          path: |
+            dist/orca-windows-setup.exe
+            dist/orca-windows-setup.exe.blockmap
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          overwrite: true

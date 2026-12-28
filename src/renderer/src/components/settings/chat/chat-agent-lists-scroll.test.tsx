@@ -70,53 +70,44 @@ function leafRows(container: HTMLElement): HTMLElement[] {
   )
 }
 
-// The cap is measured at the sixth direct row of the scroller's rows block, so every agent row
-// must be a direct child there; a wrapper around the rows would silently uncap the list.
-function directScrollRows(scroller: Element | null): Element[] {
-  const rowsBlock = scroller?.firstElementChild?.firstElementChild
-  return rowsBlock
-    ? [...rowsBlock.children].filter((row) => row.hasAttribute('data-settings-row'))
-    : []
-}
-
-it('scrolls the per-agent permission rows under a fixed header row', () => {
+it('shows permissions for the closed-network agents below the header', () => {
   const { container } = render(
     <SettingsGroup title="Behavior">
       <ChatPermissionSetting settings={settings} updateSettings={() => {}} forceVisible />
     </SettingsGroup>
   )
-  const scroller = container.querySelector('[data-settings-scroll-rows]')
-  expect(scroller).not.toBeNull()
+  expect(container.querySelector('[data-settings-scroll-rows]')).toBeNull()
   const [header, ...agentRows] = leafRows(container)
-  // The header row and its Settings → Agents link stay put; every agent row scrolls.
   expect(header.textContent).toContain('Permissions for new chats')
-  expect(scroller?.contains(header)).toBe(false)
-  expect(agentRows.length).toBeGreaterThan(5)
-  expect(agentRows.every((row) => scroller?.contains(row))).toBe(true)
-  expect(directScrollRows(scroller)).toHaveLength(agentRows.length)
+  expect(agentRows.map((row) => row.textContent?.trim())).toEqual([
+    'Claude—',
+    'OpenCode—',
+    'OpenCode 2—'
+  ])
 })
 
-it('scrolls the default launch mode rows inside their card past five rows', () => {
-  const { container } = render(
-    <TooltipProvider>
-      <ChatAgentLaunchSettings settings={settings} updateSettings={() => {}} />
-    </TooltipProvider>
-  )
-  const scroller = container.querySelector('[data-settings-scroll-rows]')
-  expect(scroller).not.toBeNull()
-  const rows = leafRows(container)
-  expect(rows.length).toBeGreaterThan(5)
-  expect(rows.every((row) => scroller?.contains(row))).toBe(true)
-  expect(directScrollRows(scroller)).toHaveLength(rows.length)
-})
-
-it('renders five or fewer default launch mode rows without a scroller', () => {
-  chatProviderState.agents = allCatalogAgents.slice(0, 5)
+it('shows the default launch mode for each closed-network agent', () => {
   const { container } = render(
     <TooltipProvider>
       <ChatAgentLaunchSettings settings={settings} updateSettings={() => {}} />
     </TooltipProvider>
   )
   expect(container.querySelector('[data-settings-scroll-rows]')).toBeNull()
-  expect(leafRows(container)).toHaveLength(5)
+  expect(leafRows(container).map((row) => row.firstElementChild?.textContent)).toEqual([
+    'Claude',
+    'Claude Agent Teams',
+    'OpenCode 2',
+    'OpenCode'
+  ])
+})
+
+it('omits launch settings for a provider removed from the closed-network build', () => {
+  chatProviderState.agents = ['gemini']
+  const { container } = render(
+    <TooltipProvider>
+      <ChatAgentLaunchSettings settings={settings} updateSettings={() => {}} />
+    </TooltipProvider>
+  )
+  expect(container.querySelector('[data-settings-scroll-rows]')).toBeNull()
+  expect(leafRows(container)).toHaveLength(0)
 })
