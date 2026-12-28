@@ -1,0 +1,189 @@
+name: Verify Windows Build
+
+# Runs by hand only. It builds and tests in throwaway runners and never publishes anything.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Version given to the test build in the runner only, so it installs over the latest release
+        required: true
+        type: string
+        default: 1.4.214-closed.7
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  native-behavior:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 15
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Prepare Node.js native modules
+        uses: ./.github/actions/prepare-native-runtime
+        with:
+          native-runtime: node
+          node-version: ${{ steps.node.outputs.node-version }}
+          persist-native-cache: 'false'
+
+      - name: Show the versions under test
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          pwsh.exe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          git --version
+          git credential-manager --version
+
+      - name: PowerShell 5.1 and pwsh argument passing
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=2
+          src/shared/shell/launch/powershell-native-argument.windows.test.ts
+          src/shared/shell/launch/agents/claude-shell-function.windows.test.ts
+          src/shared/agent-launch/startup/setup-agent-sequencing.windows.test.ts
+          src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.windows.test.ts
+          src/main/providers/shell-launch/windows
+
+      - name: Child process pipe access and process tree end
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=1
+          src/main/windows/windows-job-suspended-child-pipe-access.win32.test.ts
+          src/main/windows/windows-process-tree-end.test.ts
+          src/main/windows/windows-process-tree-command-line-patch.test.ts
+          src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts
+
+      - name: Skill install, update, removal, locked files, HTTP Git and Git Credential Manager
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=2
+          src/main/git-sources
+          src/main/skills/install
+          src/main/skills/filesystem
+
+      - name: Deleted folder watch tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=2
+          src/main/runtime/files/watch/windows-file-watch.win32.test.ts
+          src/shared/file-watch
+
+      - name: CPU after a watched folder is deleted, in the shipped Electron
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: node config/scripts/desktop-distribution/windows/verify-windows-deleted-watch.mjs
+
+  installed-app:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Give this runner's copy the test version
+        shell: bash
+        env:
+          TEST_VERSION: ${{ inputs.release_version }}
+        run: |
+          npm pkg set "releaseVersion=$TEST_VERSION"
+          node config/scripts/build-identity/release-version.cjs
+
+      - name: Ensure Rust toolchain
+        shell: pwsh
+        run: |
+          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          }
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 15
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Build Windows desktop and native assets
+        shell: bash
+        run: pnpm run build:release
+
+      - name: Prepare Electron native runtime
+        shell: bash
+        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+
+      - name: Package Windows NSIS installer
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ORCA_BUILD_COMMIT: ${{ github.sha }}
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
+
+      - name: Install over the latest release and check version and user data
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
+
+      - name: Start and stop an agent in the installed app
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $orca = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+              Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Orca' }).UninstallString
+          $dir = Split-Path ([regex]::Match($orca, '^"([^"]+)"').Groups[1].Value)
+          node config/scripts/desktop-distribution/windows/verify-installed-agent.mjs `
+            (Join-Path $env:RUNNER_TEMP 'orca-agent') (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
+          exit $LASTEXITCODE

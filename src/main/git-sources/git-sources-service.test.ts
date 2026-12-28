@@ -1,6 +1,6 @@
 // Real Git over HTTP, real skill installs, in a throwaway home: what a refresh and an approval may
 // change on a computer, and what they must leave alone.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -272,6 +272,67 @@ it('uses a stored Git login over HTTP and keeps it out of errors', async () => {
     's3cret'
   )
 })
+
+// Windows refuses to move or delete what another program holds open, such as a scanner or an editor.
+it.runIf(process.platform === 'win32')(
+  'keeps the whole old skill while one of its files is locked, then updates it',
+  async () => {
+    const installed = await applyAll(await add())
+    writeWork('skills/review/SKILL.md', skillText('review', 'two'))
+    writeWork('skills/review/scripts/run.sh', '#!/bin/sh\necho two\n')
+    publish()
+    const refreshed = await refreshGitSource(runtime, installed.id)
+    const holder = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-Command',
+        "$f = [IO.File]::Open($env:HELD_FILE, 'Open', 'Read', 'None'); 'held'; [void][Console]::In.ReadLine(); $f.Close()"
+      ],
+      { env: { ...process.env, HELD_FILE: shared('review', 'scripts/run.sh') }, windowsHide: true }
+    )
+    try {
+      await new Promise((resolve) => holder.stdout.once('data', resolve))
+      expect(outcomes(await applyAll(refreshed))[0]).toMatch(/^review failed/)
+      expect(readFileSync(shared('review'), 'utf8')).toContain('one')
+    } finally {
+      const closed = new Promise((resolve) => holder.once('close', resolve))
+      holder.stdin.end('\n')
+      await closed
+    }
+    expect(readFileSync(shared('review', 'scripts/run.sh'), 'utf8')).toContain('one')
+    expect(outcomes(await applyAll(await refreshGitSource(runtime, installed.id)))).toEqual([
+      'review updated'
+    ])
+    expect(readFileSync(shared('review', 'scripts/run.sh'), 'utf8')).toContain('two')
+  },
+  120_000
+)
+
+// Only on a disposable runner: Git Credential Manager keeps what this stores.
+it.runIf(process.platform === 'win32' && process.env.GITHUB_ACTIONS === 'true')(
+  'uses a login kept by Git Credential Manager over plain HTTP, and never opens its window',
+  async () => {
+    server.credential = 'robot:s3cret-pass'
+    const { host } = new URL(server.url)
+    writeFileSync(
+      join(home, '.gitconfig'),
+      '[credential]\n\thelper = manager\n\tcredentialStore = dpapi\n\tallowUnsafeRemotes = true\n'
+    )
+    await expect(add()).rejects.toMatchObject({ code: 'access' })
+    const login = `protocol=http\nhost=${host}\nusername=robot\npassword=s3cret-pass\n\n`
+    execFileSync('git', ['credential', 'approve'], { input: login })
+    try {
+      expect(summary(await add())).toEqual(['notes add', 'review add'])
+      expect(readFileSync(join(userData, 'git-sources', 'sources.json'), 'utf8')).not.toContain(
+        's3cret'
+      )
+    } finally {
+      execFileSync('git', ['credential', 'reject'], { input: login })
+    }
+  },
+  120_000
+)
 
 it('never follows a redirect', async () => {
   const other = await startGitHttpTestServer(join(base, 'served'))
