@@ -10,10 +10,11 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { addGitSource, gitSourceFailure } from '@/runtime/git-sources/git-sources-client'
-import type { GitSourceView } from '../../../../../shared/git-sources/git-sources'
+import type { GitSourceParts, GitSourceView } from '../../../../../shared/git-sources/git-sources'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { gitSourceErrorText } from './git-source-words'
 
@@ -30,6 +31,7 @@ export function GitSourceAddDialog({
   const id = useId()
   const [url, setUrl] = useState('')
   const [ref, setRef] = useState('')
+  const [parts, setParts] = useState<GitSourceParts>({ skills: true, mcp: true })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const plainHttp = /^\s*http:\/\//i.test(url)
@@ -38,12 +40,18 @@ export function GitSourceAddDialog({
     setBusy(true)
     setError(null)
     try {
-      onAdded(await addGitSource(target, { url, ref, parts: { skills: true } }))
+      onAdded(await addGitSource(target, { url, ref, parts }))
     } catch (caught) {
       setError(gitSourceErrorText(gitSourceFailure(caught), t))
       setBusy(false)
     }
   }
+
+  const partRows: { part: keyof GitSourceParts; label: string }[] = [
+    { part: 'skills', label: t('settings.gitSources.add.partSkills', 'Skills (skills/ folder)') },
+    { part: 'mcp', label: t('settings.gitSources.add.partMcp', 'MCP servers (.mcp.json)') }
+  ]
+  const nothingChosen = !Object.values(parts).some(Boolean)
 
   return (
     <Dialog open onOpenChange={(open) => (open || busy ? undefined : onClose())}>
@@ -107,6 +115,25 @@ export function GitSourceAddDialog({
               onChange={(event) => setRef(event.target.value)}
             />
           </div>
+          <fieldset className="space-y-2" disabled={busy}>
+            <legend className="mb-2 text-sm font-medium">
+              {t('settings.gitSources.add.parts', 'What to get')}
+            </legend>
+            {partRows.map(({ part, label }) => (
+              <div key={part} className="flex items-center gap-2">
+                <Checkbox
+                  id={`${id}-${part}`}
+                  checked={parts[part]}
+                  onCheckedChange={(checked) =>
+                    setParts((current) => ({ ...current, [part]: checked === true }))
+                  }
+                />
+                <Label htmlFor={`${id}-${part}`} className="font-normal">
+                  {label}
+                </Label>
+              </div>
+            ))}
+          </fieldset>
           {error ? (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -117,7 +144,7 @@ export function GitSourceAddDialog({
           <Button variant="outline" disabled={busy} onClick={onClose}>
             {t('settings.gitSources.cancel', 'Cancel')}
           </Button>
-          <Button type="submit" form={`${id}-form`} disabled={busy || !url.trim()}>
+          <Button type="submit" form={`${id}-form`} disabled={busy || nothingChosen || !url.trim()}>
             {busy ? <Loader2 className="animate-spin" /> : null}
             {busy
               ? t('settings.gitSources.add.busy', 'Reading…')

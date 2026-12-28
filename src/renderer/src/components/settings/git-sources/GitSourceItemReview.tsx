@@ -11,7 +11,12 @@ import type {
   GitSourceItem
 } from '../../../../../shared/git-sources/git-sources'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { gitSourceChangeText, gitSourceErrorText, gitSourceKindText } from './git-source-words'
+import {
+  gitSourceChangeText,
+  gitSourceErrorText,
+  gitSourceKindText,
+  gitSourceMissingEnvText
+} from './git-source-words'
 
 const LINE_CLASS = {
   context: '',
@@ -101,6 +106,7 @@ export function GitSourceItemReview({
   onStale: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const missing = gitSourceMissingEnvText(item, t)
   const [open, setOpen] = useState(initiallyOpen)
   const [files, setFiles] = useState<GitSourceFileReview[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -164,6 +170,9 @@ export function GitSourceItemReview({
               <span className="mt-0.5 block text-xs break-words text-muted-foreground">
                 {item.detail}
               </span>
+            ) : null}
+            {missing ? (
+              <span className="mt-0.5 block text-xs text-status-warning-text">{missing}</span>
             ) : null}
           </span>
           <ChevronRight

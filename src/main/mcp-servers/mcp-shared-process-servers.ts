@@ -7,6 +7,7 @@ import {
   type IntegrationStateFileCache
 } from '../credentials/integration-state-file-cache'
 import type { BotToolEntry } from '../bots/bot-tool-entry-extras'
+import { withEnvironmentReferences } from './mcp-environment-references'
 import { mcpHostListFolder } from './mcp-host-list-folder'
 
 /** A host list entry's id; also what names a shared server on the relay. */
@@ -30,7 +31,10 @@ const sharedId = ({ server, extras }: BotToolEntry): string | null =>
     : null
 
 const entriesOf = async (folder: string): Promise<BotToolEntry[]> =>
-  botToolEntries(await readBotToolsSnapshot(folder))
+  botToolEntries(await readBotToolsSnapshot(folder)).map((entry) => ({
+    ...entry,
+    server: withEnvironmentReferences(entry)
+  }))
 
 /**
  * The shared command servers in the whole list `entries`, by name to their id. An id two entries

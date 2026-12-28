@@ -1,7 +1,9 @@
 // The mark on a host-list entry that a plugin added; the plugin's sync owns every marked entry.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { GIT_SOURCE_SERVER_KEY_PREFIX } from '../../shared/git-sources/git-sources'
 import type { McpServer } from '../../shared/mcp-servers/mcp-servers'
+import { gitSourceMarkOf } from './mcp-git-source-mark'
 import { McpServersError } from './mcp-servers-error'
 
 /** Which plugin added an entry, under which of its server names; `unsorted` asks the next sync to
@@ -19,15 +21,20 @@ export type PluginMark = z.infer<typeof PluginMarkSchema>
 export const pluginMarkOf = (extras: Record<string, unknown>): PluginMark | null =>
   PluginMarkSchema.safeParse(extras.plugin).data ?? null
 
-/** The row's `plugin`, on a plugin's entry only. */
+/** The row's `plugin`, on an entry a plugin or a team repository added: clients show both read-only. */
 export function pluginViewOf(extras: Record<string, unknown>): Pick<McpServer, 'plugin'> {
   const mark = pluginMarkOf(extras)
-  return mark ? { plugin: { key: mark.key, name: mark.name } } : {}
+  const git = gitSourceMarkOf(extras)
+  return mark
+    ? { plugin: { key: mark.key, name: mark.name } }
+    : git
+      ? { plugin: { key: `${GIT_SOURCE_SERVER_KEY_PREFIX}${git.source}`, name: git.name } }
+      : {}
 }
 
-/** Refuses an edit or removal of a plugin's entry: only its switches change in the list. */
+/** Refuses an edit or removal of a plugin's or a team repository's entry: only its switches change in the list. */
 export function assertNotFromPlugin(extras: Record<string, unknown>): void {
-  const mark = pluginMarkOf(extras)
+  const mark = pluginMarkOf(extras) ?? gitSourceMarkOf(extras)
   if (mark) {
     throw new McpServersError(
       'mcp_server_from_plugin',

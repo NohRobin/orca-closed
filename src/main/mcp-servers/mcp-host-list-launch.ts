@@ -13,6 +13,7 @@ import {
 } from '../../shared/mcp-servers/mcp-servers'
 import { botToolEntries, readBotToolsSnapshot, type BotToolsSnapshot } from '../bots/bot-tools-file'
 import type { BotToolEntry } from '../bots/bot-tool-entry-extras'
+import { withEnvironmentReferences } from './mcp-environment-references'
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { sharedIds, type McpLaunchServers } from './mcp-shared-process-servers'
 
@@ -169,7 +170,10 @@ async function launchEntries(
 ): Promise<LaunchEntries> {
   // Read only: a launch never writes the list, even to give an entry edited outside Orca its id.
   const snapshot = await read(folder)
-  const all = botToolEntries(snapshot)
+  const all = botToolEntries(snapshot).map((entry) => ({
+    ...entry,
+    server: withEnvironmentReferences(entry)
+  }))
   return { snapshot, all, on: all.filter(({ extras }) => isOnForLaunch(extras, agent, workspace)) }
 }
 

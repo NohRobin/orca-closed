@@ -108,6 +108,31 @@ export function gitSourceReasonText(
         'settings.gitSources.reason.noMetadata',
         'SKILL.md doesn’t start with a name and description'
       )
+    case 'unreadable':
+      return t(
+        'settings.gitSources.reason.unreadable',
+        'Orca can’t read it. Check that it’s valid JSON with an mcpServers object'
+      )
+    case 'bad-definition':
+      return t(
+        'settings.gitSources.reason.badDefinition',
+        'Orca can’t run this server. Use a command with args and env, or an http address with headers'
+      )
+    case 'literal-secret':
+      return t(
+        'settings.gitSources.reason.literalSecret',
+        'It has a password or token in it. Write the name of an environment variable instead, such as ${TEAM_TOKEN}, in env or headers'
+      )
+    case 'misplaced-variable':
+      return t(
+        'settings.gitSources.reason.misplacedVariable',
+        'Environment variables work only as a whole value in env or headers, written as ${NAME}'
+      )
+    case 'external-address':
+      return t(
+        'settings.gitSources.reason.externalAddress',
+        'Its address isn’t recognized as a company network address. If it is one, add the host name to ORCA_INTERNAL_MODEL_HOSTS'
+      )
     case 'stale':
       return t('settings.gitSources.reason.stale', 'It changed after your review. Review it again')
     case 'partial':
@@ -132,8 +157,23 @@ export function gitSourceChangeText(change: GitSourceItem['change'], t: Translat
   }
 }
 
-export function gitSourceKindText(_kind: GitSourceItem['kind'], t: Translate): string {
-  return t('settings.gitSources.kind.skill', 'Skill')
+export function gitSourceKindText(kind: GitSourceItem['kind'], t: Translate): string {
+  return kind === 'skill'
+    ? t('settings.gitSources.kind.skill', 'Skill')
+    : t('settings.gitSources.kind.mcp', 'MCP server')
+}
+
+export function gitSourceMissingEnvText(
+  { missingEnv }: GitSourceItem,
+  t: Translate
+): string | null {
+  return missingEnv
+    ? t(
+        'settings.gitSources.missingEnv',
+        'Set {{names}} as an environment variable on this computer, then restart Orca.',
+        { names: missingEnv.join(', ') }
+      )
+    : null
 }
 
 export const isPendingGitSourceItem = ({ change }: GitSourceItem): boolean =>

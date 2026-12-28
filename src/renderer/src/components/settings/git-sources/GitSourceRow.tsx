@@ -15,6 +15,7 @@ import {
   gitSourceChangeText,
   gitSourceErrorText,
   gitSourceKindText,
+  gitSourceMissingEnvText,
   gitSourceReasonText,
   isPendingGitSourceItem
 } from './git-source-words'
@@ -23,6 +24,7 @@ const MUTED = 'text-xs text-muted-foreground'
 
 function ItemLine({ item }: { item: GitSourceItem }): React.JSX.Element {
   const t = useTranslate()
+  const missing = gitSourceMissingEnvText(item, t)
   const attention = item.change === 'skipped' || item.change === 'invalid'
   return (
     <li className="flex items-baseline gap-2 text-xs">
@@ -36,6 +38,7 @@ function ItemLine({ item }: { item: GitSourceItem }): React.JSX.Element {
       >
         {gitSourceChangeText(item.change, t)}
         {item.reason ? ` · ${gitSourceReasonText(item.reason, t)}` : ''}
+        {missing ? <span className="text-status-warning-text"> · {missing}</span> : null}
       </span>
     </li>
   )
@@ -170,7 +173,7 @@ export function GitSourceRow({
           </button>
         ) : repository.refreshedAt ? (
           <p className={MUTED}>
-            {t('settings.gitSources.empty', 'No skills found under skills/ in this repository.')}
+            {t('settings.gitSources.empty', 'No skills under skills/ and no servers in .mcp.json.')}
           </p>
         ) : null}
         {open ? (

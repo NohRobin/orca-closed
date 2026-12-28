@@ -1,5 +1,5 @@
 // Settings › MCP servers: the picked host's servers by where they come from. Yours (added in Orca),
-// From plugins, and In your agents (set up inside an agent, with Move to Orca).
+// From team repositories, From plugins, and In your agents (set up inside an agent, with Move to Orca).
 import React, { useRef, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -37,6 +37,7 @@ import {
   mcpServerTitle,
   mcpWorkspacesSummaryText
 } from './mcp-server-words'
+import { McpAddedServerGroups } from './McpAddedServerGroups'
 import { McpAddServerRow, McpDiscoveredRow, McpServerListRow } from './McpServerRows'
 import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { McpServersAddDialog } from './McpServersAddDialog'
@@ -102,7 +103,7 @@ export function McpServersPane({
   }
 
   const own = list.servers.filter((server) => !server.plugin)
-  const fromPlugins = list.servers.filter((server) => server.plugin)
+  const added = list.servers.filter((server) => server.plugin)
   const summary = (server: McpServerView): string => {
     const agentWords = mcpAgentsSummary(server, agents, t)
     const where = summarizeMcpWorkspaces(server.workspaces, workspaces)
@@ -322,9 +323,8 @@ export function McpServersPane({
         </SettingsGroupScrollRows>
       </SettingsGroup>
     ) : null
-  const empty = own.length === 0 && fromPlugins.length === 0 && discovered.length === 0
+  const empty = own.length === 0 && added.length === 0 && discovered.length === 0
   const yoursTitle = t('settings.mcpServers.yours', 'Yours')
-  const fromPluginsTitle = t('settings.mcpServers.fromPlugins', 'From plugins')
 
   return (
     <>
@@ -381,17 +381,7 @@ export function McpServersPane({
               onOpen={() => setAdding(true)}
             />
           </SettingsGroup>
-          {fromPlugins.length > 0 ? (
-            <SettingsGroup title={fromPluginsTitle}>
-              <SettingsGroupScrollRows
-                preserveRowState
-                rowCount={fromPlugins.length}
-                label={fromPluginsTitle}
-              >
-                {fromPlugins.map((server) => row(server, server.plugin?.name ?? ''))}
-              </SettingsGroupScrollRows>
-            </SettingsGroup>
-          ) : null}
+          <McpAddedServerGroups servers={added} row={row} />
           {firstRun ? null : foundGroup}
         </>
       )}

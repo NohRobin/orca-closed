@@ -1662,6 +1662,7 @@
       },
       "yours": "내 서버",
       "fromPlugins": "플러그인 제공",
+      "fromRepositories": "사내 저장소 제공",
       "unsupported": "{{host}}에서는 MCP 서버를 사용할 수 없습니다.",
       "title": "MCP 서버",
       "description": "에이전트가 사용할 수 있는 서버입니다. 변경 사항은 새 세션부터 적용됩니다.",
@@ -2031,7 +2032,7 @@
     "gitSources": {
       "review": {
         "title": "{{name}}의 변경 검토",
-        "description": "스킬은 에이전트가 이 PC에서 명령을 실행하게 할 수 있습니다. 내용을 읽고 믿을 수 있는 것만 적용하세요.",
+        "description": "스킬과 MCP 서버는 이 PC에서 명령을 실행할 수 있습니다. 내용을 읽고 믿을 수 있는 것만 적용하세요.",
         "apply": "선택한 {{count}}개 적용",
         "executable": "실행 파일",
         "fileAdded": "새 파일",
@@ -2049,10 +2050,12 @@
         "action": "저장소 제거…"
       },
       "title": "사내 저장소",
-      "description": "사내 Git 저장소에서 스킬을 가져옵니다. 새로고침은 바뀐 점만 확인하며, 승인하기 전에는 아무것도 설치하지 않습니다.",
+      "description": "사내 Git 저장소에서 스킬과 MCP 서버를 가져옵니다. 새로고침은 바뀐 점만 확인하며, 승인하기 전에는 아무것도 설치하지 않습니다.",
       "refreshAll": "모두 새로고침",
       "add": {
         "open": "저장소 추가",
+        "partSkills": "스킬(skills/ 폴더)",
+        "partMcp": "MCP 서버(.mcp.json)",
         "title": "사내 저장소 추가",
         "description": "내용을 내려받아 비교합니다. 승인하기 전에는 아무것도 설치하지 않습니다.",
         "url": "저장소 주소",
@@ -2060,6 +2063,7 @@
         "plainHttp": "http 주소는 로그인 정보를 암호화하지 않고 보냅니다. 사내망에서만 사용하세요.",
         "ref": "브랜치 또는 태그(선택)",
         "defaultBranch": "기본 브랜치",
+        "parts": "가져올 항목",
         "busy": "읽는 중…",
         "submit": "저장소 추가"
       },
@@ -2076,7 +2080,7 @@
         "summary": "추가 {{added}}, 변경 {{updated}}, 삭제 {{removed}}, 건너뜀 {{skipped}}, 실패 {{failed}}"
       },
       "itemSummary": "항목 {{total}}개: 추가 {{add}}, 변경 {{update}}, 삭제 {{remove}}, 건너뜀 {{skipped}}, 사용 불가 {{invalid}}",
-      "empty": "이 저장소의 skills/ 폴더에 스킬이 없습니다.",
+      "empty": "skills/ 폴더의 스킬이나 .mcp.json의 서버가 없습니다.",
       "error": {
         "urlInvalid": "저장소의 전체 주소를 입력하세요. 예: http://git.example.internal/team/agents 또는 git@git.example.internal:team/agents.git",
         "urlCredentials": "주소에서 사용자 이름, 비밀번호, 토큰을 지우세요. Orca는 이 PC의 Git 자격 증명이나 SSH 키로 로그인합니다.",
@@ -2101,6 +2105,11 @@
         "nameMismatch": "폴더 이름이 SKILL.md의 name과 다릅니다",
         "noSkillFile": "폴더에 SKILL.md가 없습니다",
         "noMetadata": "SKILL.md 맨 앞에 name과 description이 없습니다",
+        "unreadable": "읽을 수 없습니다. mcpServers가 있는 올바른 JSON인지 확인하세요",
+        "badDefinition": "Orca가 실행할 수 없는 서버입니다. command·args·env 또는 http 주소·headers로 적으세요",
+        "literalSecret": "비밀번호나 토큰이 그대로 적혀 있습니다. env나 headers에 ${TEAM_TOKEN}처럼 환경 변수 이름을 적으세요",
+        "misplacedVariable": "환경 변수는 env나 headers의 값 전체에 ${이름} 형식으로만 쓸 수 있습니다",
+        "externalAddress": "사내 주소로 확인되지 않습니다. 사내 서버가 맞다면 PC 환경 변수 ORCA_INTERNAL_MODEL_HOSTS에 서버 이름을 추가하세요",
         "stale": "검토한 뒤 내용이 바뀌었습니다. 다시 검토하세요",
         "partial": "일부 에이전트에만 적용되었습니다"
       },
@@ -2113,8 +2122,10 @@
         "invalid": "사용 불가"
       },
       "kind": {
-        "skill": "스킬"
-      }
+        "skill": "스킬",
+        "mcp": "MCP 서버"
+      },
+      "missingEnv": "PC 환경 변수 {{names}}을(를) 설정한 뒤 Orca를 다시 시작하세요."
     }
   },
   "menu": {

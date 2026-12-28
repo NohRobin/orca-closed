@@ -4,6 +4,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { BoundedMap } from '../../../shared/collections/bounded-map'
+import {
+  ENVIRONMENT_HEADER_SOURCE,
+  environmentHeaders
+} from '../../mcp-servers/mcp-environment-references'
 import * as sharedProcesses from '../../mcp-servers/shared-process/shared-mcp-processes'
 import { onBotToolCredentialEnded, type BotToolCredentialEnded } from '../bot-tool-credential-ended'
 import * as credentials from '../tool-oauth/bot-tool-credential-source'
@@ -333,6 +337,6 @@ export class BotToolRelay {
 /** The relay for this process. */
 export const botToolRelay = new BotToolRelay(
   upstreamClient.fetchRelayUpstream,
-  credentials.botToolCredentialSource(),
+  credentials.botToolCredentialSource({ [ENVIRONMENT_HEADER_SOURCE]: environmentHeaders }),
   () => sharedProcesses.sharedMcpProcesses
 )

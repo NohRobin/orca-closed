@@ -4,7 +4,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 const SourceId = lazyZodSchema(() =>
   z.string().regex(/^[a-f0-9]{16}$/, 'Name a repository by its id')
 )
-const ItemKind = lazyZodSchema(() => z.enum(['skill']))
+const ItemKind = lazyZodSchema(() => z.enum(['skill', 'mcp']))
 const ItemName = lazyZodSchema(() => z.string().min(1).max(128))
 const Token = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
 
@@ -14,7 +14,7 @@ export const GitSourcesAdd = lazyZodSchema(() =>
   z.strictObject({
     url: z.string().trim().min(1).max(2048),
     ref: z.string().trim().max(255).default(''),
-    parts: z.strictObject({ skills: z.boolean() })
+    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean() })
   })
 )
 

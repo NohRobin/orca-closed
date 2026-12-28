@@ -49,7 +49,7 @@ export function GitSourceReviewDialog({
           <DialogDescription>
             {t(
               'settings.gitSources.review.description',
-              'Skills can make agents run commands on this computer. Apply only what you’ve read and trust.'
+              'Skills and MCP servers can run commands on this computer. Apply only what you’ve read and trust.'
             )}
           </DialogDescription>
         </DialogHeader>

@@ -1,4 +1,4 @@
-// Settings › MCP servers › Team repositories: Git repositories the host pulls skills from. A refresh
+// Settings › MCP servers › Team repositories: Git repositories the host pulls from. A refresh
 // only downloads; the review dialog is the one way anything gets installed.
 import React, { useCallback, useEffect, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -132,7 +132,7 @@ export function GitSourcesGroup({
         title={t('settings.gitSources.title', 'Team repositories')}
         description={t(
           'settings.gitSources.description',
-          'Get skills from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.'
+          'Get skills and MCP servers from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.'
         )}
         action={
           sources && sources.length > 1 ? (

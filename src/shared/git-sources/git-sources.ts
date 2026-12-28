@@ -1,9 +1,12 @@
-// Team Git repositories a host pulls skills from. A refresh only downloads and compares; what runs on
-// the computer changes only by an approved apply.
+// Team Git repositories a host pulls skills and MCP servers from. A refresh only downloads and
+// compares; what runs on the computer changes only by an approved apply.
 
-export type GitSourceItemKind = 'skill'
+export type GitSourceItemKind = 'skill' | 'mcp'
 
-export type GitSourceParts = { skills: boolean }
+export type GitSourceParts = { skills: boolean; mcp: boolean }
+
+/** Starts the `plugin.key` of a listed MCP server that a repository added; its id follows. */
+export const GIT_SOURCE_SERVER_KEY_PREFIX = 'git-source:'
 
 /** What applying the item would do; `skipped` and `invalid` never apply. */
 export type GitSourceChange = 'add' | 'update' | 'remove' | 'current' | 'skipped' | 'invalid'
@@ -20,7 +23,12 @@ export const GIT_SOURCE_ITEM_REASONS = [
   'bad-name',
   'name-mismatch',
   'no-skill-file',
-  'no-metadata'
+  'no-metadata',
+  'unreadable',
+  'bad-definition',
+  'literal-secret',
+  'misplaced-variable',
+  'external-address'
 ] as const
 export type GitSourceItemReason = (typeof GIT_SOURCE_ITEM_REASONS)[number]
 
@@ -29,7 +37,10 @@ export type GitSourceItem = {
   name: string
   change: GitSourceChange
   reason?: GitSourceItemReason
+  /** A skill's description, or an MCP server's URL or command line. */
   detail: string
+  /** Environment variables an MCP server reads that this computer doesn't have. */
+  missingEnv?: string[]
   /** Names the exact content the user reviews; an apply with an older one is refused. */
   token: string
 }

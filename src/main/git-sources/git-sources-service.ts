@@ -20,6 +20,12 @@ import {
   type GitSourceSkillRuntime,
   type SkillsOnHost
 } from './git-source-skills'
+import {
+  planGitSourceMcpServers,
+  readHostMcpEntries,
+  removeGitSourceMcpServers,
+  type McpServersOnHost
+} from './git-source-mcp-servers'
 import { readGitSourceSnapshot, writeGitSourceSnapshot } from './git-source-snapshot'
 import {
   gitSnapshotFolder,
@@ -30,7 +36,22 @@ import {
   type StoredGitSource
 } from './git-source-store'
 
-export type GitSourceRuntime = GitSourceSkillRuntime
+export type GitSourceRuntime = {
+  skills: GitSourceSkillRuntime
+  /** Names of the MCP servers the user set up inside the agents themselves. */
+  agentMcpServerNames(): Promise<ReadonlySet<string>>
+}
+
+type OnHost = { skills: SkillsOnHost; mcp: McpServersOnHost }
+
+async function readHost({ skills, agentMcpServerNames }: GitSourceRuntime): Promise<OnHost> {
+  const [skillsOnHost, entries, agentServerNames] = await Promise.all([
+    readSkillsOnHost(skills),
+    readHostMcpEntries(),
+    agentMcpServerNames()
+  ])
+  return { skills: skillsOnHost, mcp: { entries, agentServerNames } }
+}
 
 let queue: Promise<unknown> = Promise.resolve()
 
@@ -60,7 +81,7 @@ async function storeSource(changed: StoredGitSource): Promise<void> {
 async function planSource(
   runtime: GitSourceRuntime,
   source: StoredGitSource,
-  onHost: SkillsOnHost
+  onHost: OnHost
 ): Promise<PlannedGitItem[]> {
   const { snapshot } = source.repository
   // Without a snapshot nothing is known of the repository, so nothing may look deleted from it.
@@ -68,16 +89,19 @@ async function planSource(
     return []
   }
   const folder = gitSnapshotFolder(snapshot)
-  const { skills } = await readGitSourceSnapshot(folder)
-  return source.parts.skills
-    ? planGitSourceSkills(runtime, source.id, { folder, skills }, onHost)
-    : []
+  const { skills, mcp } = await readGitSourceSnapshot(folder)
+  return [
+    ...(source.parts.skills
+      ? await planGitSourceSkills(runtime.skills, source.id, { folder, skills }, onHost.skills)
+      : []),
+    ...(source.parts.mcp ? planGitSourceMcpServers(source, mcp, onHost.mcp) : [])
+  ]
 }
 
 async function viewSource(
   runtime: GitSourceRuntime,
   source: StoredGitSource,
-  onHost: SkillsOnHost
+  onHost: OnHost
 ): Promise<GitSourceView> {
   const { snapshot: _snapshot, ...repository } = source.repository
   const view = { ...source, repository, items: [] }
@@ -92,7 +116,7 @@ async function viewSource(
 
 async function viewStored(runtime: GitSourceRuntime, id: string): Promise<GitSourceView> {
   const source = sourceOf(await readGitSources(), id)
-  return viewSource(runtime, source, await readSkillsOnHost(runtime))
+  return viewSource(runtime, source, await readHost(runtime))
 }
 
 export function listGitSources(runtime: GitSourceRuntime): Promise<GitSourceView[]> {
@@ -101,14 +125,14 @@ export function listGitSources(runtime: GitSourceRuntime): Promise<GitSourceView
     if (sources.length === 0) {
       return []
     }
-    const onHost = await readSkillsOnHost(runtime)
+    const onHost = await readHost(runtime)
     return Promise.all(sources.map((source) => viewSource(runtime, source, onHost)))
   })
 }
 
 /** Downloads the repository, then hands `store` its fetch state; a failed download reaches it too. */
 async function fetchRepository(
-  source: Pick<StoredGitSource, 'url' | 'ref' | 'repository'>,
+  source: Pick<StoredGitSource, 'url' | 'ref' | 'parts' | 'repository'>,
   store: (repository: StoredGitSource['repository']) => Promise<void>
 ): Promise<void> {
   let commit = ''
@@ -116,7 +140,9 @@ async function fetchRepository(
     await withNewGitSnapshot(
       async (folder) => {
         commit = (
-          await readGitSourceCommit(source, (files) => writeGitSourceSnapshot(files, folder))
+          await readGitSourceCommit(source, (files) =>
+            writeGitSourceSnapshot(files, folder, source.parts)
+          )
         ).commit
       },
       (snapshot) => store({ snapshot, commit, refreshedAt: now() })
@@ -143,7 +169,7 @@ export async function addGitSource(
     return sources
   }
   await oneAtATime(assertNew)
-  await fetchRepository({ ...address, repository: {} }, async (repository) => {
+  await fetchRepository({ ...address, parts: input.parts, repository: {} }, async (repository) => {
     if (repository.error) {
       throw new GitSourceError(repository.error.code, repository.error.detail)
     }
@@ -178,7 +204,7 @@ export function reviewGitSourceItem(
 ): Promise<GitSourceReview> {
   return oneAtATime(async () => {
     const source = sourceOf(await readGitSources(), target.id)
-    const items = await planSource(runtime, source, await readSkillsOnHost(runtime))
+    const items = await planSource(runtime, source, await readHost(runtime))
     const item = items.find(({ kind, name }) => kind === target.kind && name === target.name)
     if (!item) {
       throw new GitSourceError('failed', 'unknown item')
@@ -216,7 +242,7 @@ export function applyGitSourceItems(
 ): Promise<GitSourceView> {
   return oneAtATime(async () => {
     const source = sourceOf(await readGitSources(), id)
-    const planned = await planSource(runtime, source, await readSkillsOnHost(runtime))
+    const planned = await planSource(runtime, source, await readHost(runtime))
     const results: GitSourceApplyResult[] = []
     for (const item of approved) {
       results.push(await applyApproved(planned, item))
@@ -230,7 +256,8 @@ export function removeGitSource(runtime: GitSourceRuntime, id: string): Promise<
   return oneAtATime(async () => {
     sourceOf(await readGitSources(), id)
     // Uninstall first: while the source stays registered, a failure here can be tried again.
-    await removeGitSourceSkills(runtime, id)
+    await removeGitSourceSkills(runtime.skills, id)
+    await removeGitSourceMcpServers(id)
     const next = (await readGitSources()).filter((source) => source.id !== id)
     await writeGitSources(next)
     await removeUnusedGitSnapshots(next)

@@ -1,7 +1,7 @@
 // What one download of a repository holds, checked item by item before anything reaches the disk.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { GitSourceItemReason } from '../../shared/git-sources/git-sources'
+import type { GitSourceItemReason, GitSourceParts } from '../../shared/git-sources/git-sources'
 import { declaredSkillMetadata } from '../../shared/skills/discovery/skill-metadata'
 import {
   rejectSkillPackagePathCollisions,
@@ -15,17 +15,19 @@ import {
 } from '../skills/package-archive/skill-package-identity'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import { GitSourceError } from './git-source-error'
+import { MCP_FILE, readMcpDefinitions, type SnapshotMcpServers } from './git-source-mcp-definitions'
 import type { GitSourceBlob, GitSourceEntry, GitSourceFiles } from './git-source-files'
 
 const SKILLS_FOLDER = 'skills'
 const MAX_SKILLS = 200
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024
+const MAX_MCP_FILE_BYTES = 256 * 1024
 
 export type SnapshotSkill =
   | { name: string; description: string; digest: string }
   | { name: string; reason: GitSourceItemReason }
 
-export type GitSourceSnapshot = { skills: SnapshotSkill[] }
+export type GitSourceSnapshot = { skills: SnapshotSkill[]; mcp: SnapshotMcpServers }
 
 export const snapshotSkillFolder = (folder: string, name: string): string =>
   join(folder, SKILLS_FOLDER, name)
@@ -127,8 +129,28 @@ async function writeSkills(files: GitSourceFiles, folder: string): Promise<Snaps
   return written
 }
 
-export async function writeGitSourceSnapshot(files: GitSourceFiles, folder: string): Promise<void> {
-  const snapshot: GitSourceSnapshot = { skills: await writeSkills(files, folder) }
+async function readMcpServers(files: GitSourceFiles): Promise<SnapshotMcpServers> {
+  const [entry] = await files.list([MCP_FILE])
+  if (!entry) {
+    return []
+  }
+  if (entry.kind === 'link') {
+    return null
+  }
+  const limits = { maxFileBytes: MAX_MCP_FILE_BYTES, maxTotalBytes: MAX_MCP_FILE_BYTES }
+  const bytes = (await files.read([entry], limits)).get(entry.object)?.bytes
+  return bytes ? readMcpDefinitions(bytes) : null
+}
+
+export async function writeGitSourceSnapshot(
+  files: GitSourceFiles,
+  folder: string,
+  parts: GitSourceParts
+): Promise<void> {
+  const snapshot: GitSourceSnapshot = {
+    skills: parts.skills ? await writeSkills(files, folder) : [],
+    mcp: parts.mcp ? await readMcpServers(files) : []
+  }
   await writeSkillStateFile(join(folder, 'snapshot.json'), snapshot)
 }
 

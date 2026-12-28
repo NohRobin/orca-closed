@@ -16,6 +16,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import type { GitSourceItem, GitSourceView } from '../../shared/git-sources/git-sources'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
+import { botToolCredentialSource } from '../bots/tool-oauth/bot-tool-credential-source'
+import {
+  ENVIRONMENT_HEADER_SOURCE,
+  environmentHeaders
+} from '../mcp-servers/mcp-environment-references'
+import { listMcpServers, removeMcpServer } from '../mcp-servers/mcp-host-list'
+import { addMcpServers } from '../mcp-servers/mcp-host-list-add'
+import { mcpHostListFolder } from '../mcp-servers/mcp-host-list-folder'
+import { mcpServersForLaunch } from '../mcp-servers/mcp-host-list-launch'
 import { LazyRuntimeSkillCommands } from '../runtime/integrations/skill/lazy-runtime-skill-commands'
 import { startGitHttpTestServer, type GitHttpTestServer } from './git-http-test-server'
 import {
@@ -35,7 +44,8 @@ const bare = join(base, 'served', 'team', 'agents.git')
 const shared = (name: string, file = 'SKILL.md'): string =>
   join(home, '.agents', 'skills', name, file)
 
-const runtime = new LazyRuntimeSkillCommands({
+const agentServers = new Set<string>()
+const skillCommands = new LazyRuntimeSkillCommands({
   getRuntimeId: () => 'test-runtime',
   getUserDataPath: () => userData,
   isPackaged: () => false,
@@ -48,6 +58,7 @@ const runtime = new LazyRuntimeSkillCommands({
   },
   skillTransactionRecovery: Promise.resolve()
 })
+const runtime = { skills: skillCommands, agentMcpServerNames: async () => agentServers }
 
 let server: GitHttpTestServer
 
@@ -69,7 +80,11 @@ function publish(): void {
 }
 
 const add = (): Promise<GitSourceView> =>
-  addGitSource(runtime, { url: `${server.url}/team/agents.git`, ref: '', parts: { skills: true } })
+  addGitSource(runtime, {
+    url: `${server.url}/team/agents.git`,
+    ref: '',
+    parts: { skills: true, mcp: true }
+  })
 
 const summary = ({ items }: GitSourceView): string[] =>
   items.map(({ name, change, reason }) => [name, change, reason].filter(Boolean).join(' '))
@@ -287,6 +302,111 @@ it('refuses an unsafe skill without losing the others', async () => {
     'review add'
   ])
   expect(summary(await applyAll(source))).toContain('crlf current')
+})
+
+const writeMcp = (servers: unknown): void =>
+  writeWork('.mcp.json', JSON.stringify({ mcpServers: servers }))
+const hostServers = async (): Promise<string[]> =>
+  (await listMcpServers()).map(({ name, detail }) => `${name} ${detail}`)
+const launched = async (): Promise<unknown> => (await mcpServersForLaunch('claude', 'any')).servers
+
+it('adds, updates and removes approved MCP servers with their values read here', async () => {
+  rmSync(join(work, 'skills'), { recursive: true })
+  const env = { DOCS_PASSWORD: '${DOCS_PASSWORD}', LEVEL: 'one' }
+  const headers = { Authorization: 'Bearer ${WEB_TOKEN}' }
+  writeMcp({
+    docs: { command: 'node', args: ['docs.js'], env },
+    web: { url: 'http://localhost:9/mcp', headers }
+  })
+  publish()
+  const added = await add()
+  expect(added.items.map(({ name, change, missingEnv }) => [name, change, missingEnv])).toEqual([
+    ['docs', 'add', ['DOCS_PASSWORD']],
+    ['web', 'add', ['WEB_TOKEN']]
+  ])
+  expect(await hostServers()).toEqual([])
+
+  const installed = await applyAll(added)
+  expect(outcomes(installed)).toEqual(['docs added', 'web added'])
+  expect(await hostServers()).toEqual(['docs node docs.js', 'web http://localhost:9/mcp'])
+  expect(await launched()).toMatchObject([{ name: 'docs', env: { LEVEL: 'one' } }, { name: 'web' }])
+
+  vi.stubEnv('DOCS_PASSWORD', 'pw-from-this-computer')
+  expect(await launched()).toMatchObject([
+    { env: { LEVEL: 'one', DOCS_PASSWORD: 'pw-from-this-computer' } },
+    {}
+  ])
+  const [, web] = (await launched()) as { credential: string }[]
+  const headersFor = () =>
+    botToolCredentialSource({ [ENVIRONMENT_HEADER_SOURCE]: environmentHeaders })({
+      host: 'local',
+      folder: mcpHostListFolder(),
+      credentialId: web!.credential,
+      signal: new AbortController().signal
+    })
+  expect(await headersFor()).toEqual({ kind: 'unavailable' })
+  vi.stubEnv('WEB_TOKEN', 'token-from-this-computer')
+  expect(await headersFor()).toMatchObject({
+    headers: { Authorization: 'Bearer token-from-this-computer' }
+  })
+  const file = readFileSync(join(mcpHostListFolder(), '.orca', 'bot-tools.json'), 'utf8')
+  expect(file).not.toMatch(/from-this-computer/)
+
+  writeMcp({ docs: { command: 'node', args: ['docs2.js'], env } })
+  publish()
+  const refreshed = await refreshGitSource(runtime, added.id)
+  expect(summary(refreshed)).toEqual(['docs update', 'web remove'])
+  expect(await hostServers()).toEqual(['docs node docs.js', 'web http://localhost:9/mcp'])
+  expect(outcomes(await applyAll(refreshed))).toEqual(['docs updated', 'web removed'])
+  expect(await hostServers()).toEqual(['docs node docs2.js'])
+  await removeGitSource(runtime, added.id)
+  expect(await hostServers()).toEqual([])
+})
+
+it("leaves the user's own and changed MCP servers alone", async () => {
+  rmSync(join(work, 'skills'), { recursive: true })
+  await addMcpServers([{ name: 'mine', command: 'mine', args: [] }], { nameGiven: true })
+  agentServers.add('in-claude')
+  writeMcp({
+    mine: { command: 'other' },
+    'in-claude': { command: 'other' },
+    docs: { command: 'node' }
+  })
+  publish()
+  const installed = await applyAll(await add())
+  expect(summary(installed)).toEqual([
+    'docs current',
+    'in-claude skipped name-taken',
+    'mine skipped name-taken'
+  ])
+  const [mine, docs] = await listMcpServers()
+  expect([mine!.name, mine!.plugin, docs!.plugin?.name]).toEqual(['mine', undefined, 'team/agents'])
+  await expect(removeMcpServer(docs!.id)).rejects.toMatchObject({ code: 'mcp_server_from_plugin' })
+
+  const path = join(mcpHostListFolder(), '.orca', 'bot-tools.json')
+  const file = JSON.parse(readFileSync(path, 'utf8')) as { servers: Record<string, unknown>[] }
+  file.servers[1]!.args = ['changed-by-hand']
+  writeFileSync(path, JSON.stringify(file))
+  writeMcp({})
+  publish()
+  const refreshed = await refreshGitSource(runtime, installed.id)
+  expect(summary(refreshed)).toEqual(['docs skipped edited-and-removed'])
+  await removeGitSource(runtime, installed.id)
+  expect(await hostServers()).toEqual(['mine mine', 'docs node changed-by-hand'])
+  agentServers.clear()
+})
+
+it('never reads a broken .mcp.json as deleted servers', async () => {
+  rmSync(join(work, 'skills'), { recursive: true })
+  writeMcp({ docs: { command: 'node' } })
+  publish()
+  const installed = await applyAll(await add())
+  writeWork('.mcp.json', '{ broken')
+  publish()
+  expect(summary(await refreshGitSource(runtime, installed.id))).toEqual([
+    '.mcp.json invalid unreadable',
+    'docs current'
+  ])
 })
 
 it('reports unreadable state instead of starting over', async () => {

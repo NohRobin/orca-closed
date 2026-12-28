@@ -37,7 +37,7 @@ const StoredSource = lazyZodSchema(() =>
     name: z.string(),
     url: z.string(),
     ref: z.string(),
-    parts: z.object({ skills: z.boolean() }) satisfies z.ZodType<GitSourceParts>,
+    parts: z.object({ skills: z.boolean(), mcp: z.boolean() }) satisfies z.ZodType<GitSourceParts>,
     repository: FetchState,
     lastApply: z
       .object({

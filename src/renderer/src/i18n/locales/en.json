@@ -2698,6 +2698,7 @@
       },
       "yours": "Yours",
       "fromPlugins": "From plugins",
+      "fromRepositories": "From team repositories",
       "unsupported": "MCP servers aren’t available on {{host}}.",
       "title": "MCP servers",
       "description": "Servers your agents can use. Changes apply to new sessions.",
@@ -3095,7 +3096,7 @@
     "gitSources": {
       "review": {
         "title": "Review changes from {{name}}",
-        "description": "Skills can make agents run commands on this computer. Apply only what you’ve read and trust.",
+        "description": "Skills and MCP servers can run commands on this computer. Apply only what you’ve read and trust.",
         "apply": "Apply {{count}} selected",
         "executable": "Runs as a program",
         "fileAdded": "New file",
@@ -3113,10 +3114,12 @@
         "action": "Remove repository…"
       },
       "title": "Team repositories",
-      "description": "Get skills from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.",
+      "description": "Get skills and MCP servers from a Git repository on your company network. Refresh only checks for changes; nothing is installed until you approve it.",
       "refreshAll": "Refresh all",
       "add": {
         "open": "Add a repository",
+        "partSkills": "Skills (skills/ folder)",
+        "partMcp": "MCP servers (.mcp.json)",
         "title": "Add a team repository",
         "description": "Orca downloads and compares the contents. Nothing is installed until you approve it.",
         "url": "Repository address",
@@ -3124,6 +3127,7 @@
         "plainHttp": "With http, your sign-in details travel unencrypted. Use it only on the company network.",
         "ref": "Branch or tag (optional)",
         "defaultBranch": "Default branch",
+        "parts": "What to get",
         "busy": "Reading…",
         "submit": "Add repository"
       },
@@ -3140,7 +3144,7 @@
         "summary": "Added {{added}}, updated {{updated}}, removed {{removed}}, skipped {{skipped}}, failed {{failed}}"
       },
       "itemSummary": "{{total}} items: {{add}} to add, {{update}} to update, {{remove}} to remove, {{skipped}} skipped, {{invalid}} can’t be used",
-      "empty": "No skills found under skills/ in this repository.",
+      "empty": "No skills under skills/ and no servers in .mcp.json.",
       "error": {
         "urlInvalid": "Enter a repository’s full address, such as http://git.example.internal/team/agents or git@git.example.internal:team/agents.git.",
         "urlCredentials": "Remove the user name, password or token from the address. Orca signs in with this computer’s Git credentials or SSH key.",
@@ -3165,6 +3169,11 @@
         "nameMismatch": "The folder name differs from the name in SKILL.md",
         "noSkillFile": "The folder has no SKILL.md",
         "noMetadata": "SKILL.md doesn’t start with a name and description",
+        "unreadable": "Orca can’t read it. Check that it’s valid JSON with an mcpServers object",
+        "badDefinition": "Orca can’t run this server. Use a command with args and env, or an http address with headers",
+        "literalSecret": "It has a password or token in it. Write the name of an environment variable instead, such as ${TEAM_TOKEN}, in env or headers",
+        "misplacedVariable": "Environment variables work only as a whole value in env or headers, written as ${NAME}",
+        "externalAddress": "Its address isn’t recognized as a company network address. If it is one, add the host name to ORCA_INTERNAL_MODEL_HOSTS",
         "stale": "It changed after your review. Review it again",
         "partial": "Only some agents got the change"
       },
@@ -3177,8 +3186,10 @@
         "invalid": "Can’t use"
       },
       "kind": {
-        "skill": "Skill"
-      }
+        "skill": "Skill",
+        "mcp": "MCP server"
+      },
+      "missingEnv": "Set {{names}} as an environment variable on this computer, then restart Orca."
     }
   },
   "menu": {

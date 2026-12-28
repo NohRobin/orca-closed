@@ -21,6 +21,7 @@ export function plannedGitItem(
     change: GitSourceChange
     reason?: GitSourceItemReason
     detail: string
+    missingEnv?: string[]
     /** Content identities on this computer and in the repository. */
     current: string | null
     incoming: string | null
