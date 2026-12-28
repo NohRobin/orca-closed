@@ -3,23 +3,24 @@ import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import type { GitSourceLeftOut } from '../../shared/git-sources/git-sources'
 import type { WikiImageMime, WikiImagePart } from '../../shared/git-sources/git-wiki'
+import {
+  isWikiImage,
+  MAX_WIKI_IMAGE_BYTES,
+  WIKI_IMAGE_PART_BYTES
+} from '../../shared/git-sources/wiki-image-parts'
 import { wikiLinks, type WikiOrigin } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import type { GitSourceEntry, GitSourceFiles } from './git-source-files'
 import type { GitWikiPage } from './git-wiki-pages'
 
-// A full-screen 4K screenshot is about 5 MB; together they are half of what one Git download may take.
-const MAX_FILE_BYTES = 5 * 1024 * 1024
+// Half of what one Git download may take.
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024
 const MAX_IMAGES = 1_000
 const IMAGES_PER_TURN = 16
 // A 24-megapixel photo, 96 MB once drawn.
 const MAX_PIXELS = 24_500_000
 const MAX_SVG_SIDE = 20_000
-// Base64 and then a relay's sealing still leave this under its 1 MB message limit. A multiple of 3, so
-// the parts' base64 joins into the whole's.
-const PART_BYTES = 384 * 1024
 
 type ImageEntry = ImageInfo & { path: string; object: string; size: number }
 type ImageIndex = { images: ImageEntry[]; pages: Record<string, string[]> }
@@ -183,7 +184,11 @@ export async function writeWikiImages(
   // In turns: Git tells a file's size only once it's here, and one huge batch could fail them all.
   for (let at = 0; at < download.length && remaining > 0; at += IMAGES_PER_TURN) {
     const turn = download.slice(at, at + IMAGES_PER_TURN)
-    const limits = { maxFileBytes: MAX_FILE_BYTES, maxTotalBytes: remaining, allowPartial: true }
+    const limits = {
+      maxFileBytes: MAX_WIKI_IMAGE_BYTES,
+      maxTotalBytes: remaining,
+      allowPartial: true
+    }
     const blobs = await files.read(turn, limits).catch(() => null)
     if (!blobs) {
       break
@@ -195,7 +200,7 @@ export async function writeWikiImages(
         await writeFile(blobFile(folder, object), bytes, { mode: 0o600 })
         objects.set(object, { ...info, path, object, size })
         remaining -= size
-      } else if (bytes || size > MAX_FILE_BYTES) {
+      } else if (bytes || size > MAX_WIKI_IMAGE_BYTES) {
         reasons.set(object, bytes ? 'format' : 'file-size')
       }
     }
@@ -228,12 +233,25 @@ export async function readWikiImagePart(
 ): Promise<WikiImagePart | null> {
   const index = await readWikiImageIndex(folder)
   const image = index?.images.find((entry) => entry.path === path)
-  if (!image || !/^[a-f0-9]{40}$/.test(image.object) || offset >= image.size) {
+  if (
+    !image ||
+    !/^[a-f0-9]{40}$/.test(image.object) ||
+    !isWikiImage(image) ||
+    offset >= image.size
+  ) {
     return null
   }
-  const file = await open(blobFile(folder, image.object), 'r')
+  const blob = blobFile(folder, image.object)
+  const file = await open(blob, 'r')
   try {
-    const part = Buffer.alloc(Math.min(PART_BYTES, image.size - offset))
+    if (
+      (await file.stat()).size !== image.size ||
+      // The type is told by the whole file, so only once per picture.
+      (offset === 0 && wikiImageInfo(await readFile(blob))?.mime !== image.mime)
+    ) {
+      return null
+    }
+    const part = Buffer.alloc(Math.min(WIKI_IMAGE_PART_BYTES, image.size - offset))
     const { bytesRead } = await file.read(part, 0, part.length, offset)
     return bytesRead === part.length
       ? { mime: image.mime, size: image.size, data: part.toString('base64') }

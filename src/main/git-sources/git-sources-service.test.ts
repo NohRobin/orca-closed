@@ -676,6 +676,37 @@ it('keeps what fits of a large repository and names what it left out', async () 
   expect(Buffer.concat(parts).equals(long)).toBe(true)
 })
 
+it('hands out only the picture it saved', async () => {
+  writeWork('docs/README.md', '![p](p.png)')
+  writeWork('docs/p.png', '')
+  writeFileSync(join(work, 'docs/p.png'), PNG)
+  publish()
+  const { id } = await addDocs('docs')
+  const { version } = await readGitWikiPageView(id, 'docs/README.md')
+  const folder = join(userData, 'git-sources', 'snapshots', version)
+  const index = JSON.parse(readFileSync(join(folder, 'wiki-images.json'), 'utf8'))
+  const image = index.images[0]
+  const blob = join(folder, 'wiki-images', image.object)
+  const read = () => readGitWikiImage(id, version, 'docs/p.png', 0)
+  const changeIndex = (change: object): void =>
+    writeFileSync(
+      join(folder, 'wiki-images.json'),
+      JSON.stringify({ ...index, images: [{ ...image, ...change }] })
+    )
+  expect(await read()).toMatchObject({ mime: 'image/png' })
+  for (const change of [{ mime: 'text/html' }, { mime: 'image/gif' }, { size: 1 }, { size: 6e6 }]) {
+    changeIndex(change)
+    expect(await read()).toBeNull()
+  }
+  const huge = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)])
+  writeFileSync(blob, huge)
+  changeIndex({ size: huge.length })
+  expect(await read()).toBeNull()
+  writeFileSync(blob, Buffer.alloc(PNG.length, '<html>'))
+  changeIndex({})
+  expect(await read()).toBeNull()
+})
+
 it('reports unreadable state instead of starting over', async () => {
   await add()
   const file = join(userData, 'git-sources', 'sources.json')
