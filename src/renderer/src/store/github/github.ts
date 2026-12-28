@@ -53,7 +53,14 @@ export const createGitHubSlice: StateCreator<AppState, [], [], GitHubSlice> = (s
     refreshGitHubForWorktree: () => {},
     refreshGitHubForWorktreeIfStale: () => {},
     enqueueGitHubPRRefresh: () => {},
-    reportVisibleGitHubPRRefreshCandidates: async () => {},
+    // Gitea's visible-review refresh reads these ids too, so they outlive GitHub's removal.
+    reportVisibleGitHubPRRefreshCandidates: async (ids) => {
+      reviewVisibility.setState((prev) =>
+        prev.reported.length === ids.length && prev.reported.every((id, i) => id === ids[i])
+          ? prev
+          : { ...prev, reported: [...ids] }
+      )
+    },
     bumpGitHubPRVisibleRefreshGeneration: () => {
       set((state) => ({ prVisibleRefreshGeneration: state.prVisibleRefreshGeneration + 1 }))
     },
