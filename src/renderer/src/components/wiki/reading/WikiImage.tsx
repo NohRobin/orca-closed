@@ -35,7 +35,8 @@ export function WikiImage({
   version,
   image,
   alt,
-  pageUrl
+  pageUrl,
+  onGone
 }: {
   target: RuntimeClientTarget
   id: string
@@ -43,6 +44,8 @@ export function WikiImage({
   image: WikiPageImage | null
   alt: string
   pageUrl: string | null
+  /** The host no longer has the picture, as after a refresh made elsewhere. */
+  onGone: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const insideLink = useContext(WikiImageLinkContext)
@@ -68,6 +71,7 @@ export function WikiImage({
           setAddress(read)
         } else {
           setFailed(true)
+          onGone()
         }
       },
       () => stop.signal.aborted || setFailed(true)
@@ -77,7 +81,7 @@ export function WikiImage({
       setAddress(null)
       URL.revokeObjectURL(url ?? '')
     }
-  }, [id, path, target, version, wanted])
+  }, [id, onGone, path, target, version, wanted])
 
   // Only ever an `img`: there an SVG runs no script and loads nothing.
   return path && !failed ? (
