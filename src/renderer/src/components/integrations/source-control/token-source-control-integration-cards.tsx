@@ -117,6 +117,12 @@ export function GiteaIntegrationCard({
                 values={GITEA_ENV_NAMES}
                 components={GITEA_ENV_COMPONENTS}
               />
+            ) : status === 'unreachable' ? (
+              t(
+                'settings.integrations.gitea.unreachableMessage',
+                'No Gitea server answered at {{url}}. Check that the address is right and the server is on.',
+                { url: statuses.giteaBaseUrl?.replace(/\/api\/v1$/i, '') ?? '' }
+              )
             ) : (
               t(
                 'auto.components.settings.token.source.control.integration.cards.19fb419c12',

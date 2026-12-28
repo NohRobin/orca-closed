@@ -13,7 +13,7 @@ export function pluginInstallErrorMessage(cause: unknown): string {
     return connection
   }
   const detail = errorText(cause)
-  if (detail.includes('orca-plugin.json') && /(missing|unreadable|no )/.test(detail)) {
+  if (detail.includes('orca-plugin.json') && /(missing|unreadable|no |없습니다)/.test(detail)) {
     return translate(
       'auto.components.settings.pluginError.installManifestMissing',
       "No readable orca-plugin.json was found. Choose the plugin's root folder."

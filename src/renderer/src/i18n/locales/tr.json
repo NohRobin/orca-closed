@@ -2789,7 +2789,9 @@
         "envOverrideNotice": "Bu ortamda <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> ayarlı ve Ayarlar’da kayıtlı URL’yi geçersiz kılıyor.",
         "remoteHostUnsupported": "Gitea sunucu URL’sini yapılandırmak için bu ana bilgisayarda Orca’yı güncelleyin veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> değişkenini ayarlayın.",
         "loadFailed": "Bu ana bilgisayar için kayıtlı Gitea sunucu URL’si yüklenemedi.",
-        "retryLoad": "Yeniden dene"
+        "retryLoad": "Yeniden dene",
+        "unreachable": "Bağlanılamıyor",
+        "unreachableMessage": "{{url}} adresinde hiçbir Gitea sunucusu yanıt vermedi. Adresin doğru ve sunucunun açık olduğunu kontrol edin."
       }
     },
     "deleteAccount": {

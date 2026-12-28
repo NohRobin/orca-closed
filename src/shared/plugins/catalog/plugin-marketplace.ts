@@ -261,6 +261,7 @@ export function hasOfficialPluginPublisher(pluginKey: string): boolean {
 }
 
 export {
+  gitRepositoryAuthority,
   gitRepositoryOwnerLabel,
   isSameGitRepository,
   isSamePluginSource,

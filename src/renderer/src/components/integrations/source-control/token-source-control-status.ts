@@ -26,6 +26,9 @@ export function tokenProviderStatusLabel(
   if (input.status === 'unavailable') {
     return t(`${NS}.statusUnavailable`, 'Unavailable')
   }
+  if (input.status === 'unreachable') {
+    return t('settings.integrations.gitea.unreachable', 'Can’t connect')
+  }
   if (input.status === 'not-configured') {
     return input.optional
       ? t(`${NS}.statusOptionalSetup`, 'Optional setup')

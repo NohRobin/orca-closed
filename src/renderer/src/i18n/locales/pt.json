@@ -3817,7 +3817,9 @@
         "envOverrideNotice": "<baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> está definida neste ambiente e substitui a URL salva em Configurações.",
         "remoteHostUnsupported": "Atualize o Orca neste host ou defina <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> para configurar a URL do servidor Gitea.",
         "loadFailed": "Não foi possível carregar a URL do servidor Gitea salva para este host.",
-        "retryLoad": "Tentar novamente"
+        "retryLoad": "Tentar novamente",
+        "unreachable": "Não foi possível conectar",
+        "unreachableMessage": "Nenhum servidor Gitea respondeu em {{url}}. Verifique se o endereço está correto e se o servidor está ligado."
       }
     },
     "deleteAccount": {

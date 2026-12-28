@@ -13,7 +13,10 @@ const PLUGIN_GIT_SETTINGS = [
   'maintenance.auto=false',
   'init.defaultObjectFormat=sha1',
   // Why: keeps every fetched object in one pack so the size watcher sees it grow.
-  'fetch.unpackLimit=0'
+  'fetch.unpackLimit=0',
+  // A server that accepts and then says nothing; one still at work sends keepalives every 5 s.
+  'http.lowSpeedLimit=1',
+  'http.lowSpeedTime=30'
 ]
 
 /** An empty hooksPath and template stop user or global hooks (e.g. reference-transaction);

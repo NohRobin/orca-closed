@@ -4,7 +4,7 @@ import {
   giteaApiBaseUrlForRepo,
   setGiteaApiBaseUrlResolver
 } from './auth-config'
-import { getGiteaAuthStatus } from './client'
+import { getGiteaAuthStatus } from './auth-status'
 import { normalizeGiteaApiBaseUrlSetting } from '../../shared/source-control/gitea-settings'
 import { reconcileSourceControlSettingsUpdate } from '../persistence/applying-settings/source-control-settings'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'

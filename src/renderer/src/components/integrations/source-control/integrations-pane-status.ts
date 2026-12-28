@@ -1,6 +1,11 @@
 import type { PreflightStatus } from '../../../../../preload/api/preflight/preflight-api'
 
-export type GiteaStatus = 'checking' | 'configured' | 'not-configured' | 'not-authenticated'
+export type GiteaStatus =
+  | 'checking'
+  | 'configured'
+  | 'not-configured'
+  | 'not-authenticated'
+  | 'unreachable'
 export type PreflightRefreshProvider = 'gitea'
 
 export type PreflightIntegrationStatuses = {
@@ -18,9 +23,13 @@ type GiteaPreflightStatus = {
   baseUrl: string | null
   baseUrlFromEnv?: boolean
   tokenConfigured: boolean
+  unreachable?: boolean
 }
 
 export function giteaStatusFromPreflight(status: GiteaPreflightStatus | undefined): GiteaStatus {
+  if (status?.unreachable) {
+    return 'unreachable'
+  }
   if (!status?.configured) {
     return 'not-configured'
   }

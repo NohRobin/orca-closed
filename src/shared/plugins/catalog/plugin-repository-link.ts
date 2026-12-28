@@ -1,4 +1,5 @@
 import {
+  gitRepositoryAuthority,
   isOfficialOrganizationGitSource,
   isSameGitRepository,
   parseGitRepositoryIdentity,
@@ -74,7 +75,7 @@ export function pluginRepositoryOrigin(
   if (!identity) {
     return null
   }
-  const repository = `${identity.host}/${identity.path}`
+  const repository = `${gitRepositoryAuthority(identity)}/${identity.path}`
   return { owner: identity.owner, repository: path ? `${repository} (${path})` : repository }
 }
 

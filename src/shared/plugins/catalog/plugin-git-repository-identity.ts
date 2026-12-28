@@ -1,5 +1,7 @@
 export type GitRepositoryIdentity = {
   host: string
+  /** Empty for the protocol's own port. */
+  port: string
   owner: string
   repository: string
   /** Every path segment, so a GitLab subgroup move is a different repository. */
@@ -65,13 +67,17 @@ function parseGitUrlParts(url: string): ParsedGitUrl | null {
  * repository, since a company Gitea may sit under a path. */
 export function parseGitRepositoryIdentity(url: string): GitRepositoryIdentity | null {
   const parts = parseGitUrlParts(url)
-  const identity = parts && repositoryIdentity(parts.host, parts.rawPath)
+  const place = parts && repositoryIdentity(parts.host, parts.rawPath)
+  const identity = place && { ...place, port: parts.port }
   return identity && parts.protocol === 'http'
     ? { ...identity, owner: identity.path.split('/').at(-2)! }
     : identity
 }
 
-function repositoryIdentity(host: string, repositoryPath: string): GitRepositoryIdentity | null {
+function repositoryIdentity(
+  host: string,
+  repositoryPath: string
+): Omit<GitRepositoryIdentity, 'port'> | null {
   const segments = repositoryPath
     .replace(/^\/+|\/+$/g, '')
     .split('/')
@@ -90,11 +96,17 @@ function repositoryIdentity(host: string, repositoryPath: string): GitRepository
   return { host: lowerHost, owner: segments[0]!, repository, path }
 }
 
+/** `host:port`, since two servers on one host may each have the repository. */
+export const gitRepositoryAuthority = ({ host, port }: GitRepositoryIdentity): string =>
+  port ? `${host}:${port}` : host
+
 /** `host/owner` of a repository, with every GitLab subgroup (`gitlab.com/acme/tools`). */
 export function gitRepositoryOwnerLabel(url: string): string | null {
   const identity = parseGitRepositoryIdentity(url)
   return identity
-    ? [identity.host, ...identity.path.split('/').slice(0, -1)].join('/').toLowerCase()
+    ? [gitRepositoryAuthority(identity), ...identity.path.split('/').slice(0, -1)]
+        .join('/')
+        .toLowerCase()
     : null
 }
 

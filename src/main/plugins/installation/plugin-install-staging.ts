@@ -22,6 +22,7 @@ import type {
   PluginLockEntry
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import { validatePluginInstallTree } from '../artifacts/plugin-artifact-validation'
+import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 import { renameWithWindowsRetry } from '../../filesystem/windows-rename-retry'
 import { hashPluginTree } from '../artifacts/plugin-content-hash'
 import { publishPluginInstall } from './plugin-install-publication'
@@ -60,6 +61,12 @@ async function readInstallManifest(
   try {
     raw = JSON.parse(await readPluginManifestText(rootDir))
   } catch (error) {
+    if (isENOENT(error)) {
+      return {
+        ok: false,
+        error: `플러그인 저장소가 아닙니다. 맨 위 폴더에 ${PLUGIN_MANIFEST_FILENAME} 파일이 없습니다. 저장소 주소를 확인하세요.`
+      }
+    }
     return {
       ok: false,
       error: `unreadable ${PLUGIN_MANIFEST_FILENAME}: ${error instanceof Error ? error.message : String(error)}`

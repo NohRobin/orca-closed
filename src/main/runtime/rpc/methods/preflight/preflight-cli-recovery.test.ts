@@ -25,7 +25,7 @@ vi.mock('../../../../bitbucket/client', () => ({ getBitbucketAuthStatus: async (
 vi.mock('../../../../azure-devops/client', () => ({
   getAzureDevOpsAuthStatus: async () => undefined
 }))
-vi.mock('../../../../gitea/client', () => ({ getGiteaAuthStatus: async () => undefined }))
+vi.mock('../../../../gitea/auth-status', () => ({ getGiteaAuthStatus: async () => undefined }))
 
 afterEach(() => {
   _resetPreflightCache()

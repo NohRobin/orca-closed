@@ -1751,7 +1751,9 @@
         "envOverrideNotice": "이 환경에 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>이(가) 설정되어 있으며 설정에 저장된 URL보다 우선 적용됩니다.",
         "remoteHostUnsupported": "Gitea 서버 URL을 구성하려면 이 호스트의 Orca를 업데이트하거나 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>을(를) 설정하세요.",
         "loadFailed": "이 호스트에 저장된 Gitea 서버 URL을 불러올 수 없습니다.",
-        "retryLoad": "다시 시도"
+        "retryLoad": "다시 시도",
+        "unreachable": "연결할 수 없음",
+        "unreachableMessage": "{{url}}에서 Gitea 서버가 답하지 않습니다. 주소가 맞는지, 서버가 켜져 있는지 확인하세요."
       }
     },
     "deleteAccount": {

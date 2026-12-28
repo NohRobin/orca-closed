@@ -2973,7 +2973,9 @@
         "envOverrideNotice": "Переменная <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> задана в этой среде и переопределяет URL, сохранённый в Настройках.",
         "remoteHostUnsupported": "Обновите Orca на этом хосте или задайте <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>, чтобы настроить URL сервера Gitea.",
         "loadFailed": "Не удалось загрузить сохранённый URL сервера Gitea для этого хоста.",
-        "retryLoad": "Повторить"
+        "retryLoad": "Повторить",
+        "unreachable": "Нет подключения",
+        "unreachableMessage": "По адресу {{url}} сервер Gitea не ответил. Проверьте, что адрес указан верно и сервер включён."
       }
     },
     "deleteAccount": {

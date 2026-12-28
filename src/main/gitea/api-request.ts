@@ -4,6 +4,13 @@ import { mainSessionFetch } from '../network/main-session-fetch'
 
 const REQUEST_TIMEOUT_MS = 5000
 
+export class GiteaHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Gitea request failed: HTTP ${status}`)
+    this.name = 'GiteaHttpError'
+  }
+}
+
 export type GiteaRequestOptions = {
   searchParams?: Record<string, string | number>
   timeoutMs?: number
@@ -53,7 +60,7 @@ async function requestJsonResponseAtBase<T>(
       await cancelUnreadResponseBody(response)
       // Why: listing 404s still signal repository or access failures.
       if (throwOnFailure && !(options.allowNotFound === true && response.status === 404)) {
-        throw new Error(`Gitea request failed: HTTP ${response.status}`)
+        throw new GiteaHttpError(response.status)
       }
       return null
     }

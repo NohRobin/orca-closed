@@ -1742,7 +1742,9 @@
         "envOverrideNotice": "当前环境已设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>，将覆盖“设置”中保存的 URL。",
         "remoteHostUnsupported": "请更新此主机上的 Orca 或设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> 以配置 Gitea 服务器 URL。",
         "loadFailed": "无法加载此主机保存的 Gitea 服务器 URL。",
-        "retryLoad": "重试"
+        "retryLoad": "重试",
+        "unreachable": "无法连接",
+        "unreachableMessage": "{{url}} 上没有 Gitea 服务器响应。请检查地址是否正确以及服务器是否已启动。"
       }
     },
     "keepAwake": {

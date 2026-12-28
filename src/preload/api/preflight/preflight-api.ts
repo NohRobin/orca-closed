@@ -13,6 +13,7 @@ export type PreflightStatus = {
     baseUrl: string | null
     baseUrlFromEnv?: boolean
     tokenConfigured: boolean
+    unreachable?: boolean
   }
 }
 

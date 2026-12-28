@@ -7,7 +7,7 @@ import {
   hydrateShellPath,
   mergePathSegments
 } from '../startup/shell-environment/hydrate-shell-path'
-import { getGiteaAuthStatus } from '../gitea/client'
+import { getGiteaAuthStatus } from '../gitea/auth-status'
 import type { WslPreflightTarget } from '../ipc/preflight/preflight-wsl-agent-detection'
 import {
   getPreflightWslTarget,

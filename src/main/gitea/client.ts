@@ -18,7 +18,6 @@ import {
 } from '../source-control/hosted-review-git-options'
 import { requestJsonAtBase, requestJsonPageAtBase, type GiteaRequestOptions } from './api-request'
 import {
-  getGiteaAuthConfig,
   giteaApiBaseUrlForRepo,
   giteaAuthHeadersForBaseUrl,
   normalizeGiteaApiBaseUrl
@@ -30,15 +29,6 @@ export { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl }
 const PULL_REQUEST_LIST_TIMEOUT_MS = 15_000
 const PULL_REQUEST_PAGE_LIMIT = 50
 const MAX_PULL_REQUEST_PAGES = 5
-
-export type GiteaAuthStatus = {
-  configured: boolean
-  authenticated: boolean
-  account: string | null
-  baseUrl: string | null
-  baseUrlFromEnv?: boolean
-  tokenConfigured: boolean
-}
 
 function encodedRepoPath(repo: GiteaRepoRef): string {
   return `${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`
@@ -112,50 +102,6 @@ async function findPullRequestByHead(
     return undefined
   }
   return first === undefined ? null : matchesBranch(first, branch) ? first : undefined
-}
-
-export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
-  const config = getGiteaAuthConfig()
-  const tokenConfigured = config.token !== null
-  const baseUrlFromEnv = config.apiBaseUrlFromEnv === true
-  if (!config.apiBaseUrl) {
-    return {
-      configured: false,
-      authenticated: false,
-      account: null,
-      baseUrl: null,
-      baseUrlFromEnv,
-      tokenConfigured
-    }
-  }
-
-  if (!tokenConfigured) {
-    const version = await requestJsonAtBase<{ version?: string }>(config.apiBaseUrl, '/version', {
-      timeoutMs: 4000
-    })
-    return {
-      configured: version !== null,
-      authenticated: false,
-      account: null,
-      baseUrl: config.apiBaseUrl,
-      baseUrlFromEnv,
-      tokenConfigured
-    }
-  }
-
-  const user = await requestJsonAtBase<{
-    login?: string | null
-    username?: string | null
-    full_name?: string | null
-  }>(config.apiBaseUrl, '/user', { timeoutMs: 4000 })
-  return {
-    configured: true,
-    authenticated: user !== null,
-    account: user?.login ?? user?.username ?? user?.full_name ?? null,
-    baseUrl: config.apiBaseUrl,
-    baseUrlFromEnv,
-    tokenConfigured
-  }
 }
 
 export async function getGiteaPullRequest(
