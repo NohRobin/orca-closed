@@ -25,7 +25,21 @@ export const GitSourcesReview = lazyZodSchema(() =>
 )
 
 export const GitSourcesWikiSearch = lazyZodSchema(() =>
-  z.strictObject({ query: z.string().trim().min(1).max(500) })
+  z.strictObject({ query: z.string().trim().min(1).max(4000) })
+)
+
+const Prefix = lazyZodSchema(() => z.string().max(500))
+
+/** Prefixes keep their trailing space: a model reads `query: ` and `query:` differently. */
+export const GitSourcesWikiModel = lazyZodSchema(() =>
+  z.strictObject({
+    baseUrl: z.string().trim().min(1).max(2048),
+    preset: z.enum(['kure-v3', 'arctic-ko', 'custom']),
+    model: z.string().trim().min(1).max(256),
+    queryPrefix: Prefix,
+    documentPrefix: Prefix,
+    apiKey: z.string().trim().max(4096)
+  })
 )
 
 export const GitSourcesWikiRead = lazyZodSchema(() =>

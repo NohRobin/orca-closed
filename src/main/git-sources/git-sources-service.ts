@@ -37,6 +37,7 @@ import {
 } from './git-source-store'
 import { gitWikiChanges, readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
 import { gitWikiSkillProblem, syncGitWikiSkill } from './git-wiki-skill'
+import { forgetWikiIndex, scheduleWikiIndexing } from './wiki-search/wiki-indexer'
 
 export type GitSourceRuntime = {
   skills: GitSourceSkillRuntime
@@ -171,6 +172,10 @@ async function syncWikiSkill(
   })
 }
 
+/** A new version of Orca may word the skill for a search it now does another way. */
+export const refreshGitWikiSkill = (runtime: GitSourceRuntime): Promise<void> =>
+  oneAtATime(async () => syncWikiSkill(runtime, await readGitSources()))
+
 export async function addGitSource(
   runtime: GitSourceRuntime,
   input: { url: string; ref: string; parts: GitSourceParts }
@@ -197,6 +202,7 @@ export async function addGitSource(
       const sources = [...(await assertNew()), added]
       await writeGitSources(sources)
       await syncWikiSkill(runtime, sources)
+      scheduleWikiIndexing()
       return viewStored(runtime, address.id)
     })
   )
@@ -211,6 +217,7 @@ export async function refreshGitSource(
     oneAtATime(async () => {
       await storeSource(await withFetched(sourceOf(await readGitSources(), id), fetched))
       await syncWikiSkill(runtime, await readGitSources())
+      scheduleWikiIndexing()
       return viewStored(runtime, id)
     })
   )
@@ -280,5 +287,6 @@ export function removeGitSource(runtime: GitSourceRuntime, id: string): Promise<
     await syncWikiSkill(runtime, next)
     await writeGitSources(next)
     await removeUnusedGitSnapshots(next)
+    await forgetWikiIndex(id)
   })
 }

@@ -8,6 +8,11 @@ import {
   type GitSourceReview,
   type GitSourceView
 } from '../../../../shared/git-sources/git-sources'
+import type {
+  WikiModelCheck,
+  WikiModelInput,
+  WikiSearchStatus
+} from '../../../../shared/git-sources/wiki-search-model'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../rpc/calls/runtime-rpc-result'
@@ -70,4 +75,35 @@ export async function applyGitSourceItems(
 
 export async function removeGitSource(target: RuntimeClientTarget, id: string): Promise<void> {
   await callRuntimeRpc(target, 'gitSources.remove', { id }, DOWNLOAD_TIMEOUT)
+}
+
+// The host itself waits 30 seconds for the model server.
+const CHECK_TIMEOUT = { timeoutMs: 45_000, responseTimeoutMs: 45_000 }
+
+export const readWikiSearchStatus = (target: RuntimeClientTarget): Promise<WikiSearchStatus> =>
+  callRuntimeRpc(target, 'gitSources.wiki.model.status', {})
+
+export const checkWikiModel = (
+  target: RuntimeClientTarget,
+  input: WikiModelInput
+): Promise<WikiModelCheck> =>
+  callRuntimeRpc(target, 'gitSources.wiki.model.check', input, CHECK_TIMEOUT)
+
+/** Null once saved; else why the host refused it. */
+export async function saveWikiModel(
+  target: RuntimeClientTarget,
+  input: WikiModelInput
+): Promise<WikiModelCheck | null> {
+  return (
+    await callRuntimeRpc<{ refused: WikiModelCheck | null }>(
+      target,
+      'gitSources.wiki.model.save',
+      input,
+      CHECK_TIMEOUT
+    )
+  ).refused
+}
+
+export async function clearWikiModel(target: RuntimeClientTarget): Promise<void> {
+  await callRuntimeRpc(target, 'gitSources.wiki.model.clear', {})
 }

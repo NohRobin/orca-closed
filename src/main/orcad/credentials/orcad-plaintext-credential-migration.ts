@@ -11,6 +11,7 @@ import {
 import { writeCredentialFileAtomic } from '../../credentials/integration-credential-file'
 import { getOpenAiKeyPath } from '../../speech/openai-api-key-store'
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
+import { wikiModelEnvelopeFile } from '../../git-sources/wiki-search/wiki-model-store'
 import { openAiCompatibleSpeechProviderEnvelopeFile } from '../../speech/openai-compatible-speech-provider-store'
 
 type PlaintextCredentialTarget = {
@@ -31,7 +32,8 @@ function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
   return [
     { path: getOpenAiKeyPath(), raw: true },
     openCodeGoApiKeyEnvelopeFile(),
-    openAiCompatibleSpeechProviderEnvelopeFile()
+    openAiCompatibleSpeechProviderEnvelopeFile(),
+    wikiModelEnvelopeFile()
   ]
 }
 

@@ -93,6 +93,12 @@ export function scheduleDeferredMaintenance(
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })
+  // A wiki index that the last run left unfinished goes on.
+  afterFirstWindow(() => {
+    void import('../git-sources/wiki-search/wiki-indexer')
+      .then(({ ensureWikiIndexing }) => ensureWikiIndexing())
+      .catch((error) => console.warn('[git-sources] Failed to resume wiki indexing:', error))
+  })
   // Defer noncritical plugin-file refresh past first paint.
   afterFirstWindow(() => {
     void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')

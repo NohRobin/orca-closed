@@ -21,22 +21,30 @@ function pinnedLookup(endpoints: PinnedEndpoint[]): LookupFunction {
     )
 }
 
-/** GET that connects only to the pre-validated addresses; URL host keeps Host/SNI, redirects are returned for the caller to re-validate. */
+/** Connects only to the pre-validated addresses, and never through a proxy; URL host keeps Host/SNI, redirects are returned for the caller to re-validate. Without `endpoints` the name resolves as usual. */
 export function fetchWithPinnedAddresses(
   url: string,
-  init: RequestInit,
-  endpoints: PinnedEndpoint[]
+  init: Omit<RequestInit, 'body' | 'headers'> & { body?: string; headers?: Record<string, string> },
+  endpoints: PinnedEndpoint[],
+  ca?: readonly string[]
 ): Promise<Response> {
-  const { signal } = init
+  const { signal, method = 'GET', headers, body } = init
   if (signal?.aborted) {
     return Promise.reject(signal.reason)
   }
   const target = new URL(url)
   const client = target.protocol === 'https:' ? https : http
   return new Promise((resolve, reject) => {
-    const request = client.get(
+    const request = client.request(
       target,
-      { agent: false, lookup: pinnedLookup(endpoints), ...(signal ? { signal } : {}) },
+      {
+        agent: false,
+        method,
+        ...(headers ? { headers } : {}),
+        ...(endpoints.length > 0 ? { lookup: pinnedLookup(endpoints) } : {}),
+        ...(ca ? { ca: [...ca] } : {}),
+        ...(signal ? { signal } : {})
+      },
       (response) => {
         try {
           resolve(toResponse(response, request))
@@ -48,6 +56,7 @@ export function fetchWithPinnedAddresses(
       }
     )
     request.on('error', reject)
+    request.end(body)
   })
 }
 

@@ -3199,6 +3199,55 @@
         "skillMissing": "Agents can’t search the wiki yet because the orca-wiki skill isn’t installed. Refresh to install it.",
         "skillKept": "orca-wiki skill: {{reason}}"
       }
+    },
+    "wikiSearch": {
+      "ready": "Ready · {{total}} sections indexed",
+      "indexing": "Indexing {{done}} of {{total}} sections. Until it’s done, agents search by keywords.",
+      "progress": "Wiki indexing progress",
+      "waiting": "Stopped at {{done}} of {{total}} sections and goes on from there at {{when}}. Until then, agents search by keywords.",
+      "title": "Wiki search by meaning",
+      "description": "Finds wiki pages that say the same in other words, using an embedding model on your company network. Without one, agents search by keywords.",
+      "failure": {
+        "settingsUnreadable": "Orca can’t open the saved model settings. Enter them again.",
+        "urlInvalid": "Enter the model server’s full address, such as http://litellm.internal:4000.",
+        "urlCredentials": "Remove the user name or password from the address. Put the key in the key field.",
+        "externalAddress": "{{host}} isn’t recognized as a company network address, so nothing was sent. If it is one, add the host name without its port to the ORCA_INTERNAL_MODEL_HOSTS environment variable and restart Orca.",
+        "redirect": "The server sent the request on to another address, so Orca stopped. Enter the final address.",
+        "auth": "The server refused the key ({{status}}). Check the key and whether it may use this model.",
+        "notFound": "The server has no such address or model ({{status}}). Check both names.",
+        "rejected": "The server refused the request ({{status}}). Check the model name and that it is an embedding model.",
+        "busy": "The server is busy or over its request limit ({{status}}). Try again in a while.",
+        "server": "The model server failed ({{status}}). Check that the model is running.",
+        "network": "Can’t connect to the model server. Check the address, its port and the company network.",
+        "certificate": "This computer doesn’t trust the server’s certificate. Install the company certificate, then restart Orca.",
+        "timeout": "The model server didn’t answer in time. Check that the model is running.",
+        "badResponse": "The answer isn’t an embedding. Check that the address serves /v1/embeddings.",
+        "wrongDimensions": "The server answers with {{size}} dimensions, which isn’t the chosen model. Check the model name, or choose “Other model”.",
+        "storage": "Couldn’t save on this computer. Check the free disk space."
+      },
+      "off": "No model set. Agents search by keywords.",
+      "change": "Change",
+      "setUp": "Set up",
+      "noWiki": "Indexing starts once a repository’s wiki is added.",
+      "checked": "Connected. The model answers with {{size}} dimensions.",
+      "preset": {
+        "kure": "KURE-v3 (default)",
+        "custom": "Other model"
+      },
+      "queryPrefix": "Before a question",
+      "documentPrefix": "Before a page",
+      "dialogTitle": "Model for wiki search",
+      "dialogDescription": "Wiki pages and questions go only to this address. The index stays on this computer.",
+      "addressExample": "http://litellm.internal:4000",
+      "address": "Model server address",
+      "model": "Model",
+      "modelName": "Model name on the server",
+      "prefixHelp": "Text the model card asks for, sent as written with its last space. Leave it empty if the server adds it.",
+      "key": "Key (optional)",
+      "keyKept": "Uses the saved key",
+      "turnOff": "Turn off",
+      "check": "Check connection",
+      "save": "Save"
     }
   },
   "menu": {

@@ -10,8 +10,11 @@ export const WIKI_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['query'],
     variadicPositional: true,
     repeatableFlags: ['query'],
-    notes: ['Reads the copy from the last refresh, so it works offline.'],
-    examples: ['orca wiki search "배포 절차"']
+    notes: [
+      'Searches by meaning and prints the matching sections once a model is set in Settings and the index is ready; ask in full sentences then.',
+      'Otherwise searches by keywords in the copy from the last refresh, which works offline. The first line says which it was.'
+    ],
+    examples: ['orca wiki search "운영 배포는 언제 하나요?"', 'orca wiki search "배포 절차"']
   },
   {
     path: ['wiki', 'read'],

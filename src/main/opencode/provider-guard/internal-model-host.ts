@@ -13,7 +13,7 @@ const INTERNAL_SUFFIXES = ['.internal', '.intranet', '.lan', '.corp', '.localdom
 
 export type HostAddressLookup = (hostname: string) => Promise<readonly string[]>
 
-const systemLookup: HostAddressLookup = async (hostname) =>
+export const systemHostAddresses: HostAddressLookup = async (hostname) =>
   (await lookup(hostname, { all: true })).map(({ address }) => address)
 
 function isPrivateAddress(address: string): boolean {
@@ -36,7 +36,7 @@ function isVouchedHost(hostname: string, list: string | undefined): boolean {
 export async function isInternalModelUrl(
   url: string,
   env: Readonly<Record<string, string | undefined>>,
-  resolveHost: HostAddressLookup = systemLookup
+  resolveHost: HostAddressLookup = systemHostAddresses
 ): Promise<boolean> {
   let parsed: URL
   try {

@@ -1,4 +1,9 @@
-import type { GitWikiPageResult, GitWikiSearchResult } from '../../shared/git-sources/git-wiki'
+import type {
+  GitWikiHit,
+  GitWikiPageResult,
+  GitWikiSearchResult
+} from '../../shared/git-sources/git-wiki'
+import { wikiSearchMethodLine } from './wiki-search-method'
 import {
   getOptionalNonNegativeIntegerFlag,
   getPresentNonBlankRepeatedStringFlag
@@ -19,13 +24,29 @@ function words(flags: Map<string, string | boolean>, name: string): string {
   return text
 }
 
-function searchText({ hits, titles }: GitWikiSearchResult): string {
-  return hits.length > 0
+function hitText({ ref, title, snippet, sections, offset }: GitWikiHit): string {
+  if (!sections) {
+    return `\n${title}\n  ref: ${ref}\n  ${snippet}`
+  }
+  const head = `\n=== ${title}\nref: ${ref}`
+  return sections.length > 0
     ? [
-        MATERIAL,
-        ...hits.map(({ ref, title, snippet }) => `\n${title}\n  ref: ${ref}\n  ${snippet}`)
-      ].join('\n')
-    : `No page matches. Try other words from these page titles: ${titles.join(', ')}`
+        head,
+        ...sections.map(
+          ({ heading, text, offset: at }) => `[${heading || title}, --offset ${at}]\n${text.trim()}`
+        )
+      ].join('\n\n')
+    : `${head}\n${snippet}\n[Not all shown. Read it with: wiki read "${ref}" --offset ${offset ?? 0}]`
+}
+
+function searchText(result: GitWikiSearchResult): string {
+  const { hits, titles } = result
+  return [
+    ...wikiSearchMethodLine(result),
+    ...(hits.length > 0
+      ? [MATERIAL, ...hits.map(hitText)]
+      : [`No page matches. Try other words from these page titles: ${titles.join(', ')}`])
+  ].join('\n')
 }
 
 function pageText({ title, ref, text, nextOffset }: GitWikiPageResult): string {

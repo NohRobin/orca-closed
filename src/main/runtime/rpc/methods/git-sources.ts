@@ -4,6 +4,7 @@ import {
   GitSourcesList,
   GitSourcesReview,
   GitSourcesTarget,
+  GitSourcesWikiModel,
   GitSourcesWikiRead,
   GitSourcesWikiSearch
 } from '../../../../shared/rpc-contract/git-sources-params'
@@ -11,12 +12,19 @@ import {
   addGitSource,
   applyGitSourceItems,
   listGitSources,
+  refreshGitWikiSkill,
   refreshGitSource,
   removeGitSource,
   reviewGitSourceItem,
   type GitSourceRuntime
 } from '../../../git-sources/git-sources-service'
 import { readGitWikiPage, searchGitWikis } from '../../../git-sources/git-wiki-reader'
+import {
+  checkWikiModel,
+  clearWikiSearch,
+  saveWikiSearch,
+  wikiSearchStatus
+} from '../../../git-sources/wiki-search/wiki-search-settings'
 import { agentOwnMcpConfig } from '../../../mcp-servers/agent-own-mcp-server-names'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod, notShared } from '../core'
@@ -93,6 +101,39 @@ export const GIT_SOURCE_METHODS = [
     ...notShared('workspace'),
     params: GitSourcesWikiSearch,
     handler: ({ query }) => searchGitWikis(query)
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.model.status',
+    ...notShared('workspace'),
+    params: GitSourcesList,
+    handler: () => wikiSearchStatus()
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.model.check',
+    ...notShared('skills-admin'),
+    params: GitSourcesWikiModel,
+    handler: (params) => checkWikiModel(params)
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.model.save',
+    ...notShared('skills-admin'),
+    params: GitSourcesWikiModel,
+    handler: async (params, { runtime }) => {
+      const refused = await saveWikiSearch(params)
+      if (!refused) {
+        await refreshGitWikiSkill(hostOf(runtime))
+      }
+      return { refused }
+    }
+  }),
+  defineMethod({
+    name: 'gitSources.wiki.model.clear',
+    ...notShared('skills-admin'),
+    params: GitSourcesList,
+    handler: async () => {
+      await clearWikiSearch()
+      return { cleared: true }
+    }
   }),
   defineMethod({
     name: 'gitSources.wiki.read',

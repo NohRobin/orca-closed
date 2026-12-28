@@ -24,6 +24,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { GitSourceAddDialog } from './GitSourceAddDialog'
 import { GitSourceReviewDialog } from './GitSourceReviewDialog'
 import { GitSourceRow } from './GitSourceRow'
+import { WikiSearchGroup } from './WikiSearchGroup'
 import {
   gitSourceApplySummary,
   gitSourceErrorText,
@@ -179,6 +180,7 @@ export function GitSourcesGroup({
           onOpen={() => setAdding(true)}
         />
       </SettingsGroup>
+      <WikiSearchGroup target={target} />
       {adding ? (
         <GitSourceAddDialog
           target={target}

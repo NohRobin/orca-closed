@@ -288,6 +288,9 @@ export async function activateBackendRuntime(
     .catch((error) => {
       console.warn('[worktrees] Failed to sweep leftover worktree directories:', error)
     })
+  void import('../git-sources/wiki-search/wiki-indexer')
+    .then(({ ensureWikiIndexing }) => ensureWikiIndexing())
+    .catch((error) => console.warn('[git-sources] Failed to resume wiki indexing:', error))
   const { automations } = startOrcadSchedulers(runtime, profileStore, usageClients, registerCleanup)
   relay.start(rpc)
   console.error(`[orcad] ${describeOrcadBindExposure(bindHost)}`)

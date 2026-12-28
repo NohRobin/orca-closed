@@ -1,0 +1,354 @@
+// Real settings, index files and searches in a throwaway home, against a model server on localhost.
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import type { WikiModelInput } from '../../../shared/git-sources/wiki-search-model'
+import { setSecretStore } from '../../../shared/secure-storage/secret-store'
+import { initOrcaProfilePaths } from '../../orca-profiles/profile-storage-paths'
+import { LazyRuntimeSkillCommands } from '../../runtime/integrations/skill/lazy-runtime-skill-commands'
+import { createGitSnapshot, writeGitSources, type StoredGitSource } from '../git-source-store'
+import { removeGitSource } from '../git-sources-service'
+import { searchGitWikis } from '../git-wiki-reader'
+import { embedWikiTexts } from './wiki-embedding-client'
+import { scheduleWikiIndexing } from './wiki-indexer'
+import {
+  checkWikiModel,
+  clearWikiSearch,
+  saveWikiSearch,
+  wikiSearchStatus
+} from './wiki-search-settings'
+import { wikiSections } from './wiki-sections'
+import { WikiVectorFile } from './wiki-vector-file'
+
+const base = mkdtempSync(join(tmpdir(), 'orca-wiki-search-'))
+const userData = join(base, 'user-data')
+const indexFolder = join(userData, 'git-sources', 'wiki-index')
+const ID = '0123456789abcdef'
+
+// Stands in for meaning: each topic is a direction, whatever words a text uses for it.
+const TOPICS = [/배포|릴리스|출시/, /연차|휴가|쉬는/, /VPN|원격 접속|재택/]
+type Embedded = { input: string[]; authorization: string | undefined }
+let requests: Embedded[] = []
+let answer: { status: number; location?: string } | null = null
+let sizeOf = (): number => 4
+let maxChars = Infinity
+let server: Server
+let url = ''
+
+const environment = {
+  getPath: () => userData,
+  getAppPath: () => userData,
+  getVersion: () => '0.0.0',
+  isPackaged: () => false,
+  onWillQuit: () => {},
+  exit: () => {},
+  getAppMetrics: () => []
+}
+const flipped = (bytes: Buffer): Buffer => Buffer.from(bytes.map((byte) => byte ^ 0xff))
+const secretStore = {
+  isEncryptionAvailable: () => true,
+  describeProtectionGap: () => null,
+  encryptString: (text: string) => flipped(Buffer.from(text, 'utf8')),
+  decryptString: (sealed: Buffer) => flipped(sealed).toString('utf8')
+}
+
+const listen = (made: Server): Promise<string> =>
+  new Promise((resolve) =>
+    made.listen(0, '127.0.0.1', () => {
+      const address = made.address()
+      resolve(`http://127.0.0.1:${typeof address === 'object' ? address?.port : 0}`)
+    })
+  )
+
+const model = (changed: Partial<WikiModelInput> = {}): WikiModelInput => ({
+  baseUrl: url,
+  preset: 'custom',
+  model: 'test-model',
+  queryPrefix: 'q: ',
+  documentPrefix: 'd: ',
+  apiKey: 'sk-test-key',
+  ...changed
+})
+
+async function register(pages: Record<string, string>): Promise<void> {
+  const snapshot = await createGitSnapshot((folder) =>
+    writeFile(
+      join(folder, 'wiki.json'),
+      JSON.stringify({
+        pages: Object.entries(pages).map(([title, text]) => ({ path: `${title}.md`, title, text }))
+      })
+    )
+  )
+  const source: StoredGitSource = {
+    id: ID,
+    name: 'team/agents',
+    url: 'http://git.internal/team/agents',
+    ref: '',
+    parts: { skills: false, mcp: false, wiki: true },
+    repository: {},
+    wiki: { snapshot }
+  }
+  await writeGitSources([source])
+  scheduleWikiIndexing()
+}
+
+const settled = (state: 'ready' | 'waiting' = 'ready'): Promise<void> =>
+  vi.waitFor(async () => expect((await wikiSearchStatus()).index?.state).toBe(state), 5_000)
+
+const documents = (): string[] =>
+  requests.flatMap(({ input }) => input).filter((text) => text.startsWith('d: '))
+
+const DEPLOY =
+  '# 개요\n서비스 안내\n\n## 일정\n릴리스는 매주 화요일 오후 3시다.\n승인자는 팀장이다.\n'
+const PAGES = { '운영 안내': DEPLOY, '휴가 규정': '# 신청\n연차는 3일 전에 신청한다.\n' }
+
+beforeAll(async () => {
+  setAppEnvironment(environment)
+  initOrcaProfilePaths()
+  setSecretStore(secretStore)
+  vi.stubEnv('HOME', base)
+  vi.stubEnv('USERPROFILE', base)
+  server = createServer((request, response) => {
+    let text = ''
+    request.on('data', (chunk) => (text += chunk))
+    request.on('end', () => {
+      const { input }: { input: string[] } = JSON.parse(text)
+      requests.push({ input, authorization: request.headers.authorization })
+      const tooLong = input.some((one) => one.length > maxChars)
+      const status = answer?.status ?? (tooLong ? 400 : 200)
+      response.writeHead(status, answer?.location ? { location: answer.location } : {})
+      const data = input.map((one, index) => ({
+        index,
+        embedding: Array.from({ length: sizeOf() }, (_, at) => (TOPICS[at]?.test(one) ? 1 : 0.1))
+      }))
+      response.end(JSON.stringify({ data: data.toReversed() }))
+    })
+  })
+  url = await listen(server)
+})
+
+beforeEach(() => {
+  requests = []
+  answer = null
+  sizeOf = () => 4
+  maxChars = Infinity
+})
+
+afterEach(async () => {
+  await writeGitSources([])
+  await clearWikiSearch()
+  await vi.waitFor(async () => {
+    expect((await wikiSearchStatus()).index).toBeUndefined()
+    expect(existsSync(indexFolder) ? readdirSync(indexFolder) : []).toEqual([])
+  })
+})
+
+afterAll(() => {
+  server.close()
+  vi.unstubAllEnvs()
+  rmSync(base, { recursive: true, force: true })
+})
+
+it('cuts pages at headings outside code, and long sections without losing a character', () => {
+  const text = [
+    'intro',
+    '# One {/*one*/}',
+    '````md',
+    '```',
+    '# not a heading',
+    '````',
+    '## Two ##',
+    `${'긴 문장입니다. '.repeat(2_000)}😀`,
+    '### Three'
+  ].join('\n')
+  const sections = wikiSections(text)
+  expect(sections.map(({ start, end }) => text.slice(start, end)).join('')).toBe(text)
+  expect([...new Set(sections.map(({ heading }) => heading))]).toEqual(['', 'One', 'Two', 'Three'])
+  expect(sections.filter(({ heading }) => heading === 'Two').length).toBeGreaterThan(2)
+  expect(Math.max(...sections.map(({ start, end }) => end - start))).toBeLessThanOrEqual(6_000)
+  expect(wikiSections('😀'.repeat(5_000)).every(({ end }) => end % 2 === 0)).toBe(true)
+})
+
+it('finds a page by meaning and hands over its whole matching section', async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  const { method, hits } = await searchGitWikis('새 버전 출시는 언제?')
+  expect(method).toBe('semantic')
+  expect(hits[0]).toMatchObject({
+    ref: 'team/agents:운영 안내.md',
+    sections: [{ heading: '일정', text: DEPLOY.slice(DEPLOY.indexOf('## 일정')) }, {}]
+  })
+  expect(requests.at(-1)).toEqual({
+    input: ['q: 새 버전 출시는 언제?'],
+    authorization: 'Bearer sk-test-key'
+  })
+  expect(documents()).toContain(`d: 휴가 규정\n${PAGES['휴가 규정']}`)
+  const [file] = readdirSync(indexFolder)
+  expect(readFileSync(join(indexFolder, file!)).includes('화요일')).toBe(false)
+})
+
+it('embeds only sections that changed, and all of them again for another model', async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  expect(documents()).toHaveLength(3)
+
+  requests = []
+  await register({ ...PAGES, '운영 안내': DEPLOY.replace('화요일', '수요일') })
+  await settled()
+  expect(documents()).toEqual([expect.stringContaining('수요일')])
+
+  requests = []
+  await saveWikiSearch(model({ documentPrefix: 'd: new ' }))
+  await settled()
+  expect(documents()).toHaveLength(3)
+
+  requests = []
+  sizeOf = () => 5
+  expect(await searchGitWikis('출시')).toMatchObject({ method: 'keyword' })
+  await settled()
+  expect(documents()).toHaveLength(3)
+  expect(await searchGitWikis('출시')).toMatchObject({ method: 'semantic' })
+})
+
+it('keeps every whole vector of an index file that was cut off in the middle of a write', async () => {
+  const path = join(base, 'cut', 'one.vec')
+  const entry = (digit: string, at: number) => ({
+    hash: digit.repeat(64),
+    vector: Float32Array.from([0, 1, 2], (axis) => (axis === at ? 1 : 0))
+  })
+  const file = await WikiVectorFile.open(path, 'model')
+  await file.append([entry('a', 0), entry('b', 1)])
+  await file.append([entry('c', 2)])
+  truncateSync(path, readFileSync(path).length - 7)
+
+  const reopened = await WikiVectorFile.open(path, 'model')
+  expect(['a', 'b', 'c'].map((digit) => reopened.get(digit.repeat(64))?.join())).toEqual([
+    '1,0,0',
+    '0,1,0',
+    undefined
+  ])
+  await reopened.append([entry('d', 2)])
+  const again = await WikiVectorFile.open(path, 'model')
+  expect(again.get('d'.repeat(64))?.join()).toBe('0,0,1')
+  expect((await WikiVectorFile.open(path, 'other')).get('a'.repeat(64))).toBeUndefined()
+})
+
+it('searches by keywords, and says why, whenever meaning is not available', async () => {
+  await register(PAGES)
+  const byKeyword = { method: 'keyword', hits: [{ ref: 'team/agents:휴가 규정.md' }] }
+  expect(await searchGitWikis('연차')).toMatchObject({ ...byKeyword, reason: { code: 'not-set' } })
+
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  answer = { status: 503 }
+  await saveWikiSearch(model())
+  await settled('waiting')
+  expect(await searchGitWikis('연차')).toMatchObject({
+    ...byKeyword,
+    reason: { code: 'server', detail: '503' }
+  })
+  expect(JSON.stringify(log.mock.calls)).not.toMatch(/연차|sk-test-key|127\.0\.0\.1/)
+  log.mockRestore()
+
+  answer = null
+  scheduleWikiIndexing()
+  await settled()
+  expect(await searchGitWikis('연차')).toMatchObject({ method: 'semantic' })
+  answer = { status: 401 }
+  expect(await searchGitWikis('연차')).toMatchObject({ ...byKeyword, reason: { code: 'auth' } })
+})
+
+it('sends nothing to an outside address, a redirect target or a proxy', async () => {
+  const outside: string[] = []
+  const other = createServer((request, response) => {
+    outside.push(request.url ?? '')
+    response.end('{}')
+  })
+  const otherUrl = await listen(other)
+  vi.stubEnv('HTTP_PROXY', otherUrl)
+  vi.stubEnv('http_proxy', otherUrl)
+  try {
+    for (const [baseUrl, code] of [
+      ['http://8.8.8.8:4000', 'external-address'],
+      ['https://api.openai.com', 'external-address'],
+      ['http://user:pass@127.0.0.1:1', 'url-credentials'],
+      ['file:///etc/hosts', 'url-invalid']
+    ]) {
+      expect(await saveWikiSearch(model({ baseUrl }))).toMatchObject({ ok: false, code })
+      expect(await checkWikiModel(model({ baseUrl }))).toMatchObject({ ok: false, code })
+    }
+    expect(await wikiSearchStatus()).toEqual({ settings: null })
+    answer = { status: 307, location: `${otherUrl}/v1/embeddings` }
+    expect(await checkWikiModel(model())).toMatchObject({ ok: false, code: 'redirect' })
+    answer = null
+    // The name now leads outside, though it was fine when it was saved.
+    const moved = embedWikiTexts(model({ baseUrl: 'http://models.example.com' }), 'query', ['x'], {
+      timeoutMs: 1_000,
+      resolveHost: async () => ['10.0.0.1', '93.184.216.34']
+    })
+    await expect(moved).rejects.toMatchObject({ code: 'external-address' })
+    // It connects to the address that was checked instead of asking for the name again.
+    const pinned = embedWikiTexts(
+      model({ baseUrl: url.replace('127.0.0.1', 'models.example.com') }),
+      'query',
+      ['x'],
+      { timeoutMs: 1_000, resolveHost: async () => ['127.0.0.1'] }
+    )
+    expect(await pinned).toHaveLength(1)
+    expect(outside).toEqual([])
+  } finally {
+    vi.stubEnv('HTTP_PROXY', undefined)
+    vi.stubEnv('http_proxy', undefined)
+    other.close()
+  }
+})
+
+it('keeps a saved key only for the address it was saved for', async () => {
+  await saveWikiSearch(model())
+  await checkWikiModel(model({ apiKey: '', baseUrl: `${url}/v1` }))
+  await checkWikiModel(model({ apiKey: '', baseUrl: url.replace('127.0.0.1', 'localhost') }))
+  await checkWikiModel(model({ apiKey: '', baseUrl: `${url}/other` }))
+  const sent = requests.map(({ authorization }) => authorization)
+  expect(sent[0]).toBe('Bearer sk-test-key')
+  expect(sent.slice(1).filter(Boolean)).toEqual([])
+})
+
+it('asks for a refused long section in parts, so the server cuts nothing off', async () => {
+  maxChars = 1_200
+  const long = `# 긴 절\n${Array.from({ length: 300 }, (_, line) => `${line}번째 줄 내용`).join('\n')}\n끝에 있는 VPN 안내`
+  await register({ 긴문서: long })
+  await saveWikiSearch(model())
+  await settled()
+  const accepted = documents().filter((text) => text.length <= maxChars)
+  expect(accepted.map((text) => text.replace('d: 긴문서\n', '')).join('')).toContain(
+    '끝에 있는 VPN'
+  )
+  expect(accepted.map((text) => text.replace('d: 긴문서\n', '')).join('')).toBe(long)
+})
+
+it("deletes a removed repository's index", async () => {
+  await register(PAGES)
+  await saveWikiSearch(model())
+  await settled()
+  expect(readdirSync(indexFolder)).toEqual([`${ID}.vec`])
+  const skills = new LazyRuntimeSkillCommands({
+    getRuntimeId: () => 'test-runtime',
+    getUserDataPath: () => userData,
+    isPackaged: () => false,
+    getSettings: () => ({}),
+    listRepos: () => [],
+    listFolderWorkspaces: () => [],
+    listResolvedWorktrees: async () => [],
+    showManagedWorktree: async () => {
+      throw new Error('unused')
+    },
+    skillTransactionRecovery: Promise.resolve()
+  })
+  await removeGitSource({ skills, agentMcpServerNames: async () => new Set() }, ID)
+  await vi.waitFor(() => expect(readdirSync(indexFolder)).toEqual([]))
+})

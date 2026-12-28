@@ -2135,6 +2135,55 @@
         "skillMissing": "orca-wiki 스킬이 설치되지 않아 에이전트가 위키를 검색할 수 없습니다. 새로고침하면 설치합니다.",
         "skillKept": "orca-wiki 스킬: {{reason}}"
       }
+    },
+    "wikiSearch": {
+      "ready": "준비됨 · {{total}}절 색인",
+      "indexing": "색인 중 {{done}}/{{total}}절. 끝날 때까지는 키워드로 찾습니다.",
+      "progress": "위키 색인 진행률",
+      "waiting": "{{total}}절 중 {{done}}절에서 멈췄습니다. {{when}}에 이어서 다시 시도합니다. 그동안은 키워드로 찾습니다.",
+      "title": "위키 뜻 검색",
+      "description": "사내 임베딩 모델로 표현이 달라도 뜻이 같은 위키 문서를 찾습니다. 설정하지 않으면 키워드로 찾습니다.",
+      "failure": {
+        "settingsUnreadable": "저장한 모델 설정을 열 수 없습니다. 다시 입력하세요.",
+        "urlInvalid": "모델 서버의 전체 주소를 입력하세요. 예: http://litellm.internal:4000",
+        "urlCredentials": "주소에서 사용자 이름이나 비밀번호를 빼세요. 키는 키 칸에 입력합니다.",
+        "externalAddress": "{{host}}이(가) 사내 주소로 확인되지 않아 아무것도 보내지 않았습니다. 사내 서버가 맞다면 포트를 뺀 이름을 PC 환경 변수 ORCA_INTERNAL_MODEL_HOSTS에 추가하고 Orca를 다시 시작하세요.",
+        "redirect": "서버가 요청을 다른 주소로 넘겨서 중단했습니다. 최종 주소를 직접 입력하세요.",
+        "auth": "서버가 키를 거부했습니다({{status}}). 키가 맞는지, 이 모델을 쓸 권한이 있는지 확인하세요.",
+        "notFound": "서버에 해당 주소나 모델이 없습니다({{status}}). 주소와 모델 이름을 확인하세요.",
+        "rejected": "서버가 요청을 거부했습니다({{status}}). 모델 이름이 맞는지, 임베딩 모델인지 확인하세요.",
+        "busy": "서버가 바쁘거나 요청 한도를 넘었습니다({{status}}). 잠시 뒤 다시 시도하세요.",
+        "server": "모델 서버에서 오류가 났습니다({{status}}). 모델이 실행 중인지 확인하세요.",
+        "network": "모델 서버에 연결할 수 없습니다. 주소, 포트, 사내망 연결을 확인하세요.",
+        "certificate": "이 PC가 서버 인증서를 신뢰하지 않습니다. 사내 인증서를 설치하고 Orca를 다시 시작하세요.",
+        "timeout": "모델 서버가 제때 답하지 않았습니다. 모델이 실행 중인지 확인하세요.",
+        "badResponse": "임베딩 응답이 아닙니다. 이 주소가 /v1/embeddings를 제공하는지 확인하세요.",
+        "wrongDimensions": "서버가 {{size}}차원으로 답했습니다. 고른 모델이 아닙니다. 모델 이름을 확인하거나 ‘다른 모델’을 고르세요.",
+        "storage": "이 PC에 저장하지 못했습니다. 디스크 여유 공간을 확인하세요."
+      },
+      "off": "설정한 모델이 없습니다. 지금은 키워드로 찾습니다.",
+      "change": "변경",
+      "setUp": "설정",
+      "noWiki": "저장소의 위키를 추가하면 색인을 시작합니다.",
+      "checked": "연결했습니다. 모델이 {{size}}차원으로 답합니다.",
+      "preset": {
+        "kure": "KURE-v3(기본)",
+        "custom": "다른 모델"
+      },
+      "queryPrefix": "질문 앞에 붙일 말",
+      "documentPrefix": "문서 앞에 붙일 말",
+      "dialogTitle": "위키 검색 모델",
+      "dialogDescription": "위키 내용과 질문은 이 주소로만 보냅니다. 색인은 이 PC에 저장합니다.",
+      "addressExample": "http://litellm.internal:4000",
+      "address": "모델 서버 주소",
+      "model": "모델",
+      "modelName": "서버에 등록한 모델 이름",
+      "prefixHelp": "모델 설명서가 요구하는 말입니다. 끝의 빈칸까지 그대로 보냅니다. 서버에서 붙인다면 비워 두세요.",
+      "key": "키(선택)",
+      "keyKept": "저장한 키 사용",
+      "turnOff": "사용 안 함",
+      "check": "연결 확인",
+      "save": "저장"
     }
   },
   "menu": {
