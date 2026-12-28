@@ -108,7 +108,6 @@ jobs:
         run: >-
           node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
           --config config/vitest.config.ts --maxWorkers=2
-          src/main/runtime/files/watch/windows-file-watch.win32.test.ts
           src/shared/file-watch
 
       - name: CPU after a watched folder is deleted, in the shipped Electron

@@ -63,7 +63,8 @@ it.skipIf(process.platform !== 'win32').each(['powershell.exe', 'pwsh.exe'])(
       const refused = await run()
       expect(refused.code, JSON.stringify(refused)).toBe(1)
       expect(refused.stdout).not.toContain('ran')
-      expect(refused.stderr).toContain('multi-line prompt')
+      // PowerShell 5.1 wraps its error text at the console width.
+      expect(refused.stderr.replace(/\s+/g, ' ')).toContain('multi-line prompt')
     } finally {
       await rm(root, { recursive: true, force: true })
     }

@@ -22,6 +22,7 @@ import { watchWindowsRuntimeFileExplorer } from './src/main/runtime/files/watch/
 
 const MEASURE_MS = 3000
 const MAX_CPU_PERCENT = 25
+const explorerSaw = []
 const watchers = {
   'unguarded fs.watch (for comparison)': (dir) => {
     const watcher = watch(dir, { persistent: false }, () => {})
@@ -36,7 +37,12 @@ const watchers = {
   },
   'install lock': async (dir) =>
     (await watchWindowsInstallLock(join(dir, 'install.lock'), () => {}, () => {})) ?? (() => {}),
-  'file explorer': (dir) => watchWindowsRuntimeFileExplorer(dir, () => {}, () => {})
+  'file explorer': (dir) =>
+    watchWindowsRuntimeFileExplorer(
+      dir,
+      (events) => explorerSaw.push(...events.map((event) => event.kind)),
+      (error) => explorerSaw.push(error.message)
+    )
 }
 
 let failed = false
@@ -58,6 +64,11 @@ for (const [name, start] of Object.entries(watchers)) {
   console.log((compared ? 'INFO' : ok ? 'PASS' : 'FAIL') + ' ' + name + ': ' + percent + '% CPU after deletion')
   await stop()
   rmSync(base, { recursive: true, force: true })
+}
+const told = explorerSaw.slice(-2).join(', ') === 'overflow, File watcher root was deleted'
+if (process.platform === 'win32') {
+  failed ||= !told
+  console.log((told ? 'PASS' : 'FAIL') + ' file explorer reported the deletion: ' + explorerSaw.join(', '))
 }
 console.log('Electron ' + process.versions.electron + ', libuv ' + process.versions.uv)
 process.exit(failed ? 1 : 0)
