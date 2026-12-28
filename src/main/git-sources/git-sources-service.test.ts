@@ -27,6 +27,8 @@ import { addMcpServers } from '../mcp-servers/mcp-host-list-add'
 import { mcpHostListFolder } from '../mcp-servers/mcp-host-list-folder'
 import { mcpServersForLaunch } from '../mcp-servers/mcp-host-list-launch'
 import { LazyRuntimeSkillCommands } from '../runtime/integrations/skill/lazy-runtime-skill-commands'
+import { observeSkillPackage } from '../skills/package-archive/skill-package-identity'
+import { installSkillFolder } from './git-source-skills'
 import { startGitHttpTestServer, type GitHttpTestServer } from './git-http-test-server'
 import {
   addGitSource,
@@ -537,6 +539,30 @@ it('keeps a wiki for agents to search, also while the server is gone', async () 
 
   await removeGitSource(runtime, source.id)
   expect(existsSync(shared('orca-wiki'))).toBe(false)
+})
+
+it('brings an installed wiki skill up to date on refresh, but not one the user edited', async () => {
+  publishWiki({ 'Home.md': 'x' })
+  const source = await addGitSource(runtime, {
+    url: `${server.url}/team/agents.wiki.git`,
+    ref: '',
+    parts: { skills: true, mcp: true, wiki: true }
+  })
+  const current = readFileSync(shared('orca-wiki'), 'utf8')
+  expect(current).toContain('최대 2번 더 찾는다')
+
+  const older = join(base, 'older', 'orca-wiki')
+  mkdirSync(older, { recursive: true })
+  writeFileSync(join(older, 'SKILL.md'), current.replace(/\n[^\n]*최대 2번 더 찾는다[^\n]*/, ''))
+  const { observedDigest: digest } = await observeSkillPackage(older)
+  await installSkillFolder(runtime.skills, older, { packageId: 'orca-wiki', digest })
+  expect(readFileSync(shared('orca-wiki'), 'utf8')).not.toContain('최대 2번 더 찾는다')
+  await refreshGitSource(runtime, source.id)
+  expect(readFileSync(shared('orca-wiki'), 'utf8')).toBe(current)
+
+  writeFileSync(shared('orca-wiki'), `${current}내 메모\n`)
+  await refreshGitSource(runtime, source.id)
+  expect(readFileSync(shared('orca-wiki'), 'utf8')).toBe(`${current}내 메모\n`)
 })
 
 it('registers a repository that has no wiki, and says so', async () => {
