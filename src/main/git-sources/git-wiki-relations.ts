@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises'
 import type { WikiRelation, WikiRelationLocation } from '../../shared/git-sources/git-wiki'
-import { wikiLinks } from '../../shared/git-sources/wiki-links'
+import { wikiLinks, type WikiOrigin } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences, wikiMarkdownLink } from '../../shared/git-sources/wiki-markdown'
 import type { GitWikiPage } from './git-wiki-pages'
 import { indexedSections, type IndexedSection } from './wiki-search/wiki-index-sections'
@@ -24,8 +24,8 @@ const knownSummaries = new WeakMap<
   WeakMap<WikiVectorFile, Map<string, Summary>>
 >()
 
-async function indexLinks(pages: readonly GitWikiPage[], url: string): Promise<LinkIndex> {
-  const resolver = wikiLinks(pages, url)
+async function indexLinks(pages: readonly GitWikiPage[], origin: WikiOrigin): Promise<LinkIndex> {
+  const resolver = wikiLinks(pages, origin)
   const byPath = new Map(pages.map((page) => [page.path, page]))
   const index = new Map(pages.map((page): [string, LinkRelation[]] => [page.path, []]))
   let yielded = performance.now()
@@ -37,7 +37,7 @@ async function indexLinks(pages: readonly GitWikiPage[], url: string): Promise<L
     }
     const linked = new Set<string>()
     let sections: ReturnType<typeof wikiSections> | undefined
-    visitWikiReferences(page.text, (node, offset) => {
+    visitWikiReferences(page.text, origin, (node, offset) => {
       if (node.type !== 'link') {
         return
       }
@@ -202,10 +202,10 @@ async function similarPages(
   return relations
 }
 
-function linkIndex(pages: readonly GitWikiPage[], url: string): Promise<LinkIndex> {
+function linkIndex(pages: readonly GitWikiPage[], origin: WikiOrigin): Promise<LinkIndex> {
   let index = knownLinks.get(pages)
   if (!index) {
-    index = indexLinks(pages, url)
+    index = indexLinks(pages, origin)
     knownLinks.set(pages, index)
     void index.catch(() => knownLinks.delete(pages))
   }
@@ -215,10 +215,10 @@ function linkIndex(pages: readonly GitWikiPage[], url: string): Promise<LinkInde
 export async function wikiRelations(
   id: string,
   pages: readonly GitWikiPage[],
-  url: string,
+  origin: WikiOrigin,
   path: string
 ): Promise<WikiRelation[]> {
-  const links = (await linkIndex(pages, url)).get(path) ?? []
+  const links = (await linkIndex(pages, origin)).get(path) ?? []
   const similar = await similarPages(
     id,
     pages,

@@ -13,12 +13,10 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { splitHeadingId } from './wiki-shown-text'
-import type { WikiLinks, WikiLinkTarget } from './wiki-links'
+import type { WikiLinks, WikiLinkTarget, WikiOrigin } from './wiki-links'
 
 const WIKI_NAME = 'wiki-name:'
 const WIKI_IMAGE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)(?:[?#].*)?$/i
-
-export const wikiMarkdownPlugins = [remarkGfm, remarkWikiMarkup]
 
 function htmlAttributes(name: string, value: string): Map<string, string> | null {
   const tag = /^\s*<([a-z]+)\s+((?:"[^"]*"|'[^']*'|[^"'<>])*)>\s*(?:<\/\1>\s*)?$/i.exec(value)
@@ -96,8 +94,9 @@ function wikiInline(text: string): PhrasingContent[] {
   return nodes
 }
 
-/** Only stand-alone img tags and link targets survive as Markdown. All other HTML is discarded. */
-export function remarkWikiMarkup(): (root: Root) => void {
+/** Only stand-alone img tags and link targets survive as Markdown. All other HTML is discarded.
+ *  `[[name]]` links pages of a wiki; in a repository's own files Gitea shows it as it is. */
+export function remarkWikiMarkup({ names = true } = {}): (root: Root) => void {
   return (root) => {
     const convert = (parent: Parent, inLink = false): void => {
       parent.children = parent.children.flatMap((node): RootContent[] => {
@@ -112,7 +111,7 @@ export function remarkWikiMarkup(): (root: Root) => void {
             ? [{ type: 'paragraph', children: [image], position: node.position }]
             : [image]
         }
-        if (node.type === 'text' && !inLink && node.value.includes('[[')) {
+        if (node.type === 'text' && names && !inLink && node.value.includes('[[')) {
           return wikiInline(node.value).map((part) => ({ ...part, position: node.position }))
         }
         if (node.type === 'heading') {
@@ -146,15 +145,20 @@ export function wikiMarkdownLink(
     : links.resolve(url, page)
 }
 
-const parser = unified().use(remarkParse).use(remarkGfm).use(remarkWikiMarkup).freeze()
+const parserFor = (names: boolean) =>
+  unified().use(remarkParse).use(remarkGfm).use(remarkWikiMarkup, { names }).freeze()
+const wikiParser = parserFor(true)
+const docsParser = parserFor(false)
 
 export function visitWikiReferences(
   markdown: string,
+  { docs }: WikiOrigin,
   visit: (node: Image | Link, offset: number) => void
 ): void {
   if (!markdown.includes('[') && !markdown.includes('<')) {
     return
   }
+  const parser = docs ? docsParser : wikiParser
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: remark parses an mdast Root; the transforms preserve it.
   const root = parser.runSync(parser.parse(markdown)) as Root
   const definitions = new Map<string, Definition>(

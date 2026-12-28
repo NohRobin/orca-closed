@@ -14,7 +14,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import type { GitSourceItem, GitSourceView } from '../../shared/git-sources/git-sources'
-import { readGitWikiPage, searchGitWikis } from './git-wiki-reader'
+import {
+  listGitWikis,
+  readGitWikiImage,
+  readGitWikiPage,
+  readGitWikiPageView,
+  searchGitWikis
+} from './git-wiki-reader'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
 import { botToolCredentialSource } from '../bots/tool-oauth/bot-tool-credential-source'
@@ -574,6 +580,86 @@ it('registers a repository that has no wiki, and says so', async () => {
   expect(summary(source)).toEqual(['notes add', 'review add'])
   expect(source.wiki.error?.code).toBe('access')
   expect(existsSync(shared('orca-wiki'))).toBe(false)
+})
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+)
+
+const addDocs = (folder: string, ref = ''): Promise<GitSourceView> =>
+  addGitSource(runtime, {
+    url: `${server.url}/team/agents`,
+    ref,
+    parts: { skills: false, mcp: false, wiki: true },
+    docs: { folder }
+  })
+
+it("reads a private repository's Markdown folder beside its wiki", async () => {
+  publishWiki({ 'Home.md': '# 위키' })
+  writeWork('docs/README.md', '# 문서\n[설치](a-b/setup.md)')
+  writeWork('docs/a-b/setup.md', '# 설치 A\n![p](../../assets/p.png) ![out](../../../p.png)')
+  writeWork('docs/a%20b/setup.md', '# 설치 B')
+  writeWork('src/notes.md', '# 폴더 밖')
+  writeWork('assets/p.png', '')
+  writeFileSync(join(work, 'assets/p.png'), PNG)
+  symlinkSync('../src/notes.md', join(work, 'docs/link.md'))
+  publish()
+  git('push', '--quiet', bare, 'HEAD:release/1.0')
+  server.credential = 'robot:s3cret-pass'
+  await expect(addDocs('docs')).rejects.toMatchObject({ code: 'access' })
+  const { host } = new URL(server.url)
+  writeFileSync(join(home, '.gitconfig'), '[credential]\n\thelper = store\n')
+  writeFileSync(join(home, '.git-credentials'), `http://robot:s3cret-pass@${host}\n`)
+
+  const docs = await addDocs('./docs/')
+  expect(docs).toMatchObject({
+    docs: { folder: 'docs', revision: { kind: 'branch', name: 'main' } },
+    items: [],
+    wiki: { pageCount: 3 }
+  })
+  const wiki = await addGitSource(runtime, {
+    url: `${server.url}/team/agents`,
+    ref: '',
+    parts: { skills: false, mcp: false, wiki: true }
+  })
+  const listed = await listGitWikis()
+  expect(listed.map(({ id, pages }) => [id, pages.map(({ title }) => title)])).toEqual([
+    [docs.id, ['README', 'a%20b/setup', 'a-b/setup']],
+    [wiki.id, ['Home']]
+  ])
+  const page = await readGitWikiPageView(docs.id, 'docs/a-b/setup.md')
+  expect(page.images).toEqual(['assets/p.png'])
+  expect(page.relations).toMatchObject([{ kind: 'incoming', path: 'docs/README.md' }])
+  expect(await readGitWikiImage(docs.id, page.version, 'assets/p.png')).toContain('image/png')
+  expect((await readGitWikiPageView(docs.id, 'docs/link.md')).text).toBeNull()
+
+  await expect(addDocs('docs')).rejects.toMatchObject({ code: 'already-registered' })
+  await expect(addDocs('docs', 'no-such')).rejects.toMatchObject({ code: 'ref-missing' })
+  await expect(addDocs('nowhere')).rejects.toMatchObject({ code: 'docs-missing' })
+  await expect(addDocs('../docs')).rejects.toMatchObject({ code: 'docs-missing' })
+  expect((await addDocs('docs/a-b', 'release/1.0')).docs?.revision).toEqual({
+    kind: 'branch',
+    name: 'release/1.0'
+  })
+})
+
+it('keeps what fits of a large repository and names what it left out', async () => {
+  for (let at = 0; at < 2001; at += 1) {
+    writeWork(`docs/many/${at}.md`, String(at))
+  }
+  writeWork('docs/README.md', '![big](big.png) ![vector](v.svg)')
+  writeWork('docs/huge.md', 'x'.repeat(1024 * 1024 + 1))
+  writeWork('docs/big.png', 'x'.repeat(512 * 1024 + 1))
+  writeWork('docs/v.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')
+  publish()
+  const { wiki } = await addDocs('docs')
+  expect(wiki.pageCount).toBe(1999)
+  expect(wiki.leftOut).toMatchObject({ pages: 4, images: 2 })
+  expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/huge.md', reason: 'file-size' })
+  expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/big.png', reason: 'file-size' })
+  expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/v.svg', reason: 'format' })
+  expect((await listGitWikis())[0]).toMatchObject({ leftOutPages: 4 })
 })
 
 it('reports unreadable state instead of starting over', async () => {

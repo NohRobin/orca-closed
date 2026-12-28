@@ -1,7 +1,8 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
-import { wikiLinks } from '../../shared/git-sources/wiki-links'
+import type { GitSourceLeftOut } from '../../shared/git-sources/git-sources'
+import { wikiLinks, type WikiOrigin } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import type { GitSourceEntry, GitSourceFiles } from './git-source-files'
@@ -10,6 +11,7 @@ import type { GitWikiPage } from './git-wiki-pages'
 const MAX_FILE_BYTES = 512 * 1024
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024
 const MAX_IMAGES = 256
+const IMAGES_PER_TURN = 32
 const MAX_PIXELS = 16_000_000
 
 type ImageMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
@@ -83,46 +85,58 @@ export async function readWikiImageIndex(folder: string): Promise<ImageIndex | n
   )
 }
 
-export async function writeWikiImages(
-  files: GitSourceFiles,
-  folder: string,
-  previousFolder: string | undefined,
-  url: string,
+type UsedImages = { wanted: Map<string, GitSourceEntry>; pages: Map<string, Set<string>> }
+
+async function usedImages(
+  origin: WikiOrigin,
   pages: readonly GitWikiPage[],
   entries: readonly GitSourceEntry[]
-): Promise<void> {
+): Promise<UsedImages> {
   const available = new Map(
-    entries.filter(({ kind }) => kind === 'file').map((entry) => [entry.path, entry])
+    entries
+      .filter(({ kind }) => kind === 'file')
+      .map((entry) => [entry.path.normalize('NFC'), entry])
   )
-  const resolver = wikiLinks(pages, url)
-  const used = new Map<string, Set<string>>()
-  const selected = new Map<string, GitSourceEntry>()
+  const resolver = wikiLinks(pages, origin)
+  const used: UsedImages = { wanted: new Map(), pages: new Map() }
   for (const [index, page] of pages.entries()) {
     if (index % 40 === 39) {
       await setImmediate()
     }
-    visitWikiReferences(page.text, (node) => {
-      const path = node.type === 'image' ? resolver.imagePath(node.url) : null
-      const entry = path ? available.get(path) : undefined
-      if (!entry || (!selected.has(entry.path) && selected.size >= MAX_IMAGES)) {
-        return
+    visitWikiReferences(page.text, origin, (node) => {
+      const path = node.type === 'image' ? resolver.imagePath(node.url, page) : null
+      const entry = path ? available.get(path.normalize('NFC')) : undefined
+      if (path && entry) {
+        used.wanted.set(path, entry)
+        used.pages.set(page.path, (used.pages.get(page.path) ?? new Set()).add(path))
       }
-      selected.set(entry.path, entry)
-      const references = used.get(page.path) ?? new Set<string>()
-      references.add(entry.path)
-      used.set(page.path, references)
     })
   }
-  if (!selected.size) {
-    return
+  return used
+}
+
+/** Saves the pictures the pages show, and says which of them it left out. */
+export async function writeWikiImages(
+  files: GitSourceFiles,
+  folder: string,
+  previousFolder: string | undefined,
+  origin: WikiOrigin,
+  pages: readonly GitWikiPage[],
+  entries: readonly GitSourceEntry[]
+): Promise<GitSourceLeftOut[]> {
+  const used = await usedImages(origin, pages, entries)
+  if (!used.wanted.size) {
+    return []
   }
   const previous = previousFolder ? await readWikiImageIndex(previousFolder) : null
   const old = new Map(previous?.images.map((entry) => [entry.object, entry]))
   const objects = new Map<string, ImageEntry>()
+  const reasons = new Map<string, GitSourceLeftOut['reason']>()
   let remaining = MAX_TOTAL_BYTES
   await mkdir(join(folder, 'wiki-images'), { mode: 0o700 })
   const download: GitSourceEntry[] = []
-  for (const entry of new Map([...selected.values()].map((one) => [one.object, one])).values()) {
+  const wanted = new Map([...used.wanted.values()].map((one) => [one.object, one])).values()
+  for (const entry of [...wanted].slice(0, MAX_IMAGES)) {
     const saved = old.get(entry.object)
     if (
       saved &&
@@ -139,32 +153,44 @@ export async function writeWikiImages(
       download.push(entry)
     }
   }
-  const blobs = await files
-    .read(download, {
-      maxFileBytes: MAX_FILE_BYTES,
-      maxTotalBytes: remaining,
-      allowPartial: true
-    })
-    .catch(() => new Map())
-  for (const { object, path } of download) {
-    const bytes: Buffer | null | undefined = blobs.get(object)?.bytes
-    const mime = bytes ? wikiImageMime(bytes) : null
-    if (bytes && mime) {
-      await writeFile(blobFile(folder, object), bytes, { mode: 0o600 })
-      objects.set(object, { path, object, mime, size: bytes.length })
+  // In turns: Git tells a file's size only once it's here, and one huge batch could fail them all.
+  for (let at = 0; at < download.length && remaining > 0; at += IMAGES_PER_TURN) {
+    const turn = download.slice(at, at + IMAGES_PER_TURN)
+    const limits = { maxFileBytes: MAX_FILE_BYTES, maxTotalBytes: remaining, allowPartial: true }
+    const blobs = await files.read(turn, limits).catch(() => null)
+    if (!blobs) {
+      break
+    }
+    for (const { object, path } of turn) {
+      const { bytes, size = 0 } = blobs.get(object) ?? {}
+      const mime = bytes ? wikiImageMime(bytes) : null
+      if (bytes && mime) {
+        await writeFile(blobFile(folder, object), bytes, { mode: 0o600 })
+        objects.set(object, { path, object, mime, size })
+        remaining -= size
+      } else if (bytes || size > MAX_FILE_BYTES) {
+        reasons.set(object, bytes ? 'format' : 'file-size')
+      }
     }
   }
-  const images = [...selected.values()].flatMap(({ path, object }) => {
+  const images: ImageEntry[] = []
+  const leftOut: GitSourceLeftOut[] = []
+  for (const [path, { object }] of used.wanted) {
     const saved = objects.get(object)
-    return saved ? [{ ...saved, path }] : []
-  })
+    if (saved) {
+      images.push({ ...saved, path })
+    } else {
+      leftOut.push({ path, reason: reasons.get(object) ?? 'limit' })
+    }
+  }
   const stored = new Set(images.map(({ path }) => path))
   await writeSkillStateFile(indexFile(folder), {
     images,
     pages: Object.fromEntries(
-      [...used].map(([path, refs]) => [path, [...refs].filter((ref) => stored.has(ref))])
+      [...used.pages].map(([path, refs]) => [path, [...refs].filter((ref) => stored.has(ref))])
     )
   })
+  return leftOut
 }
 
 export async function readWikiImage(folder: string, path: string): Promise<string | null> {

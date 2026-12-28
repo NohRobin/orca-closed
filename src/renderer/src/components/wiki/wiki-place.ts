@@ -20,13 +20,16 @@ export function findWikiPage(
   return page ? { id, ...page } : null
 }
 
-const isHome = ({ title }: { title: string }): boolean => title.toLowerCase() === 'home'
+/** The name of the page a wiki or a documents folder opens with. */
+export const wikiHomeName = ({ docs }: Pick<GitWikiListed, 'docs'>): string =>
+  docs ? 'readme' : 'home'
 
 export function homeWikiPage(wikis: readonly GitWikiListed[]): WikiPageRef | null {
-  for (const { id, pages } of wikis) {
-    const home = pages.find(isHome)
+  for (const wiki of wikis) {
+    const name = wikiHomeName(wiki)
+    const home = wiki.pages.find(({ title }) => title.toLowerCase() === name)
     if (home) {
-      return { id, ...home }
+      return { id: wiki.id, ...home }
     }
   }
   return null

@@ -197,7 +197,7 @@ export function WikiReading({
               wiki={wiki}
               page={page}
               view={view}
-              pageUrl={wikiPageWebAddress(wiki.url, page.path)}
+              pageUrl={wikiPageWebAddress(wiki, page.path)}
               onOpen={onOpen}
             />
             {wiki.refreshedAt ? (

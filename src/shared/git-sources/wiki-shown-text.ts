@@ -3,8 +3,10 @@
 
 const FENCE = /^\s*(`{3,}|~{3,})(.*)$/
 const FRONT_MATTER = /^---[ \t]*\n(?=[^\s:#][^:\n]*:(?:[ \t]|\n))(?:.*\n)*?---[ \t]*(?:\n|$)/
+const HIDDEN_START = /<(?:!--|a\s)/i
 const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/
-const CODE_OR_COMMENT = /(`+)(?!`).*?[^`]\1(?!`)|<!--/g
+const CODE_OR_HIDDEN =
+  /(`+)(?!`).*?[^`]\1(?!`)|<!--|<a\s+(?:id|name)=(?:"[^"]*"|'[^']*')\s*>\s*<\/a>/gi
 // `{#name}`, or the same as an MDX comment, closing a heading.
 const HEADING_ID = /[ \t]*\{(?:#([^\s{}]+)|\/\*[ \t]*(.*?)[ \t]*\*\/)\}[ \t]*$/
 
@@ -47,16 +49,21 @@ export function hideFrontMatter(text: string): string {
   return blanked(text, 0, FRONT_MATTER.exec(text)?.[0].length ?? 0)
 }
 
-function commentRanges(text: string): [number, number][] {
+/** Comments, and marks such as `<a id="usage"></a>` that only name a place. */
+function hiddenRanges(text: string): [number, number][] {
   const ranges: [number, number][] = []
   let shownFrom = 0
   for (const { line, at, code } of wikiTextLines(text)) {
-    if (code || at + line.length <= shownFrom || !line.includes('<!--')) {
+    if (code || at + line.length <= shownFrom || !HIDDEN_START.test(line)) {
       continue
     }
-    for (const { 0: found, index } of line.matchAll(CODE_OR_COMMENT)) {
+    for (const { 0: found, index } of line.matchAll(CODE_OR_HIDDEN)) {
       const start = at + index
-      if (found !== '<!--' || start < shownFrom) {
+      if (found.startsWith('`') || start < shownFrom) {
+        continue
+      }
+      if (found !== '<!--') {
+        ranges.push([start, start + found.length])
         continue
       }
       const end = text.indexOf('-->', start + 4)
@@ -72,10 +79,10 @@ function commentRanges(text: string): [number, number][] {
 /** The text without front matter, comments and the addresses headings give themselves. */
 export function wikiShownText(source: string): string {
   let text = hideFrontMatter(source)
-  if (text.includes('<!--')) {
+  if (HIDDEN_START.test(text)) {
     let shown = ''
     let from = 0
-    for (const [start, end] of commentRanges(text)) {
+    for (const [start, end] of hiddenRanges(text)) {
       shown += text.slice(from, start) + blank(text.slice(start, end))
       from = end
     }

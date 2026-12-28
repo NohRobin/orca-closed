@@ -19,6 +19,7 @@ const headingText = (line: string): string =>
   splitHeadingId(line.replace(/^#{1,6}\s+/, ''))
     .text.replace(/\s*\{\/\*.*?\*\/\}/g, '')
     .replace(/\s+#+\s*$/, '')
+    .replaceAll('`', '')
     .trim()
 
 function headingSections(text: string): WikiSection[] {

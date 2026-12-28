@@ -2,7 +2,19 @@
 // app to open them, so both read a link the way Gitea 28 does: names start at the wiki's root, `-` is a
 // space, and `/wiki/raw/…` is a file.
 
-type WikiPageName = { path: string; title: string }
+import { docsLinks, docsWebAddress, repositoryWebAddress } from './docs-links'
+
+export type WikiPageName = { path: string; title: string }
+
+/** What of an ordinary repository was downloaded as its documents. */
+export type WikiDocs = {
+  /** Empty for the whole repository. */
+  folder: string
+  revision: { kind: 'branch' | 'tag' | 'commit'; name: string }
+}
+
+/** Where pages come from: a repository's wiki, or with `docs` its own Markdown files. */
+export type WikiOrigin = { url: string; docs?: WikiDocs }
 
 export type WikiLinkTarget =
   | { kind: 'page'; path: string; anchor?: string }
@@ -19,7 +31,7 @@ export type WikiLinks = {
   resolve(href: string, from: WikiPageName): WikiLinkTarget
   /** What `[[…]]` names on the page `from`. */
   resolveName(name: string, from: WikiPageName): WikiLinkTarget
-  imagePath(address: string): string | null
+  imagePath(address: string, from: WikiPageName): string | null
 }
 
 const DASH_MARKER = /\.-(?=\/|$)/g
@@ -58,19 +70,23 @@ function normalizedPath(segments: readonly string[]): string | null {
   return path.join('/')
 }
 
-/** `http://host/team/docs/wiki`, or null for a repository registered by an SSH address. */
-export function wikiWebAddress(repositoryUrl: string): string | null {
-  const url = URL.parse(repositoryUrl)
-  return url && /^https?:$/.test(url.protocol)
-    ? `${url.origin}${url.pathname.replace(/\/+$/, '').replace(/(?:\.wiki)?\.git$/i, '')}/wiki`
-    : null
+/** Where all of it is on the web, or null for a repository registered by an SSH address. */
+export function wikiWebAddress({ url, docs }: WikiOrigin): string | null {
+  if (docs) {
+    return docsWebAddress(url, docs, docs.folder)
+  }
+  const repository = repositoryWebAddress(url)
+  return repository && `${repository}/wiki`
 }
 
 const encodedPath = (path: string): string => path.split('/').map(encodeURIComponent).join('/')
 
 /** The page's address in Gitea, or the wiki's own when Gitea can't show the page. */
-export function wikiPageWebAddress(repositoryUrl: string, path: string): string | null {
-  const wiki = wikiWebAddress(repositoryUrl)
+export function wikiPageWebAddress(origin: WikiOrigin, path: string): string | null {
+  if (origin.docs) {
+    return docsWebAddress(origin.url, origin.docs, path)
+  }
+  const wiki = wikiWebAddress(origin)
   // Gitea answers 404 for a page in a real folder; one it made itself has `%2F` in its file name.
   if (!wiki || path.includes('/')) {
     return wiki
@@ -81,12 +97,19 @@ export function wikiPageWebAddress(repositoryUrl: string, path: string): string 
   return `${wiki}/${encodeURIComponent(webName).replaceAll('%20', '+')}`
 }
 
-export function wikiFileWebAddress(repositoryUrl: string, path: string): string | null {
-  const wiki = wikiWebAddress(repositoryUrl)
+/** Another file, such as an image that wasn't downloaded. */
+export function wikiFileWebAddress(origin: WikiOrigin, path: string): string | null {
+  if (origin.docs) {
+    return docsWebAddress(origin.url, origin.docs, path)
+  }
+  const wiki = wikiWebAddress(origin)
   return wiki && `${wiki}/raw/${encodedPath(path)}`
 }
 
-export function wikiLinks(pages: readonly WikiPageName[], repositoryUrl: string): WikiLinks {
+export function wikiLinks(pages: readonly WikiPageName[], origin: WikiOrigin): WikiLinks {
+  if (origin.docs) {
+    return docsLinks(pages, origin.url, origin.docs)
+  }
   const byPath = new Map(pages.map(({ path }) => [path.normalize('NFC'), path]))
   const byName = new Map<string, string>()
   for (const { path, title } of pages) {
@@ -95,7 +118,7 @@ export function wikiLinks(pages: readonly WikiPageName[], repositoryUrl: string)
       byName.set(key, path)
     }
   }
-  const wiki = URL.parse(wikiWebAddress(repositoryUrl) ?? '')
+  const wiki = URL.parse(wikiWebAddress(origin) ?? '')
 
   const pageAt = (path: string): string | undefined =>
     byPath.get(path.normalize('NFC')) ?? byName.get(nameKey(path))

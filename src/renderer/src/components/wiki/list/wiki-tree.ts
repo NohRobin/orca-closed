@@ -1,5 +1,5 @@
 import type { GitWikiListed } from '../../../../../shared/git-sources/git-wiki'
-import { wikiPageName, wikiTitleParts, type WikiPageRef } from '../wiki-place'
+import { wikiHomeName, wikiPageName, wikiTitleParts, type WikiPageRef } from '../wiki-place'
 
 export type WikiTreeNode = {
   key: string
@@ -15,6 +15,7 @@ export type WikiTreeRow = { node: WikiTreeNode; depth: number; open: boolean }
 
 type Folder = { node: WikiTreeNode; folders: Map<string, Folder>; pages: WikiPageRef[] }
 
+const README = /^readme$/i
 const collator = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' })
 
 const folderKey = (id: string, parts: readonly string[]): string => `${id}:${parts.join('/')}`
@@ -31,14 +32,20 @@ function pageNode(node: WikiTreeNode, page: WikiPageRef | undefined): WikiTreeNo
     : node
 }
 
-function sortedNodes(folder: Folder, root: boolean): WikiTreeNode[] {
+const readmeFirst = ({ title }: WikiPageRef): number =>
+  README.test(wikiTitleParts(title).at(-1)!) ? 0 : 1
+
+/** `home` is the name of the page to list first. */
+function sortedNodes(folder: Folder, home?: string): WikiTreeNode[] {
   const rank = ({ node }: { node: WikiTreeNode }, name: string): number =>
-    root && name.toLowerCase() === 'home' ? 0 : node.children.length > 0 ? 1 : 2
+    name.toLowerCase() === home ? 0 : node.children.length > 0 ? 1 : 2
   const nodes = [...folder.folders.values()]
     .flatMap((child) => {
       const name = child.node.label
-      const children = sortedNodes(child, false)
-      const [first, ...others] = child.pages.toSorted((a, b) => (a.path < b.path ? -1 : 1))
+      const children = sortedNodes(child)
+      const [first, ...others] = child.pages.toSorted(
+        (a, b) => readmeFirst(a) - readmeFirst(b) || (a.path < b.path ? -1 : 1)
+      )
       return [
         { name, node: pageNode({ ...child.node, children }, first) },
         // Files such as `a-b.md` and `a b.md` have one title; each keeps a row.
@@ -59,10 +66,14 @@ function sortedNodes(folder: Folder, root: boolean): WikiTreeNode[] {
   })
 }
 
-function wikiNodes({ id, pages }: GitWikiListed): WikiTreeNode[] {
+function wikiNodes(wiki: GitWikiListed): WikiTreeNode[] {
+  const { id, pages, docs } = wiki
   const root = newFolder(id, [])
   for (const page of pages) {
-    const parts = wikiTitleParts(page.title)
+    const names = wikiTitleParts(page.title)
+    // A folder's README is what its row opens.
+    const parts =
+      docs && names.length > 1 && README.test(names.at(-1)!) ? names.slice(0, -1) : names
     let folder = root
     for (const [depth, part] of parts.entries()) {
       const next = folder.folders.get(part) ?? newFolder(id, parts.slice(0, depth + 1))
@@ -71,7 +82,14 @@ function wikiNodes({ id, pages }: GitWikiListed): WikiTreeNode[] {
     }
     folder.pages.push({ id, ...page })
   }
-  return sortedNodes(root, true)
+  return sortedNodes(root, wikiHomeName(wiki))
+}
+
+/** Tells wikis of one name apart: a repository's folder and branch, or the server. */
+function wikiHint({ url, docs }: GitWikiListed): string {
+  return docs
+    ? [docs.folder, docs.revision.name].filter(Boolean).join(' · ')
+    : (URL.parse(url)?.host ?? url)
 }
 
 /** One wiki shows its pages alone; more than one each get a folder. */
@@ -83,9 +101,7 @@ export function wikiTree(wikis: readonly GitWikiListed[]): WikiTreeNode[] {
   return wikis.map((wiki) => ({
     key: folderKey(wiki.id, []),
     label: wiki.name,
-    ...(names.indexOf(wiki.name) === names.lastIndexOf(wiki.name)
-      ? {}
-      : { hint: URL.parse(wiki.url)?.host ?? wiki.url }),
+    ...(names.indexOf(wiki.name) === names.lastIndexOf(wiki.name) ? {} : { hint: wikiHint(wiki) }),
     children: wikiNodes(wiki)
   }))
 }

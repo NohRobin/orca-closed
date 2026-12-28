@@ -2052,7 +2052,7 @@
         "action": "저장소 제거…"
       },
       "title": "사내 저장소",
-      "description": "사내 Git 저장소에서 스킬, MCP 서버, 위키를 가져옵니다. 스킬과 MCP 서버는 내용을 검토하고 승인한 뒤에만 설치합니다.",
+      "description": "사내 Git 저장소에서 스킬, MCP 서버, 위키, 문서를 가져옵니다. 스킬과 MCP 서버는 내용을 검토하고 승인한 뒤에만 설치합니다.",
       "refreshAll": "모두 새로고침",
       "add": {
         "open": "저장소 추가",
@@ -2069,7 +2069,13 @@
         "defaultBranch": "기본 브랜치",
         "parts": "가져올 항목",
         "busy": "읽는 중…",
-        "submit": "저장소 추가"
+        "submit": "저장소 추가",
+        "kind": "저장소 용도",
+        "kindTeam": "스킬, MCP 서버, 위키",
+        "kindDocs": "저장소 문서(코드와 함께 있는 .md 파일)",
+        "folder": "문서 폴더(선택)",
+        "folderExample": "docs/",
+        "folderHelp": "비워 두면 저장소 전체에서 찾습니다. 문서는 위키 화면에서 읽기 전용으로 열리고, 에이전트도 orca-wiki 스킬로 검색할 수 있습니다."
       },
       "reviewChanges": "변경 {{count}}개 검토",
       "reviewChanges_one": "변경 {{count}}개 검토",
@@ -2096,7 +2102,10 @@
         "network": "Git 서버에 연결할 수 없습니다. 사내망 연결과 주소를 확인하세요.",
         "tooLarge": "저장소가 너무 커서 읽을 수 없습니다.",
         "stateUnreadable": "저장된 저장소 정보를 읽을 수 없습니다. 바뀐 내용은 없습니다.",
-        "failed": "완료하지 못했습니다: {{detail}}"
+        "failed": "완료하지 못했습니다: {{detail}}",
+        "refMissing": "이 이름의 브랜치나 태그가 저장소에 없습니다.",
+        "docsMissing": "이 브랜치의 “{{folder}}” 폴더에 .md 문서가 없습니다. 폴더 경로와 대소문자를 확인하세요.",
+        "noDocs": "이 브랜치에 .md 문서가 없습니다."
       },
       "reason": {
         "edited": "직접 고친 항목이라 그대로 두었습니다",
@@ -2136,6 +2145,18 @@
         "failed": "위키: {{reason}}",
         "skillMissing": "orca-wiki 스킬이 설치되지 않아 에이전트가 위키를 검색할 수 없습니다. 새로고침하면 설치합니다.",
         "skillKept": "orca-wiki 스킬: {{reason}}"
+      },
+      "docs": {
+        "whole": "저장소 전체",
+        "state": "저장소 문서 {{pages}}개 · 마지막 새로고침 {{when}} · 추가 {{added}}, 변경 {{changed}}, 삭제 {{removed}}"
+      },
+      "leftOut": {
+        "summary": "제한을 넘어 빠진 항목: 문서 {{pages}}개, 이미지 {{images}}개",
+        "limits": "문서는 2,000개(하나에 1MB, 모두 20MB), 이미지는 256개(하나에 512KB, 모두 8MB)까지 받습니다. 빠진 항목은 Gitea에서 볼 수 있습니다.",
+        "more": "외 {{total}}개",
+        "fileSize": "파일이 너무 큼",
+        "limit": "전체 한도를 넘음",
+        "format": "표시할 수 없는 이미지 형식"
       }
     },
     "wikiSearch": {
@@ -27745,7 +27766,7 @@
     "addSource": "저장소 추가",
     "backToPage": "본문으로 돌아가기",
     "choose": "왼쪽에서 읽을 문서를 고르세요.",
-    "empty": "위키를 사용하는 사내 저장소를 추가하세요.",
+    "empty": "위키나 .md 문서 폴더가 있는 사내 저장소를 추가하세요.",
     "image": {
       "gitea": "Gitea에서 보기",
       "unavailable": "볼 수 없는 이미지"
@@ -27803,6 +27824,7 @@
     "settings": {
       "showButton": "위키 버튼 표시"
     },
-    "title": "위키"
+    "title": "위키",
+    "leftOut": "제한을 넘어 받지 못한 문서가 {{total}}개 있습니다. 목록은 설정에서 볼 수 있습니다."
   }
 }

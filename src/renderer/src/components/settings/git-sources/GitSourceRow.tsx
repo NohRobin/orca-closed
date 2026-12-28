@@ -67,7 +67,8 @@ export function GitSourceRow({
   const pending = source.items.filter(isPendingGitSourceItem).length
   const count = (change: GitSourceItem['change']): number =>
     source.items.filter((item) => item.change === change).length
-  const { repository, lastApply, parts } = source
+  const { repository, lastApply, parts, docs } = source
+  const branch = source.ref || docs?.revision?.name
   const address = readableGitSourceUrl(source.url)
   const failures = lastApply?.results.filter(
     ({ outcome, reason }) => outcome === 'failed' || (outcome === 'skipped' && reason)
@@ -81,7 +82,10 @@ export function GitSourceRow({
           </p>
           <p className={cn(MUTED, 'truncate')} title={address}>
             {address}
-            {source.ref ? ` · ${source.ref}` : ''}
+            {branch ? ` · ${branch}` : ''}
+            {docs
+              ? ` · ${docs.folder || t('settings.gitSources.docs.whole', 'Whole repository')}`
+              : ''}
           </p>
         </div>
         {pending > 0 ? (
@@ -189,7 +193,9 @@ export function GitSourceRow({
             ))}
           </ul>
         ) : null}
-        {parts.wiki ? <GitSourceWikiLines wiki={source.wiki} when={when} /> : null}
+        {parts.wiki ? (
+          <GitSourceWikiLines wiki={source.wiki} docs={docs !== undefined} when={when} />
+        ) : null}
       </div>
     </div>
   )

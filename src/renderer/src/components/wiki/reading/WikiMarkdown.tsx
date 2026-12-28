@@ -1,6 +1,8 @@
 import React, { memo, useMemo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import rehypeSlug from 'rehype-slug'
+import remarkGfm from 'remark-gfm'
+import type { PluggableList } from 'unified'
 import { ExternalLink } from 'lucide-react'
 import { MarkdownGitHubCallout } from '@/components/comment-markdown/markdown-github-callout'
 import { readGitHubCalloutKind } from '../../../../../shared/github/markdown/github-callouts'
@@ -8,18 +10,20 @@ import { remarkGitHubCallouts } from '../../../../../shared/markdown/remark-gith
 import CodeBlockCopyButton from '@/components/editor/markdown-preview/render-tree/CodeBlockCopyButton'
 import { useTranslate } from '@/i18n/use-translate'
 import type { GitWikiListed, GitWikiPageView } from '../../../../../shared/git-sources/git-wiki'
-import { wikiLinks } from '../../../../../shared/git-sources/wiki-links'
-import {
-  wikiMarkdownLink,
-  wikiMarkdownPlugins
-} from '../../../../../shared/git-sources/wiki-markdown'
+import { wikiFileWebAddress, wikiLinks } from '../../../../../shared/git-sources/wiki-links'
+import { wikiMarkdownLink, remarkWikiMarkup } from '../../../../../shared/git-sources/wiki-markdown'
 import { hideFrontMatter } from '../../../../../shared/git-sources/wiki-shown-text'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { WikiJump, WikiPageRef, WikiPlace } from '../wiki-place'
 import { openWikiWeb } from '@/runtime/git-sources/wiki-client'
 import { WikiImage, WikiImageLinkContext } from './WikiImage'
 
-const remarkPlugins = [...wikiMarkdownPlugins, remarkGitHubCallouts]
+const wikiPlugins = [remarkGfm, remarkWikiMarkup, remarkGitHubCallouts]
+const docsPlugins: PluggableList = [
+  remarkGfm,
+  [remarkWikiMarkup, { names: false }],
+  remarkGitHubCallouts
+]
 
 function heading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
   const Heading: NonNullable<Components['h1']> = ({ node, id, children }) => (
@@ -60,7 +64,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
   onOpen: (page: WikiPlace, jump?: WikiJump) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const links = useMemo(() => wikiLinks(wiki.pages, wiki.url), [wiki.pages, wiki.url])
+  const links = useMemo(() => wikiLinks(wiki.pages, wiki), [wiki])
   const components = useMemo<Components>(() => {
     const saved = new Set(view.images)
     return {
@@ -80,7 +84,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
         )
       },
       img: ({ src, alt }) => {
-        const path = links.imagePath(src ?? '')
+        const path = links.imagePath(src ?? '', page)
         return (
           <WikiImage
             key={`${view.version}:${path}`}
@@ -89,7 +93,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
             version={view.version}
             path={path && saved.has(path) ? path : null}
             alt={alt ?? ''}
-            pageUrl={pageUrl}
+            pageUrl={(path && wikiFileWebAddress(wiki, path)) || pageUrl}
           />
         )
       },
@@ -131,12 +135,12 @@ export const WikiMarkdown = memo(function WikiMarkdown({
         )
       }
     }
-  }, [links, onOpen, page, pageUrl, t, target, view.images, view.version])
+  }, [links, onOpen, page, pageUrl, t, target, view.images, view.version, wiki])
 
   const text = useMemo(() => hideFrontMatter(view.text ?? ''), [view.text])
   return (
     <Markdown
-      remarkPlugins={remarkPlugins}
+      remarkPlugins={wiki.docs ? docsPlugins : wikiPlugins}
       rehypePlugins={[rehypeSlug]}
       skipHtml
       urlTransform={(url) => url}

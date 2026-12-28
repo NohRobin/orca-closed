@@ -2,6 +2,8 @@
 // plugin's all-or-nothing read, a link or an oversized file here spoils only the item holding it.
 import { tmpdir } from 'node:os'
 import { pluginGitTreeArgs } from '../../shared/plugins/installation/plugin-git-arguments'
+import { PLUGIN_COMMIT_PATTERN } from '../../shared/plugins/installation/plugin-install-lockfile'
+import type { WikiDocs } from '../../shared/git-sources/wiki-links'
 import { gitProcessBytes } from '../plugins/installation/plugin-git-process'
 import { readPluginGitCommit } from '../plugins/installation/plugin-git-repository'
 import { readPluginGitBatchBlobs } from '../plugins/installation/plugin-git-tree'
@@ -11,6 +13,7 @@ import { gitSourceErrorOf } from './git-source-failure'
 
 const DOWNLOAD_LIMIT_BYTES = 128 * 1024 * 1024
 const TREE_LIMIT_BYTES = 16 * 1024 * 1024
+const WHOLE_TREE_LIMIT_BYTES = 64 * 1024 * 1024
 const MAX_ENTRIES = 20_000
 const TIMEOUT_MS = 120_000
 
@@ -26,6 +29,10 @@ export type GitSourceBlob = { size: number; bytes: Buffer | null }
 
 export type GitSourceFiles = {
   list(paths: readonly string[]): Promise<GitSourceEntry[]>
+  /** The files of the whole repository whose path matches, however many others it has. */
+  listMatching(pattern: RegExp): Promise<GitSourceEntry[]>
+  /** What the download is of, by the name Gitea's addresses use. */
+  revision(): Promise<WikiDocs['revision']>
   /** Each object's bytes; null for one past `maxFileBytes`. Throws when all of them pass `maxTotalBytes`. */
   read(
     entries: readonly GitSourceEntry[],
@@ -33,12 +40,13 @@ export type GitSourceFiles = {
   ): Promise<Map<string, GitSourceBlob>>
 }
 
-export function parseGitSourceTree(bytes: Buffer): GitSourceEntry[] {
-  const records = new TextDecoder('utf-8', { fatal: true })
+export function parseGitSourceTree(bytes: Buffer, pattern?: RegExp): GitSourceEntry[] {
+  // Code elsewhere in the repository may have names in another encoding; those can't match.
+  const records = new TextDecoder('utf-8', { fatal: !pattern })
     .decode(bytes)
     .split('\0')
-    .filter(Boolean)
-  if (records.length > MAX_ENTRIES) {
+    .filter((record) => (pattern ? pattern.test(record) && !record.includes('\ufffd') : record))
+  if (!pattern && records.length > MAX_ENTRIES) {
     throw new GitSourceError('too-large')
   }
   return records.flatMap((record): GitSourceEntry[] => {
@@ -63,6 +71,7 @@ export function parseGitSourceTree(bytes: Buffer): GitSourceEntry[] {
 function filesOf(
   repository: string,
   commit: string,
+  ref: string,
   fetchObjects: ((objects: readonly string[]) => Promise<unknown>) | undefined
 ): GitSourceFiles {
   const git = (args: string[], maxBytes: number, stdin?: string): Promise<Buffer> =>
@@ -77,6 +86,26 @@ function filesOf(
       parseGitSourceTree(
         await git([...pluginGitTreeArgs(commit, undefined, false), ...paths], TREE_LIMIT_BYTES)
       ),
+    listMatching: async (pattern) =>
+      parseGitSourceTree(
+        await git(pluginGitTreeArgs(commit, undefined, false), WHOLE_TREE_LIMIT_BYTES),
+        pattern
+      ),
+    revision: async () => {
+      if (PLUGIN_COMMIT_PATTERN.test(ref)) {
+        return { kind: 'commit', name: ref }
+      }
+      const [, kind, name] = /^refs\/(heads|tags)\/(.+)$/.exec(ref) ?? []
+      if (name) {
+        return { kind: kind === 'heads' ? 'branch' : 'tag', name }
+      }
+      // A clone stands on the branch it is of, the default one included, but on no branch for a tag.
+      const branch = await git(['symbolic-ref', '--quiet', '--short', 'HEAD'], 4096).then(
+        (bytes) => bytes.toString('utf8').trim(),
+        () => ''
+      )
+      return branch ? { kind: 'branch', name: branch } : { kind: 'tag', name: ref }
+    },
     read: async (entries, { maxFileBytes, maxTotalBytes, allowPartial }) => {
       const objects = [...new Set(entries.map((entry) => entry.object))]
       if (objects.length === 0) {
@@ -159,7 +188,7 @@ export async function readGitSourceCommit<T>(
         checkedHost: { allowHttp: protocol === 'http:' || source.url.startsWith('http:') }
       },
       (repository, commit, blobFetcher) =>
-        read(filesOf(repository, commit, blobFetcher?.fetchObjects))
+        read(filesOf(repository, commit, source.ref, blobFetcher?.fetchObjects))
     )
   } catch (error) {
     throw gitSourceErrorOf(error)

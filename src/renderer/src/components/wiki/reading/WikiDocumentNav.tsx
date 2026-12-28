@@ -39,7 +39,7 @@ function RelatedRow({
       >
         <span className="line-clamp-2 break-all">{wikiPageName(page)}</span>
       </Button>
-      <p className="line-clamp-2 px-2 pb-1 text-2xs leading-relaxed break-words text-muted-foreground">
+      <p className="mb-1 line-clamp-2 px-2 text-2xs leading-relaxed break-words text-muted-foreground">
         {'from' in evidence
           ? t('wiki.related.sectionPair', '{{from}} ↔ {{to}}', {
               from: evidence.from.heading || top,

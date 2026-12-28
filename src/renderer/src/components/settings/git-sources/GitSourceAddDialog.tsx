@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { addGitSource, gitSourceFailure } from '@/runtime/git-sources/git-sources-client'
@@ -36,6 +37,8 @@ export function GitSourceAddDialog({
     mcp: true,
     wiki: true
   })
+  const [docs, setDocs] = useState(false)
+  const [folder, setFolder] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const plainHttp = /^\s*http:\/\//i.test(url)
@@ -44,7 +47,14 @@ export function GitSourceAddDialog({
     setBusy(true)
     setError(null)
     try {
-      onAdded(await addGitSource(target, { url, ref, parts }))
+      onAdded(
+        await addGitSource(target, {
+          url,
+          ref,
+          parts: docs ? { skills: false, mcp: false, wiki: true } : parts,
+          ...(docs ? { docs: { folder } } : {})
+        })
+      )
     } catch (caught) {
       setError(gitSourceErrorText(gitSourceFailure(caught), t))
       setBusy(false)
@@ -62,7 +72,7 @@ export function GitSourceAddDialog({
       )
     }
   ]
-  const nothingChosen = !Object.values(parts).some(Boolean)
+  const nothingChosen = !docs && !Object.values(parts).some(Boolean)
 
   return (
     <Dialog open onOpenChange={(open) => (open || busy ? undefined : onClose())}>
@@ -116,6 +126,35 @@ export function GitSourceAddDialog({
               </p>
             ) : null}
           </div>
+          <div className="space-y-2">
+            <p id={`${id}-kind`} className="text-sm font-medium">
+              {t('settings.gitSources.add.kind', 'What the repository is for')}
+            </p>
+            <RadioGroup
+              aria-labelledby={`${id}-kind`}
+              value={docs ? 'docs' : 'team'}
+              disabled={busy}
+              onValueChange={(value) => setDocs(value === 'docs')}
+            >
+              {[
+                {
+                  value: 'team',
+                  label: t('settings.gitSources.add.kindTeam', 'Skills, MCP servers and wiki')
+                },
+                {
+                  value: 'docs',
+                  label: t('settings.gitSources.add.kindDocs', 'Documents (.md files in the code)')
+                }
+              ].map(({ value, label }) => (
+                <div key={value} className="flex items-center gap-2">
+                  <RadioGroupItem id={`${id}-${value}`} value={value} />
+                  <Label htmlFor={`${id}-${value}`} variant="dialog">
+                    {label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-ref`}>
               {t('settings.gitSources.add.ref', 'Branch or tag (optional)')}
@@ -129,25 +168,48 @@ export function GitSourceAddDialog({
               onChange={(event) => setRef(event.target.value)}
             />
           </div>
-          <fieldset className="space-y-2" disabled={busy}>
-            <legend className="mb-2 text-sm font-medium">
-              {t('settings.gitSources.add.parts', 'What to get')}
-            </legend>
-            {partRows.map(({ part, label }) => (
-              <div key={part} className="flex items-center gap-2">
-                <Checkbox
-                  id={`${id}-${part}`}
-                  checked={parts[part]}
-                  onCheckedChange={(checked) =>
-                    setParts((current) => ({ ...current, [part]: checked === true }))
-                  }
-                />
-                <Label htmlFor={`${id}-${part}`} variant="dialog">
-                  {label}
-                </Label>
-              </div>
-            ))}
-          </fieldset>
+          {docs ? (
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-folder`}>
+                {t('settings.gitSources.add.folder', 'Documents folder (optional)')}
+              </Label>
+              <Input
+                id={`${id}-folder`}
+                value={folder}
+                spellCheck={false}
+                placeholder={t('settings.gitSources.add.folderExample', 'docs/')}
+                aria-describedby={`${id}-folder-help`}
+                disabled={busy}
+                onChange={(event) => setFolder(event.target.value)}
+              />
+              <p id={`${id}-folder-help`} className="text-xs text-muted-foreground">
+                {t(
+                  'settings.gitSources.add.folderHelp',
+                  'Leave it empty for the whole repository. Pages open in the wiki, read-only, and agents can search them with the orca-wiki skill.'
+                )}
+              </p>
+            </div>
+          ) : (
+            <fieldset className="space-y-2" disabled={busy}>
+              <legend className="mb-2 text-sm font-medium">
+                {t('settings.gitSources.add.parts', 'What to get')}
+              </legend>
+              {partRows.map(({ part, label }) => (
+                <div key={part} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`${id}-${part}`}
+                    checked={parts[part]}
+                    onCheckedChange={(checked) =>
+                      setParts((current) => ({ ...current, [part]: checked === true }))
+                    }
+                  />
+                  <Label htmlFor={`${id}-${part}`} variant="dialog">
+                    {label}
+                  </Label>
+                </div>
+              ))}
+            </fieldset>
+          )}
           {error ? (
             <p className="text-sm text-destructive" role="alert">
               {error}

@@ -66,12 +66,9 @@ function WikiHostPage({
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
   const { folders, toggle: toggleFolder } = useWikiFolders(current)
   const web = wiki ?? list[0]
+  const leftOutPages = list.reduce((sum, entry) => sum + (entry.leftOutPages ?? 0), 0)
   const pageUrl =
-    web && current
-      ? wikiPageWebAddress(web.url, current.path)
-      : web
-        ? wikiWebAddress(web.url)
-        : null
+    web && current ? wikiPageWebAddress(web, current.path) : web ? wikiWebAddress(web) : null
 
   const onOpen = useCallback(
     (next: WikiPlace, jump?: WikiJump): void => {
@@ -216,7 +213,10 @@ function WikiHostPage({
                 : error
                   ? errorText
                   : !list.length
-                    ? t('wiki.empty', 'Add a team repository with a wiki.')
+                    ? t(
+                        'wiki.empty',
+                        'Add a team repository with a wiki or a folder of Markdown files.'
+                      )
                     : !hasPages
                       ? t(
                           'wiki.noWiki',
@@ -235,7 +235,7 @@ function WikiHostPage({
             ) : null}
             {place && home && !current ? (
               <Button size="sm" variant="outline" onClick={() => onOpen(home)}>
-                Home
+                {wikiPageName(home)}
               </Button>
             ) : null}
           </>
@@ -308,6 +308,15 @@ function WikiHostPage({
             onLeaveTop={() => input.current?.focus()}
           />
         </div>
+        {leftOutPages > 0 ? (
+          <p className="px-4 py-2 text-xs text-muted-foreground">
+            {t(
+              'wiki.leftOut',
+              '{{total}} pages were too many or too large to download. Settings lists them.',
+              { total: leftOutPages }
+            )}
+          </p>
+        ) : null}
         {querying ? (
           <WikiSearchResults
             listRef={results}

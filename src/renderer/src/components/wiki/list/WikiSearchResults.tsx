@@ -58,12 +58,12 @@ export function focusWikiResult(list: HTMLElement | null, step: 1 | -1): boolean
 function Title({ page }: { page: Pick<WikiPageRef, 'title' | 'heading'> }): React.JSX.Element {
   const trail = wikiPageTrail(page)
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="min-w-0 truncate text-[13px] font-medium text-worktree-sidebar-foreground">
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+      <span className="max-w-full truncate text-[13px] font-medium text-worktree-sidebar-foreground">
         {wikiPageName(page)}
       </span>
       {trail ? (
-        <span className="min-w-0 shrink-[2] truncate text-xs text-muted-foreground">{trail}</span>
+        <span className="max-w-full truncate text-xs text-muted-foreground">{trail}</span>
       ) : null}
     </span>
   )

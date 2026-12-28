@@ -38,8 +38,15 @@ export async function downloadGitSource<T>(
     url,
     ref,
     parts,
+    docs,
     wiki: previous
-  }: { url: string; ref: string; parts: GitSourceParts; wiki?: StoredGitFetch },
+  }: {
+    url: string
+    ref: string
+    parts: GitSourceParts
+    docs?: { folder: string }
+    wiki?: StoredGitFetch
+  },
   store: (fetched: FetchedGitSource) => Promise<T>
 ): Promise<T> {
   const [repository, wiki] = await Promise.all([
@@ -48,9 +55,10 @@ export async function downloadGitSource<T>(
       : undefined,
     // A branch or tag names the repository's code; the wiki has only its own default branch.
     parts.wiki
-      ? fetchHalf({ url: wikiAddressOf(url), ref: '' }, (files, folder) =>
+      ? fetchHalf(docs ? { url, ref } : { url: wikiAddressOf(url), ref: '' }, (files, folder) =>
           writeGitWikiSnapshot(files, folder, {
             url,
+            ...(docs ? { docs } : {}),
             previousFolder: previous?.snapshot ? gitSnapshotFolder(previous.snapshot) : undefined
           })
         )

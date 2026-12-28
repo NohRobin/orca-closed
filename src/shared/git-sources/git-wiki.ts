@@ -1,4 +1,5 @@
 import type { GitSourceFetchState } from './git-sources'
+import type { WikiDocs } from './wiki-links'
 import type { WikiModelFailure } from './wiki-search-model'
 
 /** A part of a page close to the question, whole. */
@@ -65,6 +66,10 @@ export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> &
   id: string
   name: string
   url: string
+  /** The pages are a repository's own files, their paths from its top. */
+  docs?: WikiDocs
+  /** How many pages the download had no room for. */
+  leftOutPages?: number
   /** Names the downloaded copy, so a page and a list can be told to be of the same one. */
   version?: string
   pages: GitWikiListedPage[]

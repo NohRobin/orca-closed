@@ -14,7 +14,9 @@ export const GitSourcesAdd = lazyZodSchema(() =>
   z.strictObject({
     url: z.string().trim().min(1).max(2048),
     ref: z.string().trim().max(255).default(''),
-    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean(), wiki: z.boolean() })
+    parts: z.strictObject({ skills: z.boolean(), mcp: z.boolean(), wiki: z.boolean() }),
+    /** Reads the repository's own Markdown files instead of its wiki; an empty folder is all of it. */
+    docs: z.strictObject({ folder: z.string().trim().max(1024) }).optional()
   })
 )
 

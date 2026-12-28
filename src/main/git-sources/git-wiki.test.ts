@@ -37,7 +37,9 @@ it('finds text typed in a decomposed form', () => {
 })
 
 it('only resolves image references inside the same wiki tree', () => {
-  const resolver = wikiLinks([], 'http://127.0.0.1:3300/git/team/wiki')
+  const origin = { url: 'http://127.0.0.1:3300/git/team/wiki' }
+  const page = { path: 'Home.md', title: 'Home' }
+  const resolver = wikiLinks([], origin)
   const images: (string | null)[] = []
   visitWikiReferences(
     `
@@ -54,9 +56,10 @@ it('only resolves image references inside the same wiki tree', () => {
 
 <picture><source srcset="https://outside.test/hidden.png"></picture>
 `,
+    origin,
     (node) => {
       if (node.type === 'image') {
-        images.push(resolver.imagePath(node.url))
+        images.push(resolver.imagePath(node.url, page))
       }
     }
   )

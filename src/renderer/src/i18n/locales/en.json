@@ -3116,7 +3116,7 @@
         "action": "Remove repository…"
       },
       "title": "Team repositories",
-      "description": "Get skills, MCP servers and wiki pages from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.",
+      "description": "Get skills, MCP servers, wiki pages and documents from a Git repository on your company network. Skills and MCP servers are installed only after you review and approve them.",
       "refreshAll": "Refresh all",
       "add": {
         "open": "Add a repository",
@@ -3133,7 +3133,13 @@
         "defaultBranch": "Default branch",
         "parts": "What to get",
         "busy": "Reading…",
-        "submit": "Add repository"
+        "submit": "Add repository",
+        "kind": "What the repository is for",
+        "kindTeam": "Skills, MCP servers and wiki",
+        "kindDocs": "Documents (.md files in the code)",
+        "folder": "Documents folder (optional)",
+        "folderExample": "docs/",
+        "folderHelp": "Leave it empty for the whole repository. Pages open in the wiki, read-only, and agents can search them with the orca-wiki skill."
       },
       "reviewChanges": "Review {{count}} changes",
       "reviewChanges_one": "Review {{count}} change",
@@ -3160,7 +3166,10 @@
         "network": "Can’t connect to the Git server. Check the company network and the address.",
         "tooLarge": "The repository is too large for Orca to read.",
         "stateUnreadable": "Orca can’t read its saved repository data. Nothing was changed.",
-        "failed": "Couldn’t finish: {{detail}}"
+        "failed": "Couldn’t finish: {{detail}}",
+        "refMissing": "The repository has no branch or tag with this name.",
+        "docsMissing": "The branch has no Markdown files in “{{folder}}”. Check the folder’s path and its capital letters.",
+        "noDocs": "The branch has no Markdown files."
       },
       "reason": {
         "edited": "You edited it, so Orca keeps your version",
@@ -3200,6 +3209,18 @@
         "failed": "Wiki: {{reason}}",
         "skillMissing": "Agents can’t search the wiki yet because the orca-wiki skill isn’t installed. Refresh to install it.",
         "skillKept": "orca-wiki skill: {{reason}}"
+      },
+      "docs": {
+        "whole": "Whole repository",
+        "state": "Documents: {{pages}} pages · last refreshed {{when}} · added {{added}}, updated {{changed}}, removed {{removed}}"
+      },
+      "leftOut": {
+        "summary": "Left out: {{pages}} pages, {{images}} images",
+        "limits": "Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 256 images (512 KB each, 8 MB in all). Open the rest in Gitea.",
+        "more": "And {{total}} more",
+        "fileSize": "the file is too large",
+        "limit": "more than fits in all",
+        "format": "not a picture type Orca shows"
       }
     },
     "wikiSearch": {
@@ -27830,7 +27851,7 @@
     "addSource": "Add repository",
     "backToPage": "Back to page",
     "choose": "Choose a page to read.",
-    "empty": "Add a team repository with a wiki.",
+    "empty": "Add a team repository with a wiki or a folder of Markdown files.",
     "image": {
       "gitea": "View in Gitea",
       "unavailable": "Image unavailable"
@@ -27888,6 +27909,7 @@
     "settings": {
       "showButton": "Show Wiki button"
     },
-    "title": "Wiki"
+    "title": "Wiki",
+    "leftOut": "{{total}} pages were too many or too large to download. Settings lists them."
   }
 }

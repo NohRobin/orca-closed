@@ -4,6 +4,7 @@ import type {
   GitSourceErrorCode,
   GitSourceItem,
   GitSourceItemReason,
+  GitSourceLeftOut,
   GitSourceOutcome
 } from '../../../../../shared/git-sources/git-sources'
 
@@ -24,6 +25,19 @@ export function gitSourceErrorText(
       )
     case 'ref-invalid':
       return t('settings.gitSources.error.refInvalid', 'Check the branch or tag name.')
+    case 'ref-missing':
+      return t(
+        'settings.gitSources.error.refMissing',
+        'The repository has no branch or tag with this name.'
+      )
+    case 'docs-missing':
+      return detail && detail !== code
+        ? t(
+            'settings.gitSources.error.docsMissing',
+            'The branch has no Markdown files in “{{folder}}”. Check the folder’s path and its capital letters.',
+            { folder: detail }
+          )
+        : t('settings.gitSources.error.noDocs', 'The branch has no Markdown files.')
     case 'external-address':
       return t(
         'settings.gitSources.error.externalAddress',
@@ -137,6 +151,17 @@ export function gitSourceReasonText(
       return t('settings.gitSources.reason.stale', 'It changed after your review. Review it again')
     case 'partial':
       return t('settings.gitSources.reason.partial', 'Only some agents got the change')
+  }
+}
+
+export function gitSourceLeftOutText({ reason }: GitSourceLeftOut, t: Translate): string {
+  switch (reason) {
+    case 'file-size':
+      return t('settings.gitSources.leftOut.fileSize', 'the file is too large')
+    case 'limit':
+      return t('settings.gitSources.leftOut.limit', 'more than fits in all')
+    case 'format':
+      return t('settings.gitSources.leftOut.format', 'not a picture type Orca shows')
   }
 }
 

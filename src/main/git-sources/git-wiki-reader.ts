@@ -13,7 +13,12 @@ import { readWikiImage, readWikiImageIndex } from './git-wiki-images'
 import { wikiRelations } from './git-wiki-relations'
 import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
-import { readGitWikiSnapshot, wikiPageSource, type GitWikiPage } from './git-wiki-pages'
+import {
+  readGitWikiDownload,
+  readGitWikiSnapshot,
+  wikiPageSource,
+  type GitWikiPage
+} from './git-wiki-pages'
 import { keywordMatch, searchGitWiki, type SearchablePage } from './git-wiki-search'
 import { searchWikisByMeaning } from './wiki-search/wiki-semantic-search'
 
@@ -113,11 +118,15 @@ export async function listGitWikis(): Promise<GitWikiListed[]> {
       (await readGitSources())
         .filter(({ parts }) => parts.wiki)
         .map(async ({ id, name, url, wiki: { snapshot, refreshedAt, error } }) => {
-          const pages = snapshot ? await readGitWikiSnapshot(gitSnapshotFolder(snapshot)) : []
+          const { pages, docs, leftOut } = snapshot
+            ? await readGitWikiDownload(gitSnapshotFolder(snapshot))
+            : { pages: [] }
           return {
             id,
             name,
             url,
+            ...(docs ? { docs } : {}),
+            ...(leftOut?.pages ? { leftOutPages: leftOut.pages } : {}),
             ...(snapshot ? { version: snapshot } : {}),
             ...(refreshedAt ? { refreshedAt } : {}),
             ...(error ? { error } : {}),
@@ -141,14 +150,14 @@ export async function readGitWikiPageView(id: string, path: string): Promise<Git
       throw new GitSourceError('not-registered')
     }
     const folder = gitSnapshotFolder(snapshot)
-    const pages = await readGitWikiSnapshot(folder)
+    const { pages, docs } = await readGitWikiDownload(folder)
     const page = pages.find((candidate) => candidate.path === path)
     if (!page) {
       return { version: snapshot, text: null }
     }
     const [index, relations] = await Promise.all([
       readWikiImageIndex(folder).catch(() => null),
-      wikiRelations(id, pages, source.url, path).catch(() => [])
+      wikiRelations(id, pages, { url: source.url, ...(docs ? { docs } : {}) }, path).catch(() => [])
     ])
     return {
       version: snapshot,

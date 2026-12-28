@@ -8,7 +8,7 @@ import type {
   GitSourceView
 } from '../../shared/git-sources/git-sources'
 import { stripCredentialsFromMessage } from '../../shared/git/remotes/git-remote-error'
-import { parseGitSourceAddress } from './git-source-address'
+import { parseDocsFolder, parseGitSourceAddress } from './git-source-address'
 import { GitSourceError } from './git-source-error'
 import { gitSourceErrorOf } from './git-source-failure'
 import { downloadGitSource, partsForAddress, type FetchedGitSource } from './git-source-download'
@@ -35,7 +35,12 @@ import {
   type StoredGitFetch,
   type StoredGitSource
 } from './git-source-store'
-import { gitWikiChanges, readGitWikiSnapshot, type GitWikiPage } from './git-wiki-pages'
+import {
+  gitWikiChanges,
+  readGitWikiDownload,
+  readGitWikiSnapshot,
+  type GitWikiPage
+} from './git-wiki-pages'
 import { gitWikiSkillProblem, syncGitWikiSkill } from './git-wiki-skill'
 import { scheduleWikiIndexing } from './wiki-search/wiki-indexer'
 
@@ -109,12 +114,22 @@ async function viewSource(
   const { snapshot: _snapshot, ...repository } = source.repository
   const { snapshot: wikiSnapshot, ...wikiState } = source.wiki
   const skillProblem = wikiSnapshot ? await gitWikiSkillProblem(onHost.skills) : null
+  const downloaded = wikiSnapshot
+    ? await readGitWikiDownload(gitSnapshotFolder(wikiSnapshot)).catch(() => null)
+    : null
   const wiki = {
     ...wikiState,
-    pageCount: (await wikiPages(source)).length,
+    pageCount: downloaded?.pages.length ?? 0,
+    ...(downloaded?.leftOut ? { leftOut: downloaded.leftOut } : {}),
     ...(skillProblem ? { skillProblem } : {})
   }
-  const view = { ...source, repository, wiki, items: [] }
+  const view = {
+    ...source,
+    ...(downloaded?.docs ? { docs: downloaded.docs } : {}),
+    repository,
+    wiki,
+    items: []
+  }
   try {
     const items = await planSource(runtime, source, onHost)
     return { ...view, items: items.map(({ review: _review, apply: _apply, ...item }) => item) }
@@ -178,10 +193,14 @@ export const refreshGitWikiSkill = (runtime: GitSourceRuntime): Promise<void> =>
 
 export async function addGitSource(
   runtime: GitSourceRuntime,
-  input: { url: string; ref: string; parts: GitSourceParts }
+  input: { url: string; ref: string; parts: GitSourceParts; docs?: { folder: string } }
 ): Promise<GitSourceView> {
-  const address = parseGitSourceAddress(input.url, input.ref)
-  const parts = partsForAddress(input.url, input.parts)
+  const docs = input.docs && { folder: parseDocsFolder(input.docs.folder) }
+  const address = parseGitSourceAddress(input.url, input.ref, docs)
+  const parts = docs
+    ? { skills: false, mcp: false, wiki: true }
+    : partsForAddress(input.url, input.parts)
+  const source = { ...address, parts, ...(docs ? { docs } : {}) }
   const assertNew = async (): Promise<StoredGitSource[]> => {
     const sources = await readGitSources()
     if (sources.some(({ id }) => id === address.id)) {
@@ -190,7 +209,7 @@ export async function addGitSource(
     return sources
   }
   await oneAtATime(assertNew)
-  return downloadGitSource({ ...address, parts }, (fetched) =>
+  return downloadGitSource(source, (fetched) =>
     oneAtATime(async () => {
       const halves = [fetched.repository, fetched.wiki].filter((half) => half !== undefined)
       // A repository without a wiki is still worth keeping; one that gave nothing is a wrong address.
@@ -198,7 +217,7 @@ export async function addGitSource(
         const error = halves[0]?.error
         throw new GitSourceError(error?.code ?? 'failed', error?.detail)
       }
-      const added = await withFetched({ ...address, parts, repository: {}, wiki: {} }, fetched)
+      const added = await withFetched({ ...source, repository: {}, wiki: {} }, fetched)
       const sources = [...(await assertNew()), added]
       await writeGitSources(sources)
       await syncWikiSkill(runtime, sources)
