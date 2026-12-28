@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import {
   chmodSync,
-  existsSync,
   lstatSync,
   mkdirSync,
   readlinkSync,
   realpathSync,
   statSync,
-  unlinkSync,
+  rmSync,
   writeFileSync
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -87,11 +86,9 @@ function writeAtomicFile(targetPath: string, content: string): void {
     }
     renameFileWithWindowsRetry(tmpPath, targetPath)
   } finally {
-    if (existsSync(tmpPath)) {
-      try {
-        unlinkSync(tmpPath)
-      } catch {}
-    }
+    try {
+      rmSync(tmpPath, { force: true })
+    } catch {}
   }
 }
 
