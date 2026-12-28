@@ -8,7 +8,7 @@ const DETAIL_LIMIT = 300
 // Gitea answers this, not "not found", to someone who could create the wiki's first page.
 const NO_WIKI = /wiki doesn't exist/i
 const NETWORK_FAILURE =
-  /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|operation timed out|network is unreachable|no route to host|could not connect|timed out|ssl|certificate/i
+  /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|operation timed out|network is unreachable|no route to host|could not connect|timed out|early eof|transfer closed|unexpected disconnect|empty reply from server|ssl|certificate/i
 
 /** A Git failure in one of the codes, with no credential left in its text. */
 export function gitSourceErrorOf(error: unknown): GitSourceError {
