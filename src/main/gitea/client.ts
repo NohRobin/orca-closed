@@ -208,7 +208,7 @@ export async function getGiteaPullRequestForBranch(
   // Snapshot the base once so a Settings change cannot mix lookups across servers.
   const apiBase = giteaApiBaseUrlForRepo(repo)
   const pullsPath = `/repos/${encodedRepoPath(repo)}/pulls`
-  const findVisible = (pulls: readonly RawGiteaPullRequest[]) =>
+  const findVisible = (pulls: readonly RawGiteaPullRequest[], onUnverifiedFork?: () => void) =>
     findVisibleBranchPullRequest(pulls, {
       apiBase,
       pullsPath,
@@ -216,14 +216,21 @@ export async function getGiteaPullRequestForBranch(
       branchName,
       linkedPRNumber,
       connectionId,
-      options
+      options,
+      onUnverifiedFork
     })
   const byHead =
     creationBase && branchName
       ? await findPullRequestByHead(apiBase, pullsPath, branchName)
       : undefined
   // A stranger's fork PR can hide this branch's own one behind the one-item limit.
-  const direct = byHead ? await findVisible([byHead]) : byHead
+  let unverified = false
+  const visible = byHead
+    ? await findVisible([byHead], () => {
+        unverified = true
+      })
+    : byHead
+  const direct = unverified ? undefined : visible
   const scanKey = giteaPullRequestScanKey(repo, apiBase)
   const scan =
     branchName && direct === undefined
