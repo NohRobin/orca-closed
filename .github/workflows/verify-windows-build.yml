@@ -1,214 +1,54 @@
 name: Verify Windows Build
-
-# It builds and tests in throwaway runners and never publishes anything. Why the push trigger: GitHub
-# offers a manual run only once this file is on the default branch.
 on:
   push:
-    branches: [shwhdgns/closed8-integration]
-  workflow_dispatch:
-    inputs:
-      release_version:
-        description: Version given to the test build in the runner only, so it installs over the latest release
-        required: true
-        type: string
-        default: 1.4.214-closed.8
-
+    branches: [shwhdgns/closed8-windows-probe]
 permissions:
   contents: read
-
-concurrency:
-  group: verify-windows-build-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   ORCA_BACKGROUND_LAUNCH: '1'
-  NODE_OPTIONS: --max-old-space-size=4096
-
 jobs:
-  native-behavior:
+  probe:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        before: [clean, daemon-left, daemon-stopped]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-
-      - name: Setup pnpm
-        uses: ./.github/actions/setup-pnpm
-
-      - name: Setup Node.js
-        id: node
-        uses: actions/setup-node@v6
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/setup-node@v6
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-      - name: Install dependencies
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 15
-          max_attempts: 3
-          retry_wait_seconds: 30
-          command: pnpm install --frozen-lockfile
-
-      - name: Prepare Node.js native modules
-        uses: ./.github/actions/prepare-native-runtime
-        with:
-          native-runtime: node
-          node-version: ${{ steps.node.outputs.node-version }}
-          persist-native-cache: 'false'
-
-      - name: Show the versions under test
+      - run: pnpm install --frozen-lockfile
+      - name: Probe
         shell: pwsh
-        run: |
-          powershell.exe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
-          pwsh.exe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
-          git --version
-          git credential-manager --version
-
-      - name: PowerShell 5.1 and pwsh argument passing
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: >-
-          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
-          --config config/vitest.config.ts --maxWorkers=2
-          src/shared/shell/launch/powershell-native-argument.windows.test.ts
-          src/shared/shell/launch/agents/claude-shell-function.windows.test.ts
-          src/shared/agent-launch/startup/setup-agent-sequencing.windows.test.ts
-          src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.windows.test.ts
-          src/main/providers/shell-launch/windows
-
-      - name: Child process pipe access and process tree end
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: >-
-          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
-          --config config/vitest.config.ts --maxWorkers=1
-          src/main/windows/windows-job-suspended-child-pipe-access.win32.test.ts
-          src/main/windows/windows-process-tree-end.test.ts
-          src/main/windows/windows-process-tree-command-line-patch.test.ts
-          src/shared/__tests__/process-host/windows-tree-kill-late-taskkill.win32.test.ts
-
-      - name: Skill install, update, removal, wiki search, locked files, HTTP Git and plugins, Git Credential Manager
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: >-
-          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
-          --config config/vitest.config.ts --maxWorkers=2
-          src/main/git-sources
-          src/main/plugins/installation/plugin-http-install.test.ts
-          src/shared/plugins/installation/plugin-git-install-input.test.ts
-          src/main/skills/install
-          src/main/skills/filesystem
-
-      - name: Direct model server connection past proxies, OpenCode MCP servers in a terminal, Gitea
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: >-
-          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
-          --config config/vitest.config.ts --maxWorkers=2
-          src/main/host/pinned-address-fetch
-          src/main/ipc/pty/spawn/spawn-options-opencode-mcp.test.ts
-          src/main/credentials/encrypted-api-key-file-store
-          src/main/gitea
-          src/renderer/src/store/slices/hosted-review/refresh/gitea-visible-review-targets.test.ts
-
-      - name: Deleted folder watch tests
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: >-
-          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
-          --config config/vitest.config.ts --maxWorkers=2
-          src/shared/file-watch
-
-      - name: CPU after a watched folder is deleted, in the shipped Electron
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: node config/scripts/desktop-distribution/windows/verify-windows-deleted-watch.mjs
-
-  installed-app:
-    runs-on: windows-latest
-    timeout-minutes: 90
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: ./.github/actions/setup-pnpm
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
-
-      - name: Give this runner's copy the test version
-        shell: bash
         env:
-          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ matrix.before }}
         run: |
-          npm pkg set "releaseVersion=$TEST_VERSION"
-          node config/scripts/build-identity/release-version.cjs
-
-      - name: Ensure Rust toolchain
-        shell: pwsh
-        run: |
-          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-            rustup toolchain install stable --profile minimal
-            rustup default stable
+          . ./config/scripts/desktop-distribution/windows/installed-orca.ps1
+          function Show-Orca { Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'orca-wiki|\\Orca\\|orca-agent|opencode|OpenConsole' } | ForEach-Object { "$($_.CreationDate.ToString('HH:mm:ss')) $($_.ProcessId) <$($_.ParentProcessId) $($_.Name) $(([string]$_.CommandLine)[0..260] -join '')" } }
+          $work = Join-Path $env:RUNNER_TEMP 'orca-wiki'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Save-PreviousRelease $env:GITHUB_REPOSITORY '1.4.214-closed.8' $work
+          $setup = Join-Path $work 'orca-windows-setup.exe'
+          $install = Install-Orca $setup
+          $cli = Join-Path $install.Dir 'resources\bin\orca.exe'; $app = Join-Path $install.Dir 'Orca.exe'
+          if ($env:BEFORE -ne 'clean') {
+            node config/scripts/desktop-distribution/windows/verify-installed-agent.mjs (Join-Path $env:RUNNER_TEMP 'orca-agent') $cli $app
+            Start-Sleep 5; '--- after the agent check'; Show-Orca
+            if ($env:BEFORE -eq 'daemon-stopped') { taskkill /F /IM Orca.exe; Start-Sleep 3 }
+            $install = Install-Orca $setup
+            '--- after installing again'; Show-Orca
           }
-
-      - name: Install dependencies
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 15
-          max_attempts: 3
-          retry_wait_seconds: 30
-          command: pnpm install --frozen-lockfile
-
-      - name: Build Windows desktop and native assets
-        shell: bash
-        run: pnpm run build:release
-
-      - name: Prepare Electron native runtime
-        shell: bash
-        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-
-      - name: Package Windows NSIS installer
-        shell: bash
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          ORCA_BUILD_COMMIT: ${{ github.sha }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
-        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
-
-      - name: Install over the latest release and check version and user data
-        shell: pwsh
-        timeout-minutes: 15
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
-        run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
-
-      - name: Start and stop an agent in the installed app
-        shell: pwsh
-        timeout-minutes: 10
-        run: |
-          $orca = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
-              Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Orca' }).UninstallString
-          $dir = Split-Path ([regex]::Match($orca, '^"([^"]+)"').Groups[1].Value)
-          node config/scripts/desktop-distribution/windows/verify-installed-agent.mjs `
-            (Join-Path $env:RUNNER_TEMP 'orca-agent') (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
-          exit $LASTEXITCODE
-
-      - name: Team wiki search by meaning in the installed app, from the latest release and back to it
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        timeout-minutes: 20
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
-        run: ./config/scripts/desktop-distribution/windows/verify-windows-wiki-upgrade.ps1
+          $job = Start-Job { param($w) Start-Sleep 60; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'orca|opencode|OpenConsole' } | ForEach-Object { "$($_.ProcessId) <$($_.ParentProcessId) $($_.Name) $(([string]$_.CommandLine)[0..260] -join '')" } } -ArgumentList $work
+          node config/scripts/desktop-distribution/windows/verify-installed-wiki-search.mjs seed $work (Join-Path $env:APPDATA 'orca') $cli $app
+          $code = $LASTEXITCODE
+          '--- a minute into the check'; if ($code -ne 0) { Receive-Job $job -Wait }
+          Get-ChildItem (Join-Path $work 'bin'), (Join-Path $work 'records') | Format-Table | Out-String
+          Get-ChildItem (Join-Path $env:APPDATA 'orca') -Recurse -Filter *.log | ForEach-Object { "--- $($_.FullName)"; Get-Content $_ -Tail 40 }
+          exit $code
