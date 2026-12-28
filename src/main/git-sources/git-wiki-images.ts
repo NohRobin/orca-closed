@@ -1,45 +1,75 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, open, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import type { GitSourceLeftOut } from '../../shared/git-sources/git-sources'
+import type { WikiImageMime, WikiImagePart } from '../../shared/git-sources/git-wiki'
 import { wikiLinks, type WikiOrigin } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import type { GitSourceEntry, GitSourceFiles } from './git-source-files'
 import type { GitWikiPage } from './git-wiki-pages'
 
-const MAX_FILE_BYTES = 512 * 1024
-const MAX_TOTAL_BYTES = 8 * 1024 * 1024
-const MAX_IMAGES = 256
-const IMAGES_PER_TURN = 32
-const MAX_PIXELS = 16_000_000
+// A full-screen 4K screenshot is about 5 MB; together they are half of what one Git download may take.
+const MAX_FILE_BYTES = 5 * 1024 * 1024
+const MAX_TOTAL_BYTES = 64 * 1024 * 1024
+const MAX_IMAGES = 1_000
+const IMAGES_PER_TURN = 16
+// A 24-megapixel photo, 96 MB once drawn.
+const MAX_PIXELS = 24_500_000
+const MAX_SVG_SIDE = 20_000
+// Base64 and then a relay's sealing still leave this under its 1 MB message limit. A multiple of 3, so
+// the parts' base64 joins into the whole's.
+const PART_BYTES = 384 * 1024
 
-type ImageMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
-type ImageEntry = { path: string; object: string; mime: ImageMime; size: number }
+type ImageEntry = ImageInfo & { path: string; object: string; size: number }
 type ImageIndex = { images: ImageEntry[]; pages: Record<string, string[]> }
 const indexFile = (folder: string): string => join(folder, 'wiki-images.json')
 const blobFile = (folder: string, object: string): string => join(folder, 'wiki-images', object)
 
-function checkedSize(width: number, height: number): boolean {
-  return width > 0 && height > 0 && width * height <= MAX_PIXELS
+type ImageInfo = { mime: WikiImageMime; width?: number; height?: number }
+
+function raster(mime: WikiImageMime, width: number, height: number): ImageInfo | null {
+  return width > 0 && height > 0 && width * height <= MAX_PIXELS ? { mime, width, height } : null
 }
 
-/** Allow passive raster signatures only; never serve SVG or an HTML file as an image. */
-export function wikiImageMime(bytes: Buffer): ImageMime | null {
+/** An SVG drawing's own size, from its first tag. */
+function svgInfo(bytes: Buffer): ImageInfo | null {
+  let text: string
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return null
+  }
+  const [, attributes = ''] =
+    /^\s*(?:<\?xml[^>]*>\s*|<!--(?:(?!-->).)*-->\s*|<!DOCTYPE\s+svg\b[^>[]*>\s*)*<svg\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/is.exec(
+      text
+    ) ?? []
+  if (!/\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(attributes)) {
+    return null
+  }
+  const pixels = (name: string): number =>
+    Number(new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)(?:px)?\\s*["']`).exec(attributes)?.[1])
+  const [, boxWidth, boxHeight] =
+    /\sviewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(attributes) ?? []
+  const width = pixels('width')
+  const height = pixels('height')
+  const size = width && height ? [width, height] : [Number(boxWidth), Number(boxHeight)]
+  return size.every((side) => side > 0 && side <= MAX_SVG_SIDE)
+    ? { mime: 'image/svg+xml', width: size[0]!, height: size[1]! }
+    : { mime: 'image/svg+xml' }
+}
+
+/** Known by its content, not its name; an SVG is safe only because the app shows it in an `img`. */
+export function wikiImageInfo(bytes: Buffer): ImageInfo | null {
   if (
     bytes.length >= 33 &&
     bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) &&
-    bytes.toString('ascii', 12, 16) === 'IHDR' &&
-    checkedSize(bytes.readUInt32BE(16), bytes.readUInt32BE(20))
+    bytes.toString('ascii', 12, 16) === 'IHDR'
   ) {
-    return 'image/png'
+    return raster('image/png', bytes.readUInt32BE(16), bytes.readUInt32BE(20))
   }
-  if (
-    bytes.length >= 14 &&
-    ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6)) &&
-    checkedSize(bytes.readUInt16LE(6), bytes.readUInt16LE(8))
-  ) {
-    return 'image/gif'
+  if (bytes.length >= 14 && ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))) {
+    return raster('image/gif', bytes.readUInt16LE(6), bytes.readUInt16LE(8))
   }
   if (bytes.length >= 12 && bytes.readUInt16BE(0) === 0xffd8) {
     for (let offset = 2; offset + 9 <= bytes.length && bytes[offset] === 0xff;) {
@@ -49,12 +79,11 @@ export function wikiImageMime(bytes: Buffer): ImageMime | null {
         break
       }
       if ([0xc0, 0xc1, 0xc2].includes(marker) && length >= 8) {
-        return checkedSize(bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5))
-          ? 'image/jpeg'
-          : null
+        return raster('image/jpeg', bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5))
       }
       offset += length + 2
     }
+    return null
   }
   if (
     bytes.length >= 30 &&
@@ -71,11 +100,9 @@ export function wikiImageMime(bytes: Buffer): ImageMime | null {
           : format === 'VP8 ' && bytes.readUIntBE(23, 3) === 0x9d012a
             ? [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff]
             : null
-    if (dimensions && checkedSize(dimensions[0]!, dimensions[1]!)) {
-      return 'image/webp'
-    }
+    return dimensions && raster('image/webp', dimensions[0]!, dimensions[1]!)
   }
-  return null
+  return svgInfo(bytes)
 }
 
 export async function readWikiImageIndex(folder: string): Promise<ImageIndex | null> {
@@ -163,10 +190,10 @@ export async function writeWikiImages(
     }
     for (const { object, path } of turn) {
       const { bytes, size = 0 } = blobs.get(object) ?? {}
-      const mime = bytes ? wikiImageMime(bytes) : null
-      if (bytes && mime) {
+      const info = bytes ? wikiImageInfo(bytes) : null
+      if (bytes && info) {
         await writeFile(blobFile(folder, object), bytes, { mode: 0o600 })
-        objects.set(object, { path, object, mime, size })
+        objects.set(object, { ...info, path, object, size })
         remaining -= size
       } else if (bytes || size > MAX_FILE_BYTES) {
         reasons.set(object, bytes ? 'format' : 'file-size')
@@ -193,13 +220,25 @@ export async function writeWikiImages(
   return leftOut
 }
 
-export async function readWikiImage(folder: string, path: string): Promise<string | null> {
+/** One part of a saved picture from `offset`, so a large one never crosses in a single message. */
+export async function readWikiImagePart(
+  folder: string,
+  path: string,
+  offset: number
+): Promise<WikiImagePart | null> {
   const index = await readWikiImageIndex(folder)
   const image = index?.images.find((entry) => entry.path === path)
-  if (!image || !/^[a-f0-9]{40}$/.test(image.object)) {
+  if (!image || !/^[a-f0-9]{40}$/.test(image.object) || offset >= image.size) {
     return null
   }
-  const bytes = await readFile(blobFile(folder, image.object))
-  const mime = bytes.length <= MAX_FILE_BYTES ? wikiImageMime(bytes) : null
-  return mime ? `data:${mime};base64,${bytes.toString('base64')}` : null
+  const file = await open(blobFile(folder, image.object), 'r')
+  try {
+    const part = Buffer.alloc(Math.min(PART_BYTES, image.size - offset))
+    const { bytesRead } = await file.read(part, 0, part.length, offset)
+    return bytesRead === part.length
+      ? { mime: image.mime, size: image.size, data: part.toString('base64') }
+      : null
+  } finally {
+    await file.close()
+  }
 }

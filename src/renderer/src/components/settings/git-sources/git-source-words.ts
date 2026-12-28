@@ -161,7 +161,7 @@ export function gitSourceLeftOutText({ reason }: GitSourceLeftOut, t: Translate)
     case 'limit':
       return t('settings.gitSources.leftOut.limit', 'more than fits in all')
     case 'format':
-      return t('settings.gitSources.leftOut.format', 'not a picture type Orca shows')
+      return t('settings.gitSources.leftOut.format', 'not a picture Orca can show')
   }
 }
 

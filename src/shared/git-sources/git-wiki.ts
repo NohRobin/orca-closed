@@ -75,11 +75,24 @@ export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> &
   pages: GitWikiListedPage[]
 }
 
+export type WikiImageMime =
+  | 'image/png'
+  | 'image/jpeg'
+  | 'image/gif'
+  | 'image/webp'
+  | 'image/svg+xml'
+
+/** A saved picture a page shows, with its size where that is known. */
+export type WikiPageImage = { path: string; width?: number; height?: number }
+
+/** Some of a picture's bytes as base64; `size` is all of them. */
+export type WikiImagePart = { mime: WikiImageMime; size: number; data: string }
+
 /** One page whole; `text` is null once the wiki no longer has it. */
 export type GitWikiPageView = {
   version: string
   text: string | null
-  images?: string[]
+  images?: WikiPageImage[]
   relations?: WikiRelation[]
 }
 

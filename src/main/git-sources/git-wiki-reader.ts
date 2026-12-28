@@ -7,9 +7,10 @@ import {
   type GitWikiPageResult,
   type GitWikiPageView,
   type GitWikiPlace,
-  type GitWikiSearchResult
+  type GitWikiSearchResult,
+  type WikiImagePart
 } from '../../shared/git-sources/git-wiki'
-import { readWikiImage, readWikiImageIndex } from './git-wiki-images'
+import { readWikiImageIndex, readWikiImagePart } from './git-wiki-images'
 import { wikiRelations } from './git-wiki-relations'
 import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
@@ -162,7 +163,10 @@ export async function readGitWikiPageView(id: string, path: string): Promise<Git
     return {
       version: snapshot,
       text: wikiPageSource(page),
-      images: index?.pages[path] ?? [],
+      images: (index?.pages[path] ?? []).map((image) => {
+        const { width, height } = index!.images.find((entry) => entry.path === image) ?? {}
+        return { path: image, ...(width && height ? { width, height } : {}) }
+      }),
       relations
     }
   }
@@ -177,11 +181,12 @@ export async function readGitWikiPageView(id: string, path: string): Promise<Git
 export async function readGitWikiImage(
   id: string,
   version: string,
-  path: string
-): Promise<string | null> {
+  path: string,
+  offset: number
+): Promise<WikiImagePart | null> {
   const source = (await readGitSources()).find((candidate) => candidate.id === id)
   if (!source?.parts.wiki || source.wiki.snapshot !== version) {
     return null
   }
-  return readWikiImage(gitSnapshotFolder(version), path).catch(() => null)
+  return readWikiImagePart(gitSnapshotFolder(version), path, offset).catch(() => null)
 }

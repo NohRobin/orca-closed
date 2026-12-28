@@ -3,57 +3,93 @@ import { ExternalLink, ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openWikiWeb, readWikiImage } from '@/runtime/git-sources/wiki-client'
+import { cn } from '@/lib/class-names'
+import type { WikiPageImage } from '../../../../../shared/git-sources/git-wiki'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
+// An empty drawing holds the picture's place until it's near.
+const BLANK = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E'
+
 export const WikiImageLinkContext = createContext(false)
+
+/** True while the element is within a screen of being seen. */
+function useNearScreen(element: Element | null): boolean {
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (!element) {
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
+      { root: element.closest('[data-wiki-scroller]'), rootMargin: '100% 0px' }
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return near
+}
 
 export function WikiImage({
   target,
   id,
   version,
-  path,
+  image,
   alt,
   pageUrl
 }: {
   target: RuntimeClientTarget
   id: string
   version: string
-  path: string | null
+  image: WikiPageImage | null
   alt: string
   pageUrl: string | null
 }): React.JSX.Element {
   const t = useTranslate()
   const insideLink = useContext(WikiImageLinkContext)
-  const [image, setImage] = useState<string | null>(null)
+  const [box, setBox] = useState<Element | null>(null)
+  const [address, setAddress] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const { path, width, height } = image ?? {}
+  const near = useNearScreen(box)
+  // One of unknown size stays, or the page would jump as it goes.
+  const wanted = near || (address !== null && !width)
   useEffect(() => {
-    if (!path) {
+    if (!path || !wanted) {
       return
     }
-    let current = true
-    void readWikiImage(target, id, version, path).then(
-      (saved) => {
-        if (
-          current &&
-          saved &&
-          /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(saved)
-        ) {
-          setImage(saved)
+    const stop = new AbortController()
+    let url: string | null = null
+    void readWikiImage(target, { id, version, path }, stop.signal).then(
+      (read) => {
+        url = read
+        if (stop.signal.aborted) {
+          URL.revokeObjectURL(read ?? '')
+        } else if (read) {
+          setAddress(read)
+        } else {
+          setFailed(true)
         }
       },
-      () => undefined
+      () => stop.signal.aborted || setFailed(true)
     )
     return () => {
-      current = false
+      stop.abort()
+      setAddress(null)
+      URL.revokeObjectURL(url ?? '')
     }
-  }, [id, path, target, version])
+  }, [id, path, target, version, wanted])
 
-  return image ? (
+  // Only ever an `img`: there an SVG runs no script and loads nothing.
+  return path && !failed ? (
     <img
-      src={image}
-      alt={alt}
+      ref={setBox}
+      src={address ?? BLANK}
+      alt={address ? alt : ''}
+      width={width}
+      height={height}
       decoding="async"
-      className="block h-auto max-w-full rounded-md"
-      onError={() => setImage(null)}
+      className={cn('block h-auto max-w-full rounded-md', !address && 'bg-muted/40')}
+      onError={() => setFailed(true)}
     />
   ) : (
     <span className="my-1 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-1.5 align-middle text-xs text-muted-foreground">

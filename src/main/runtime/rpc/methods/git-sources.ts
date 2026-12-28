@@ -126,7 +126,7 @@ export const GIT_SOURCE_METHODS = [
     name: 'gitSources.wiki.image',
     ...notShared('workspace'),
     params: GitSourcesWikiImage,
-    handler: ({ id, version, path }) => readGitWikiImage(id, version, path)
+    handler: ({ id, version, path, offset }) => readGitWikiImage(id, version, path, offset)
   }),
   defineMethod({
     name: 'gitSources.wiki.model.status',

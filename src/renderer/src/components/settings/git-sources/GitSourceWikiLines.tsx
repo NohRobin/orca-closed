@@ -63,7 +63,7 @@ export function GitSourceWikiLines({
           <p className={cn(MUTED, 'mt-1')}>
             {t(
               'settings.gitSources.leftOut.limits',
-              'Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 256 images (512 KB each, 8 MB in all). Open the rest in Gitea.'
+              'Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 1,000 images (5 MB each, 64 MB in all). Open the rest in Gitea.'
             )}
           </p>
           <ul className={cn(MUTED, 'max-h-48 overflow-y-auto scrollbar-sleek')}>

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { wikiLinks } from '../../shared/git-sources/wiki-links'
 import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
-import { wikiImageMime } from './git-wiki-images'
+import { wikiImageInfo } from './git-wiki-images'
 import { giteaWikiTitle } from './git-wiki-pages'
 import { searchGitWiki } from './git-wiki-search'
 
@@ -64,5 +64,18 @@ it('only resolves image references inside the same wiki tree', () => {
     }
   )
   expect(images).toEqual(['images/a.png', 'images/b.png', 'images/c.png', null, null, null, null])
-  expect(wikiImageMime(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBeNull()
+})
+
+const NS = 'xmlns="http://www.w3.org/2000/svg"'
+it.each([
+  [`<svg ${NS} width="800" height="395px">`, { mime: 'image/svg+xml', width: 800, height: 395 }],
+  [
+    `\uFEFF<?xml version="1.0"?>\n<!-- <svg> -->\n<svg ${NS} width="100%" viewBox="0 0 20,10">`,
+    { mime: 'image/svg+xml', width: 20, height: 10 }
+  ],
+  [`<!DOCTYPE svg [<!ENTITY a "b">]><svg ${NS}>`, null],
+  [`<html><svg ${NS}></svg></html>`, null],
+  ['<svg>', null]
+])('knows a drawing by its content: %s', (text, info) => {
+  expect(wikiImageInfo(Buffer.from(text))).toEqual(info)
 })

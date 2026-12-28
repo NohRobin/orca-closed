@@ -1,5 +1,6 @@
 // The team wikis a host has downloaded, as the Wiki page reads them (`gitSources.wiki.*`).
 import type {
+  WikiImagePart,
   GitWikiListed,
   GitWikiPageView,
   GitWikiSearchResult
@@ -24,12 +25,37 @@ export const searchWikis = (
 ): Promise<GitWikiSearchResult> =>
   callRuntimeRpc(target, 'gitSources.wiki.search', { query, places: true })
 
-export const readWikiImage = (
+/** A picture's address for an `img`, read part by part; null once `signal` stops it or it's gone. */
+export async function readWikiImage(
   target: RuntimeClientTarget,
-  id: string,
-  version: string,
-  path: string
-): Promise<string | null> => callRuntimeRpc(target, 'gitSources.wiki.image', { id, version, path })
+  image: { id: string; version: string; path: string },
+  signal: AbortSignal
+): Promise<string | null> {
+  const parts: string[] = []
+  for (let offset = 0; ;) {
+    const part: WikiImagePart | null = await callRuntimeRpc(target, 'gitSources.wiki.image', {
+      ...image,
+      offset
+    })
+    if (!part?.data || signal.aborted) {
+      return null
+    }
+    parts.push(part.data)
+    offset += atob(part.data).length
+    if (offset < part.size) {
+      continue
+    }
+    // A drawing's address must not share the app's origin, wherever it might get opened.
+    return part.mime === 'image/svg+xml'
+      ? `data:${part.mime};base64,${parts.join('')}`
+      : URL.createObjectURL(
+          new Blob(
+            parts.map((data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0))),
+            { type: part.mime }
+          )
+        )
+  }
+}
 
 export function openWikiWeb(url: string): void {
   const parsed = URL.parse(url)

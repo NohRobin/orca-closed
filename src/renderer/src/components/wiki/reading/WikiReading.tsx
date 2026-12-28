@@ -176,6 +176,7 @@ export function WikiReading({
       <div className="flex min-h-0 flex-1">
         <div
           ref={scroller}
+          data-wiki-scroller=""
           className="min-w-0 flex-1 overflow-y-auto px-5 py-6 scrollbar-editor @min-[560px]/reading:px-9"
           onScroll={(event) => {
             scroll.top = event.currentTarget.scrollTop

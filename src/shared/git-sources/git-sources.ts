@@ -86,7 +86,7 @@ export type GitSourceWikiChanges = {
 /** A page or image a download had no room for or can't show. */
 export type GitSourceLeftOut = {
   path: string
-  /** `file-size`: too large by itself; `limit`: more than fits in all; `format`: not a picture Orca shows. */
+  /** `file-size`: too large by itself; `limit`: more than fits in all; `format`: not a picture Orca can show. */
   reason: 'file-size' | 'limit' | 'format'
 }
 

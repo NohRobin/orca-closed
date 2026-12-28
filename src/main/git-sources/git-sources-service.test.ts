@@ -629,9 +629,13 @@ it("reads a private repository's Markdown folder beside its wiki", async () => {
     [wiki.id, ['Home']]
   ])
   const page = await readGitWikiPageView(docs.id, 'docs/a-b/setup.md')
-  expect(page.images).toEqual(['assets/p.png'])
+  expect(page.images).toEqual([{ path: 'assets/p.png', width: 1, height: 1 }])
   expect(page.relations).toMatchObject([{ kind: 'incoming', path: 'docs/README.md' }])
-  expect(await readGitWikiImage(docs.id, page.version, 'assets/p.png')).toContain('image/png')
+  expect(await readGitWikiImage(docs.id, page.version, 'assets/p.png', 0)).toEqual({
+    mime: 'image/png',
+    size: PNG.length,
+    data: PNG.toString('base64')
+  })
   expect((await readGitWikiPageView(docs.id, 'docs/link.md')).text).toBeNull()
 
   await expect(addDocs('docs')).rejects.toMatchObject({ code: 'already-registered' })
@@ -648,18 +652,28 @@ it('keeps what fits of a large repository and names what it left out', async () 
   for (let at = 0; at < 2001; at += 1) {
     writeWork(`docs/many/${at}.md`, String(at))
   }
-  writeWork('docs/README.md', '![big](big.png) ![vector](v.svg)')
+  writeWork('docs/README.md', '![big](big.png) ![page](page.svg) ![long](long.png)')
   writeWork('docs/huge.md', 'x'.repeat(1024 * 1024 + 1))
-  writeWork('docs/big.png', 'x'.repeat(512 * 1024 + 1))
-  writeWork('docs/v.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')
+  writeWork('docs/big.png', 'x'.repeat(5 * 1024 * 1024 + 1))
+  writeWork('docs/page.svg', '<html></html>')
+  const long = Buffer.concat([PNG, Buffer.alloc(1_000_000, 7)])
+  writeFileSync(join(work, 'docs/long.png'), long)
   publish()
-  const { wiki } = await addDocs('docs')
+  const { id, wiki } = await addDocs('docs')
   expect(wiki.pageCount).toBe(1999)
   expect(wiki.leftOut).toMatchObject({ pages: 4, images: 2 })
   expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/huge.md', reason: 'file-size' })
   expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/big.png', reason: 'file-size' })
-  expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/v.svg', reason: 'format' })
-  expect((await listGitWikis())[0]).toMatchObject({ leftOutPages: 4 })
+  expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/page.svg', reason: 'format' })
+  const [listed] = await listGitWikis()
+  expect(listed).toMatchObject({ leftOutPages: 4 })
+  const parts: Buffer[] = []
+  for (let offset = 0; offset < long.length; offset = Buffer.concat(parts).length) {
+    const part = await readGitWikiImage(id, listed!.version!, 'docs/long.png', offset)
+    expect(part!.data.length).toBeLessThan(590_000)
+    parts.push(Buffer.from(part!.data, 'base64'))
+  }
+  expect(Buffer.concat(parts).equals(long)).toBe(true)
 })
 
 it('reports unreadable state instead of starting over', async () => {

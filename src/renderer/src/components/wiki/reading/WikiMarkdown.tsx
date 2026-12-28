@@ -66,7 +66,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
   const t = useTranslate()
   const links = useMemo(() => wikiLinks(wiki.pages, wiki), [wiki])
   const components = useMemo<Components>(() => {
-    const saved = new Set(view.images)
+    const saved = new Map(view.images?.map((image) => [image.path, image]))
     return {
       ...headings,
       table: ({ node: _node, ...props }) => (
@@ -91,7 +91,7 @@ export const WikiMarkdown = memo(function WikiMarkdown({
             target={target}
             id={page.id}
             version={view.version}
-            path={path && saved.has(path) ? path : null}
+            image={(path && saved.get(path)) || null}
             alt={alt ?? ''}
             pageUrl={(path && wikiFileWebAddress(wiki, path)) || pageUrl}
           />

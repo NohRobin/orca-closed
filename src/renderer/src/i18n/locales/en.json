@@ -3216,11 +3216,11 @@
       },
       "leftOut": {
         "summary": "Left out: {{pages}} pages, {{images}} images",
-        "limits": "Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 256 images (512 KB each, 8 MB in all). Open the rest in Gitea.",
+        "limits": "Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 1,000 images (5 MB each, 64 MB in all). Open the rest in Gitea.",
         "more": "And {{total}} more",
         "fileSize": "the file is too large",
         "limit": "more than fits in all",
-        "format": "not a picture type Orca shows"
+        "format": "not a picture Orca can show"
       }
     },
     "wikiSearch": {

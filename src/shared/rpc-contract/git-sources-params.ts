@@ -42,7 +42,8 @@ export const GitSourcesWikiImage = lazyZodSchema(() =>
   z.strictObject({
     id: SourceId,
     version: z.string().regex(/^r-[a-f0-9]{16}$/),
-    path: z.string().min(1).max(4096)
+    path: z.string().min(1).max(4096),
+    offset: z.number().int().nonnegative()
   })
 )
 
