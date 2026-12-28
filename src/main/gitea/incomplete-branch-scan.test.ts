@@ -7,7 +7,7 @@ vi.mock('./repository-ref', () => ({
   getGiteaRepoRef: async () => ({
     owner: 'team',
     repo: 'repo',
-    apiBaseUrl: 'https://gitea.example/api/v1'
+    apiBaseUrl: 'http://gitea.example:3308/api/v1'
   })
 }))
 
@@ -18,12 +18,12 @@ afterEach(() => {
 })
 
 it('keeps found reviews but cannot confirm absence from a capped list', async () => {
-  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://gitea.example/api/v1')
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitea.example:3308/api/v1')
   const review = (number: number, branch: string) => ({
     number,
     title: 'Existing review',
     state: 'open',
-    html_url: `https://gitea.example/team/repo/pulls/${number}`,
+    html_url: `http://gitea.example:3308/team/repo/pulls/${number}`,
     head: { ref: branch }
   })
   setMainHttpClient({
@@ -64,14 +64,14 @@ it('keeps found reviews but cannot confirm absence from a capped list', async ()
 })
 
 it('confirms absence after reaching the end of the list', async () => {
-  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://gitea.example/api/v1')
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitea.example:3308/api/v1')
   setMainHttpClient({ fetch: async () => Response.json([]), proxySession: () => null })
 
   await expect(getGiteaPullRequestForBranchOrThrow('/repo', 'missing')).resolves.toBeNull()
 })
 
 it('follows Link headers past pages the server capped below the requested size', async () => {
-  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://gitea.example/api/v1')
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitea.example:3308/api/v1')
   vi.stubEnv('ORCA_GITEA_TOKEN', 'secret')
   const listed: { page: string | null; authorization: string | null }[] = []
   setMainHttpClient({
@@ -89,10 +89,10 @@ it('follows Link headers past pages the server capped below the requested size',
           number: first + index,
           title: 'Existing review',
           state: 'open',
-          html_url: `https://gitea.example/team/repo/pulls/${first + index}`,
+          html_url: `http://gitea.example:3308/team/repo/pulls/${first + index}`,
           head: { ref: first + index === 25 ? 'second-page' : 'unrelated' }
         })),
-        { headers: { Link: `<https://gitea.example/api/v1/pulls>; rel=${rel}` } }
+        { headers: { Link: `<http://gitea.example:3308/api/v1/pulls>; rel=${rel}` } }
       )
     },
     proxySession: () => null
