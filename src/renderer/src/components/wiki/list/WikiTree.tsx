@@ -119,7 +119,12 @@ export function WikiTree({
               : node.label
           }
           onFocus={() => setVisited({ key: node.key, currentKey })}
-          onClick={() => activate(node)}
+          // Focusing on press would scroll a half-shown row away before the click lands.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            activate(node)
+          }}
           className={cn(
             'flex h-8 cursor-pointer items-center gap-1.5 rounded-md pr-2 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring',
             active
