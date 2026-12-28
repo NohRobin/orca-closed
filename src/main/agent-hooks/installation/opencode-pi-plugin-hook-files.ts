@@ -15,7 +15,10 @@ import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseTree, type ParseError } from 'jsonc-parser'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
-import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import {
+  openCodeServerPluginPaths,
+  openCodeTuiPluginDirName
+} from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { splitByteOrderMark } from '../../../shared/text/byte-order-mark'
 import { renameDurable, writeTempFileDurable } from '../../filesystem/durable-file-write'
 import {
@@ -34,13 +37,11 @@ export type PluginHookRemoval = PluginHookFiles & { error: string | null }
 type Locations = { homeDir?: string; openCodeConfigDir?: string }
 
 // Every generated OpenCode plugin reads Orca's hook endpoint variables.
-const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
+export const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
 const PI_MARKER = '@orca-managed-pi-extension'
 const OPENCODE_PLUGIN_FILES = [ORCA_OPENCODE_PLUGIN_FILE, 'orca-opencode2-status.js']
-const PI_EXTENSION_FILES = [
-]
-const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = [
-]
+const PI_EXTENSION_FILES = []
+const PI_HOMES: readonly { agent: PluginHookAgent; dir: string }[] = []
 
 async function hasMarker(path: string, marker: string): Promise<boolean> {
   try {
@@ -58,7 +59,7 @@ async function withMarker(paths: string[], marker: string): Promise<string[]> {
 function openCodeCandidates(configDir: string): string[] {
   const pluginsDir = join(configDir, 'plugins')
   return OPENCODE_PLUGIN_FILES.flatMap((file) => [
-    join(pluginsDir, file),
+    ...Object.values(openCodeServerPluginPaths(pluginsDir, file)),
     join(pluginsDir, openCodeTuiPluginDirName(file), 'tui.js')
   ])
 }
@@ -150,11 +151,9 @@ async function removeFile(path: string): Promise<void> {
     await unregisterOpenCodeTuiEntry(path)
   }
   await unlink(path)
-  if (isTuiEntry) {
-    const dir = dirname(path)
-    if ((await readdir(dir)).length === 0) {
-      await rmdir(dir)
-    }
+  const dir = dirname(path)
+  if (dir.endsWith('-tui') && (await readdir(dir)).length === 0) {
+    await rmdir(dir)
   }
 }
 
