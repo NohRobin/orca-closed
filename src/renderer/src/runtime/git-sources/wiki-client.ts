@@ -6,6 +6,7 @@ import type {
   GitWikiSearchResult
 } from '../../../../shared/git-sources/git-wiki'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 
 export async function listWikis(target: RuntimeClientTarget): Promise<GitWikiListed[]> {
@@ -60,6 +61,6 @@ export async function readWikiImage(
 export function openWikiWeb(url: string): void {
   const parsed = URL.parse(url)
   if (parsed && /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password) {
-    void window.api.shell.openUrl(parsed.href).catch(() => undefined)
+    openAppHttpLink(parsed.href, { destination: 'system', localSource: true })
   }
 }

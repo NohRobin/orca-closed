@@ -36,6 +36,11 @@ function findWikiAnchor(doc: HTMLElement, anchor: string): HTMLElement | undefin
   return next instanceof HTMLElement ? next : place
 }
 
+/** Kept outside React's state: scrolling draws nothing new. */
+function keepScroll(scroll: { top: number }, top: number): void {
+  scroll.top = top
+}
+
 export function WikiReading({
   target,
   wiki,
@@ -117,7 +122,7 @@ export function WikiReading({
     if (destination) {
       const top = destination.getBoundingClientRect().top - container.getBoundingClientRect().top
       container.scrollTop += top - 16
-      scroll.top = container.scrollTop
+      keepScroll(scroll, container.scrollTop)
       destination.focus({ preventScroll: true })
       setHighlight(destination)
     }
@@ -179,7 +184,7 @@ export function WikiReading({
           data-wiki-scroller=""
           className="min-w-0 flex-1 overflow-y-auto px-5 py-6 scrollbar-editor @min-[560px]/reading:px-9"
           onScroll={(event) => {
-            scroll.top = event.currentTarget.scrollTop
+            keepScroll(scroll, event.currentTarget.scrollTop)
             updateActive()
           }}
         >

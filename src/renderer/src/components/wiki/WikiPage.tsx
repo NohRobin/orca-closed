@@ -137,7 +137,8 @@ function WikiHostPage({
       event.preventDefault()
     } else if (
       querying &&
-      results.current?.contains(event.target as Node) &&
+      event.target instanceof Node &&
+      results.current?.contains(event.target) &&
       ['ArrowDown', 'ArrowUp'].includes(event.key)
     ) {
       if (

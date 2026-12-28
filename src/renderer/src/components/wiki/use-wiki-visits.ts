@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { WikiVisit } from './reading/WikiReading'
 import { isSameWikiPlace, type WikiJump, type WikiPlace } from './wiki-place'
 
@@ -12,7 +12,7 @@ export function useWikiVisits(host: string | null, home: WikiPlace | null, liste
     () => initial ?? { place: null, scroll: { top: 0 } }
   )
   const [visit, setVisit] = useState<WikiVisit>({})
-  const history = useRef<WikiReadingSpot[]>([])
+  const [history, setHistory] = useState<WikiReadingSpot[]>([])
   const { scroll } = spot
   const place = spot.place ?? home
 
@@ -28,7 +28,8 @@ export function useWikiVisits(host: string | null, home: WikiPlace | null, liste
     (next: WikiPlace, jump?: WikiJump): void => {
       if (!isSameWikiPlace(next, place)) {
         if (place) {
-          history.current.push({ place, scroll: { top: scroll.top } })
+          const left = { place, scroll: { top: scroll.top } }
+          setHistory((spots) => [...spots, left])
         }
         setSpot({ place: next, scroll: { top: 0 } })
       }
@@ -37,11 +38,12 @@ export function useWikiVisits(host: string | null, home: WikiPlace | null, liste
     [place, scroll]
   )
   const goBack = (): void => {
-    const previous = history.current.pop()
+    const previous = history.at(-1)
     if (previous) {
+      setHistory(history.slice(0, -1))
       setSpot(previous)
       setVisit({ jump: { scrollTop: previous.scroll.top } })
     }
   }
-  return { initial, place, scroll, visit, canGoBack: history.current.length > 0, open, goBack }
+  return { initial, place, scroll, visit, canGoBack: history.length > 0, open, goBack }
 }

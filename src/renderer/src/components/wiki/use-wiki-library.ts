@@ -30,16 +30,13 @@ export function useWikiLibrary(target: RuntimeClientTarget) {
 
   const refresh = async (): Promise<void> => {
     setBusy(true)
-    try {
-      const result = await Promise.allSettled(
-        (wikis ?? []).map(({ id }) => refreshGitSource(target, id))
-      )
-      if ((await reload()) && result.some(({ status }) => status === 'rejected')) {
-        setError('failed')
-      }
-    } finally {
-      setBusy(false)
+    const result = await Promise.allSettled(
+      (wikis ?? []).map(({ id }) => refreshGitSource(target, id))
+    )
+    if ((await reload()) && result.some(({ status }) => status === 'rejected')) {
+      setError('failed')
     }
+    setBusy(false)
   }
   return { wikis, error, busy, refresh, reload }
 }

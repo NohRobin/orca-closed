@@ -1,6 +1,8 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { GitWikiSearchResult } from '../../../../../shared/git-sources/git-wiki'
 
+const SERVER_PROBLEMS: ReadonlySet<string> = new Set(['network', 'timeout', 'server', 'busy'])
+
 /** How the search went, and why it went by keywords when a search by meaning is what's wanted. */
 export function wikiSearchMethodText(
   { method, reason }: GitWikiSearchResult,
@@ -23,18 +25,11 @@ export function wikiSearchMethodText(
         })
       : t('wiki.search.method.indexing', 'By keyword · still indexing')
   }
-  switch (reason.code) {
-    case 'network':
-    case 'timeout':
-    case 'server':
-    case 'busy':
-      return t('wiki.search.method.unavailable', 'By keyword · the model server didn’t answer')
-    default:
-      return t('wiki.search.method.settings', 'By keyword · check the model server settings')
-  }
+  return SERVER_PROBLEMS.has(reason.code)
+    ? t('wiki.search.method.unavailable', 'By keyword · the model server didn’t answer')
+    : t('wiki.search.method.settings', 'By keyword · check the model server settings')
 }
 
 /** Whether the settings are where the user can do something about it. */
 export const wikiSearchNeedsSettings = ({ reason }: GitWikiSearchResult): boolean =>
-  reason !== undefined &&
-  !['indexing', 'network', 'timeout', 'server', 'busy'].includes(reason.code)
+  reason !== undefined && reason.code !== 'indexing' && !SERVER_PROBLEMS.has(reason.code)

@@ -2,6 +2,7 @@ import type React from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { TilingModeRestartBanner } from './TilingModeRestartBanner'
+import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { SettingsGroupNestedRows, SettingsGroupSubsection } from '../section-layout/SettingsGroup'
@@ -281,7 +282,7 @@ export function AppearanceWindowSidebarSection({
 
               <SearchableSetting
                 title={t('wiki.settings.showButton', 'Show Wiki button')}
-                keywords={['wiki', '위키']}
+                keywords={translateSearchKeyword('wiki.title', 'Wiki')}
               >
                 <SettingsSwitchRow
                   label={t('wiki.settings.showButton', 'Show Wiki button')}
