@@ -19,7 +19,7 @@ import {
 } from './build-plugins/rollup-warning-filter.ts'
 import { reactPluginOptions } from './build-plugins/react-compiler.ts'
 import { createDarkBuildMarkerPlugin } from './build-plugins/dark-build-marker.ts'
-import { resolveBuildSourceCommit } from './scripts/build-identity/build-source-commit.mjs'
+import { buildIdentityDefines } from './scripts/build-identity/build-source-commit.mjs'
 
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
@@ -47,7 +47,7 @@ export default defineConfig({
     createViteCacheRetentionPlugin()
   ],
   define: {
-    ORCA_BUILD_COMMIT: JSON.stringify(resolveBuildSourceCommit()),
+    ...buildIdentityDefines(),
     ...darkBuildDefines()
   },
   resolve: {

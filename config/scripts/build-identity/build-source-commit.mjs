@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { resolveReleaseVersion } from './release-version.cjs'
 
 // Pin official skill installs to the full build commit so installed and bundled skills agree on every channel.
 export function resolveBuildSourceCommit() {
@@ -16,4 +17,12 @@ export function resolveBuildSourceCommit() {
     throw new Error(`\`git rev-parse HEAD\` returned "${commit}", not a full commit hash.`)
   }
   return commit
+}
+
+/** Vite defines that stamp the commit and the version shown to people. */
+export function buildIdentityDefines() {
+  return {
+    ORCA_BUILD_COMMIT: JSON.stringify(resolveBuildSourceCommit()),
+    ORCA_RELEASE_VERSION: JSON.stringify(resolveReleaseVersion())
+  }
 }

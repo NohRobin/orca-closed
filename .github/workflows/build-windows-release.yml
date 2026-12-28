@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Release tag to create or update (defaults to v<version>-closed)
+        description: Release tag; must equal v<package.json releaseVersion> (the default when empty)
         required: false
         type: string
         default: ''
@@ -45,6 +45,13 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
+
+      - name: Check release tag against package.json releaseVersion
+        id: release
+        shell: bash
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: node config/scripts/build-identity/release-version.cjs "$INPUT_RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Ensure Rust toolchain
         shell: pwsh
@@ -96,7 +103,6 @@ jobs:
         run: pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
 
       - name: Verify installer and generate checksums
-        id: artifacts
         shell: bash
         run: |
           set -euo pipefail
@@ -105,11 +111,6 @@ jobs:
             echo "::error::Missing or empty dist/orca-windows-setup.exe"
             exit 1
           fi
-
-          version="$(node -p "require('./package.json').version")"
-          tag="${INPUT_RELEASE_TAG:-v${version}-closed}"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
           (
             cd dist
@@ -120,13 +121,19 @@ jobs:
             sha256sum "${files[@]}" > SHA256SUMS.txt
             cat SHA256SUMS.txt
           )
+
+      - name: Upgrade the latest release in place and check version and user data
+        shell: pwsh
+        timeout-minutes: 15
         env:
-          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
 
       - name: Upload Windows installer Actions artifact
         uses: actions/upload-artifact@v7
         with:
-          name: orca-windows-installer-${{ steps.artifacts.outputs.tag }}
+          name: orca-windows-installer-${{ steps.release.outputs.tag }}
           path: |
             dist/orca-windows-setup.exe
             dist/orca-windows-setup.exe.blockmap
@@ -140,8 +147,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.artifacts.outputs.tag }}
-          VERSION: ${{ steps.artifacts.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
           files=(dist/orca-windows-setup.exe dist/SHA256SUMS.txt)
@@ -156,7 +163,7 @@ jobs:
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
               --title "Orca 폐쇄망 배포판 ${TAG}" \
-              --notes "폐쇄망(에어갭) 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION}, 커밋 \`${{ github.sha }}\`, 미서명)"
+              --notes "폐쇄망(에어갭) 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`${{ github.sha }}\`, 미서명)"
           fi
 
           gh release view "$TAG" --repo "${{ github.repository }}" --json url,tagName,assets --jq '{url, tagName, assets: [.assets[] | {name, size}]}'

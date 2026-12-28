@@ -141,6 +141,8 @@ declare module 'monaco-editor/esm/vs/editor/browser/widget/diffEditor/utils/edit
 declare global {
   /** Full commit the build was made from, stamped by the renderer build. */
   const ORCA_BUILD_COMMIT: string
+  /** Display-only release version; compare with `updater.getVersion()` instead. */
+  const ORCA_RELEASE_VERSION: string
   var MonacoEnvironment:
     | {
         getWorker(workerId: string, label: string): Worker

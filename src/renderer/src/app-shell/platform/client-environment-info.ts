@@ -6,9 +6,8 @@ import { getRendererAppPlatform } from './renderer-app-platform'
 
 export async function resolveClientEnvironmentInfo(): Promise<ClientEnvironmentInfo> {
   const platformInfo = resolvePlatformInfo()
-  const appVersion = await resolveAppVersion()
   return {
-    appVersion,
+    appVersion: ORCA_RELEASE_VERSION,
     platform: platformInfo?.platform ?? resolveFallbackPlatform(),
     osRelease: platformInfo?.osRelease ?? '',
     arch: platformInfo?.arch ?? '',
@@ -36,16 +35,4 @@ export async function resolveClientEnvironmentFooter(
   overrides: { shell?: string } = {}
 ): Promise<string> {
   return formatClientEnvironmentFooter({ ...(await resolveClientEnvironmentInfo()), ...overrides })
-}
-
-async function resolveAppVersion(): Promise<string> {
-  try {
-    const version = await window.api?.updater?.getVersion?.()
-    if (typeof version === 'string' && version.trim()) {
-      return version.trim()
-    }
-  } catch {
-    // Best-effort: feedback/error copy should still show OS details.
-  }
-  return 'unknown'
 }

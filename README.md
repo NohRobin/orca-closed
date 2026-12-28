@@ -194,15 +194,16 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
 - **GitHub 웹 UI 실행:**
   1. 저장소의 **Actions** 탭 → **Build Windows Release** 선택
   2. **Run workflow** 클릭 → 대상 브랜치(`closed-network`) 선택
-  3. 선택 입력 `release_tag` 지정 (비워 두면 `v<package.json version>-closed` 자동 사용)
+  3. 선택 입력 `release_tag` 지정 (비워 두면 `v<package.json releaseVersion>` 자동 사용, 다르면 빌드 실패)
 - **GitHub CLI 실행:**
   ```bash
-  # 기본 태그(v<version>-closed)로 실행
+  # 기본 태그(v<releaseVersion>)로 실행
   gh workflow run build-windows-release.yml --ref closed-network
 
   # 커스텀 릴리스 태그 지정 시
-  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed
+  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.6
   ```
+- **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.7`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
 
 ---
 

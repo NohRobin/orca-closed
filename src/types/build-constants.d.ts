@@ -9,3 +9,6 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const ORCA_BUILD_COMMIT: string
+
+// Display-only release version; compare with app.getVersion(), which has no prerelease suffix.
+declare const ORCA_RELEASE_VERSION: string

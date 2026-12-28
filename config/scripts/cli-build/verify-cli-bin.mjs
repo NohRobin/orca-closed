@@ -5,11 +5,19 @@ import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'nod
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { resolveBuildSourceCommit } from '../build-identity/build-source-commit.mjs'
+import { parseReleaseVersion } from '../build-identity/release-version.cjs'
 
 // Packager restamps channel version after compilation; compiled CLI’s commit pins official skill installs.
-function buildOutPackageJson(version, commit) {
+function buildOutPackageJson({ version, releaseVersion }, commit) {
   return `${JSON.stringify(
-    { name: 'orca-compiled-output', type: 'commonjs', private: true, version, commit },
+    {
+      name: 'orca-compiled-output',
+      type: 'commonjs',
+      private: true,
+      version,
+      releaseVersion,
+      commit
+    },
     null,
     2
   )}\n`
@@ -48,7 +56,10 @@ export function verifyPackageCliBin({
     mkdirSync(path.dirname(outPackageJsonPath), { recursive: true })
     writeFileSync(
       outPackageJsonPath,
-      buildOutPackageJson(packageJson.version, sourceCommit),
+      buildOutPackageJson(
+        { version: packageJson.version, releaseVersion: parseReleaseVersion(packageJson) },
+        sourceCommit
+      ),
       'utf8'
     )
   }

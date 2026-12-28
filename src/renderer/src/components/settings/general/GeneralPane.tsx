@@ -38,6 +38,7 @@ import {
   selectHasDefaultWorktreeHostChoice
 } from './DefaultWorktreeHostSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { GeneralAppVersion } from './GeneralAppVersion'
 import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
@@ -327,6 +328,7 @@ function GeneralRootSettings({
         />
       ) : null}
       {aboutMatches ? <GeneralRemoteServerUpdates /> : null}
+      {aboutMatches ? <GeneralAppVersion /> : null}
     </>
   )
 }

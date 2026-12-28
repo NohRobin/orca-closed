@@ -1834,6 +1834,10 @@
       }
     },
     "general": {
+      "appVersion": {
+        "title": "About",
+        "label": "Orca version"
+      },
       "confirmations": {
         "artifactHelp": "Anyone with its public link loses access.",
         "pinned": "Closing a pinned tab",

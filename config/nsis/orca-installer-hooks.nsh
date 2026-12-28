@@ -4,6 +4,8 @@
 !include "${__FILEDIR__}\orca-user-path-cleanup.nsh"
 !include "${__FILEDIR__}\orca-other-install-check.nsh"
 
+!searchparse /file "${PROJECT_DIR}\package.json" '"releaseVersion": "' ORCA_RELEASE_VERSION '"'
+
 !ifndef BUILD_UNINSTALLER
   Var /GLOBAL orcaPreviousDisplayVersion
 
@@ -118,6 +120,8 @@
 !macroend
 
 !macro customInstall
+  ; Runs after registryAddInstallInfo, so installed apps shows the closed-network release, not the base version.
+  WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "DisplayVersion" "${ORCA_RELEASE_VERSION}"
   !insertmacro ORCA_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
   !insertmacro ORCA_REGISTER_DOCUMENT_PROGID "${TABULAR_PROGID}" "Tabular Document"
   !insertmacro ORCA_REGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"

@@ -1332,6 +1332,10 @@
       }
     },
     "general": {
+      "appVersion": {
+        "title": "정보",
+        "label": "Orca 버전"
+      },
       "confirmations": {
         "artifactHelp": "공개 링크를 가진 모든 사람이 접근 권한을 잃습니다.",
         "pinned": "고정된 탭 닫기",
