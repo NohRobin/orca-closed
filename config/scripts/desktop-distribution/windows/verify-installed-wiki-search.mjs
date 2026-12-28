@@ -1,71 +1,46 @@
 // Runs an installed Orca through the team wiki's search by meaning, with a stand-in model server, Git
 // server and OpenCode on this computer. One phase per installed version, on the same user data:
-//   seed      the release before: registers a repository and finds a page by keywords
-//   check     the new build: settings, index, search, proxies, HTTPS, outage, restart, removal
-//   rollback  the release before again: still reads and refreshes what is registered
+//   seed      the release before: registers a wiki, sets up search by meaning and uses it
+//   check     the new build: the same settings and index, proxies, HTTPS, outage, restart, removal
+//   rollback  the release before again: still reads, searches and refreshes what is registered
 // Usage: node verify-installed-wiki-search.mjs <phase> <work folder> <user data> <orca cli> <app> [app arguments...]
 // ORCA_CHECK_TLS_HOST names a host that leads to this computer and whose certificate, tls-cert.pem in
 // the work folder, the operating system trusts; `certificate` as the phase writes that file.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
-import { createConnection } from 'node:net'
 import { homedir } from 'node:os'
-import { delimiter, dirname, join, resolve } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
-import { runProcess, spawnProcess } from '@orca/process-host'
-import { startGitHttpTestServer } from '../../../../src/main/git-sources/git-http-test-server.ts'
+import { dirname, join } from 'node:path'
 import { createSelfSignedCertForHost } from '../../../../src/main/network/node-env-proxy-fetch.test-fixture.ts'
+import {
+  expect,
+  installedOrca,
+  listen,
+  pass,
+  run,
+  runPhase,
+  startModelServer,
+  until,
+  windows
+} from './installed-orca-session.mjs'
 
-const [phase, work, userData, cli, app, ...appArgs] = process.argv.slice(2)
-const windows = process.platform === 'win32'
-const folder = resolve(work)
-const served = join(folder, 'served')
-const bin = join(folder, 'bin')
+const [phase, ...where] = process.argv.slice(2)
+const orca = installedOrca(where)
+const { bin, cli, env, folder, rpc, search, userData } = orca
 const records = join(folder, 'records')
 const project = join(folder, 'sample project')
-const stateFile = join(folder, 'state.json')
 const indexFolder = join(userData, 'git-sources', 'wiki-index')
 const keyFile = join(homedir(), '.orca', 'wiki-search-model.enc')
-const skillFile = join(homedir(), '.agents', 'skills', 'orca-wiki', 'SKILL.md')
 const tlsHost = process.env.ORCA_CHECK_TLS_HOST
 const KEY = 'sk-installed-check-key'
 const QUESTION = '새 버전 출시는 언제 하나요?'
 const DEPLOY = '# 개요\n서비스 안내\n\n## 일정\n릴리스는 매주 화요일 오후 3시다.\n'
 const LEAVE = '# 신청\n연차는 3일 전에 신청한다.\n'
-const TOPICS = [/배포|릴리스|출시/, /연차|휴가/, /VPN|원격/]
+// Orca now hides the marks in this one, so its parts are the only ones the model reads again.
+const TOOLS = '# 도구 {#tools}\n<!-- 숨김 -->\n계산기 안내\n'
 
-for (const path of [served, bin, records, project]) {
+for (const path of [records, project]) {
   mkdirSync(path, { recursive: true })
-}
-
-const pass = (what) => console.log(`PASS ${what}`)
-function expect(what, held, found) {
-  if (!held) {
-    throw new Error(`${what}: ${JSON.stringify(found)}`)
-  }
-}
-async function run(program, args, options = {}) {
-  const result = await runProcess({ program, args, timeoutMs: 60_000, ...options })
-  if (result.code !== 0) {
-    throw new Error(`${program} ${args[0]} failed: ${result.stdout}${result.stderr}`)
-  }
-  return result.stdout
-}
-async function until(what, seconds, check) {
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await delay(200)) {
-    const found = await check()
-    if (found) {
-      return found
-    }
-  }
-  throw new Error(`Timed out: ${what}`)
-}
-async function listen(server, port = 0) {
-  await new Promise((done, failed) =>
-    server.once('error', failed).listen(port, '127.0.0.1', () => done())
-  )
-  return server.address().port
 }
 
 if (phase === 'certificate') {
@@ -73,26 +48,6 @@ if (phase === 'certificate') {
   writeFileSync(join(folder, 'tls-key.pem'), key)
   writeFileSync(join(folder, 'tls-cert.pem'), cert)
   process.exit(0)
-}
-
-/** A repository of one commit holding `files`, served as `team/<name>.git`. */
-async function publish(name, files) {
-  const at = join(folder, 'authored', name)
-  const git = (...args) =>
-    run('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args], {
-      cwd: at
-    })
-  if (!existsSync(at)) {
-    mkdirSync(at, { recursive: true })
-    await git('init', '--quiet', '-b', 'main')
-    await git('init', '--quiet', '--bare', '-b', 'main', join(served, 'team', `${name}.git`))
-  }
-  for (const [file, text] of Object.entries(files)) {
-    writeFileSync(join(at, file), text)
-  }
-  await git('add', '-A')
-  await git('commit', '--quiet', '-m', 'change')
-  await git('push', '--quiet', join(served, 'team', `${name}.git`), 'HEAD:main')
 }
 
 // The path is written in: a terminal host kept from an earlier launch has that launch's environment.
@@ -114,71 +69,6 @@ fs.writeFileSync(file + '.tmp', process.env.OPENCODE_CONFIG_CONTENT || '{}')
 fs.renameSync(file + '.tmp', file); setInterval(() => {}, 60000)
 `
 
-const env = {
-  ...process.env,
-  PATH: `${bin}${delimiter}${process.env.PATH}`,
-  ORCA_BACKGROUND_LAUNCH: '1'
-}
-let desktop
-async function startOrca(extraEnv = {}) {
-  desktop = spawnProcess({
-    program: app,
-    args: appArgs,
-    env: { ...env, ...extraEnv },
-    stdio: 'ignore'
-  })
-  await until('Orca to become ready', 120, () =>
-    runProcess({ program: cli, args: ['status', '--json'], env, timeoutMs: 30_000 }).then(
-      ({ stdout }) => /"reachable":\s*true/.test(stdout),
-      () => false
-    )
-  )
-}
-async function stopOrca() {
-  if (windows) {
-    for (const force of [[], ['/F']]) {
-      await runProcess({ program: 'taskkill.exe', args: [...force, '/IM', 'Orca.exe'] })
-      await delay(3_000)
-    }
-  } else if (desktop) {
-    const ended = new Promise((done) => desktop.once('exit', done))
-    desktop.kill()
-    await ended
-  }
-  desktop = undefined
-}
-
-/** One request over Orca's own local connection, for settings that have no command. */
-async function rpc(method, params = {}) {
-  const { transports, authToken } = JSON.parse(
-    readFileSync(join(userData, 'orca-runtime.json'), 'utf8')
-  )
-  const { endpoint } = transports.find(({ kind }) => ['unix', 'named-pipe'].includes(kind))
-  const answer = await new Promise((done, failed) => {
-    let text = ''
-    const socket = createConnection(endpoint, () =>
-      socket.write(`${JSON.stringify({ id: 'check', authToken, method, params })}\n`)
-    )
-    socket.setTimeout(60_000, () => socket.destroy(new Error(`${method} did not answer`)))
-    socket.setEncoding('utf8').on('error', failed)
-    socket.on('data', (chunk) => {
-      text += String(chunk)
-      for (let end = text.indexOf('\n'); end !== -1; end = text.indexOf('\n')) {
-        const frame = JSON.parse(text.slice(0, end) || '{}')
-        text = text.slice(end + 1)
-        if (frame.id === 'check') {
-          socket.end()
-          done(frame)
-        }
-      }
-    })
-  })
-  if (!answer.ok) {
-    throw new Error(`${method} failed: ${JSON.stringify(answer.error)}`)
-  }
-  return answer.result
-}
-const search = (question) => run(cli, ['wiki', 'search', question], { env })
 const sources = async () => (await rpc('gitSources.list')).sources
 
 async function openCodeConfig() {
@@ -204,25 +94,6 @@ async function openCodeConfig() {
   return JSON.parse(readFileSync(join(records, record), 'utf8'))
 }
 
-const asked = []
-let silent = false
-function answerModel(request, response) {
-  let text = ''
-  request.setEncoding('utf8').on('data', (chunk) => (text += String(chunk)))
-  request.on('end', () => {
-    const { input } = JSON.parse(text)
-    asked.push({ input, authorization: request.headers.authorization })
-    if (silent) {
-      return
-    }
-    const data = input.map((one, index) => ({
-      index,
-      embedding: [...TOPICS.map((topic) => (topic.test(one) ? 1 : 0.1)), 0.1]
-    }))
-    response.end(JSON.stringify({ data }))
-  })
-}
-const documents = () => asked.flatMap(({ input }) => input).filter((text) => text.startsWith('d: '))
 const model = (baseUrl, changed = {}) => ({
   baseUrl,
   preset: 'custom',
@@ -270,11 +141,15 @@ async function seed(gitServer) {
   } else {
     writeFileSync(join(bin, 'opencode'), POSIX_AGENT, { mode: 0o755 })
   }
-  await publish('agents', { 'README.md': 'sample' })
-  await publish('agents.wiki', { '운영-안내.md': DEPLOY, '휴가-규정.md': LEAVE })
-  await publish('second.wiki', { 'Home.md': '# VPN\n원격 접속 안내\n' })
+  await orca.publish('agents', { 'README.md': 'sample' })
+  await orca.publish('agents.wiki', {
+    '운영-안내.md': DEPLOY,
+    '휴가-규정.md': LEAVE,
+    '도구-안내.md': TOOLS
+  })
+  await orca.publish('second.wiki', { 'Home.md': '# VPN\n원격 접속 안내\n' })
 
-  await startOrca()
+  await orca.start()
   await run(cli, ['repo', 'add', '--path', project, '--kind', 'folder', '--json'], { env })
   await rpc('mcpServers.add', {
     source: JSON.stringify({ mcpServers: { notes: { command: 'node', args: ['-e', '0'] } } })
@@ -287,16 +162,19 @@ async function seed(gitServer) {
   const found = await search('화요일')
   expect('The page was not found', found.includes('운영-안내.md'), found)
   const { mcp } = await openCodeConfig()
-  console.log(`NOTE OpenCode in the release before got the MCP server: ${Boolean(mcp?.notes)}`)
-  writeFileSync(
-    stateFile,
-    JSON.stringify({ id: source.id, port: new URL(gitServer.url).port, refs: found })
-  )
-  pass('the release before registered a repository and found its page by keywords')
+  expect('OpenCode in the release before did not get the MCP server', mcp?.notes, mcp)
+  const server = await startModelServer()
+  await rpc('gitSources.wiki.model.save', model(`http://127.0.0.1:${server.port}`))
+  await indexed()
+  const byMeaning = await search(QUESTION)
+  expect('Search by meaning before', byMeaning.includes('검색 방식: 뜻 검색'), byMeaning)
+  orca.keep({ id: source.id, port: new URL(gitServer.url).port, modelPort: server.port })
+  await server.close()
+  pass('the release before registered a wiki and found its page by keywords and by meaning')
 }
 
 async function check(gitServer) {
-  const { id } = JSON.parse(readFileSync(stateFile, 'utf8'))
+  const { id, modelPort } = orca.state()
   const proxied = []
   const proxy = createServer((request, response) => {
     proxied.push(`${request.method} ${request.url}`)
@@ -317,20 +195,25 @@ async function check(gitServer) {
     // The Git server answers at this name, the model servers at others.
     NO_PROXY: 'localhost'
   }
-  let modelServer = createServer(answerModel)
-  const port = await listen(modelServer)
+  let server = await startModelServer(modelPort)
+  const port = server.port
   const url = `http://127.0.0.1:${port}`
   await systemProxy(proxyPort)
-  await startOrca(proxies)
+  await orca.start(proxies)
 
   expect('The repository was lost', (await sources())[0]?.id === id, await sources())
-  const unset = await search('화요일')
+  const kept = await rpc('gitSources.wiki.model.status')
+  expect('The settings were lost', kept.settings?.hasApiKey === true, kept)
+  await indexed()
+  const read = server.documents()
   expect(
-    'Before the settings',
-    unset.includes('키워드 검색 (뜻 검색 모델을 설정하지 않음)') && unset.includes('운영-안내.md'),
-    unset
+    'More than the changed page was read again',
+    read.every((text) => /도구/.test(text)),
+    read
   )
-  pass('the upgrade kept the repository, and keywords find its page')
+  const atOnce = await search(QUESTION)
+  expect('Search after the upgrade', atOnce.includes('검색 방식: 뜻 검색'), atOnce)
+  pass(`the upgrade kept the wiki, settings and index; the model read ${read.length} part(s) again`)
 
   const { mcp, enabled_providers: providers } = await openCodeConfig()
   expect('OpenCode did not get the MCP server', mcp?.notes && providers?.includes('local'), {
@@ -351,7 +234,7 @@ async function check(gitServer) {
     byMeaning.includes('검색 방식: 뜻 검색') && byMeaning.includes('매주 화요일'),
     byMeaning
   )
-  const question = asked.at(-1)
+  const question = server.asked.at(-1)
   expect(
     'The question sent',
     question.input[0] === `q: ${QUESTION}` && question.authorization === `Bearer ${KEY}`,
@@ -375,9 +258,9 @@ async function check(gitServer) {
         key: readFileSync(join(folder, 'tls-key.pem')),
         cert: readFileSync(join(folder, 'tls-cert.pem'))
       },
-      answerModel
+      server.answer
     )
-    const unknown = createSecureServer(createSelfSignedCertForHost(tlsHost), answerModel)
+    const unknown = createSecureServer(createSelfSignedCertForHost(tlsHost), server.answer)
     const securePort = await listen(tls)
     const trusted = await rpc(
       'gitSources.wiki.model.check',
@@ -395,15 +278,12 @@ async function check(gitServer) {
     pass('HTTPS trusts the certificate installed in the system and refuses an unknown one')
   }
 
-  silent = true
+  server.silent = true
   const slow = await search(QUESTION)
   expect('A silent server', slow.includes('모델 서버가 제때 답하지 않음'), slow)
-  silent = false
-  modelServer.closeAllConnections()
-  await new Promise((done) => modelServer.close(done))
-  await stopOrca()
-  asked.length = 0
-  await startOrca(proxies)
+  await server.close()
+  await orca.stop()
+  await orca.start(proxies)
   const status = await rpc('gitSources.wiki.model.status')
   expect('The settings after a restart', status.settings?.hasApiKey === true, status)
   await indexed()
@@ -413,13 +293,12 @@ async function check(gitServer) {
     down.includes('모델 서버에 연결하지 못함') && down.includes('휴가-규정.md'),
     down
   )
-  modelServer = createServer(answerModel)
-  await listen(modelServer, port)
+  server = await startModelServer(port)
   await until('search by meaning to return', 40, async () =>
     (await search(QUESTION)).includes('검색 방식: 뜻 검색')
   )
-  const authorized = asked.every(({ authorization }) => authorization === `Bearer ${KEY}`)
-  expect('After the restart', documents().length === 0 && authorized, asked)
+  const authorized = server.asked.every(({ authorization }) => authorization === `Bearer ${KEY}`)
+  expect('After the restart', server.documents().length === 0 && authorized, server.asked)
   pass('keywords while the server is down, then meaning again, with the saved key and index')
 
   const { source } = await rpc('gitSources.add', {
@@ -442,42 +321,27 @@ async function check(gitServer) {
   pass('removing a repository deletes its index and no other')
   await systemProxy(0)
   proxy.close()
-  modelServer.closeAllConnections()
-  modelServer.close()
+  await server.close()
 }
 
 async function rollback() {
-  const { id } = JSON.parse(readFileSync(stateFile, 'utf8'))
-  await startOrca()
+  const { id, modelPort } = orca.state()
+  const server = await startModelServer(modelPort)
+  await orca.start()
   expect('The repository was lost', (await sources())[0]?.id === id, await sources())
+  await until('search by meaning after going back', 60, async () =>
+    (await search(QUESTION)).includes('검색 방식: 뜻 검색')
+  )
+  await server.close()
   const found = await search('화요일')
   expect('Keywords after going back', found.includes('운영-안내.md'), found)
-  await publish('agents.wiki', { '운영-안내.md': DEPLOY.replace('화요일', '수요일') })
+  await orca.publish('agents.wiki', { '운영-안내.md': DEPLOY.replace('화요일', '수요일') })
   await rpc('gitSources.refresh', { id })
   const refreshed = await search('수요일')
   expect('A refresh after going back', refreshed.includes('운영-안내.md'), refreshed)
-  const skill = readFileSync(skillFile, 'utf8')
-  expect('The skill still describes search by meaning', !skill.includes('뜻 검색'), skill)
-  const list = JSON.stringify(await sources())
+  const list = JSON.stringify((await sources())[0])
   expect('The repository has a problem', !/edited|name-taken/.test(list), list)
-  console.log(
-    `NOTE left behind: ${[keyFile, indexFolder].filter((path) => existsSync(path)).join(', ')}`
-  )
   pass('the release before reads, searches and refreshes the wiki after the upgrade is undone')
 }
 
-const phases = { seed, check, rollback }
-let gitServer
-try {
-  const port = existsSync(stateFile) ? Number(JSON.parse(readFileSync(stateFile, 'utf8')).port) : 0
-  gitServer = await startGitHttpTestServer(served, port)
-  await phases[phase](gitServer)
-} catch (error) {
-  console.error(`FAIL ${phase}: ${error instanceof Error ? error.stack : String(error)}`)
-  process.exitCode = 1
-} finally {
-  await systemProxy(0)
-  await stopOrca()
-  await gitServer?.close()
-}
-process.exit()
+await runPhase(orca, { seed, check, rollback }, phase, () => systemProxy(0))

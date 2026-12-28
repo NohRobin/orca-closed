@@ -4,14 +4,14 @@ name: Verify Windows Build
 # offers a manual run only once this file is on the default branch.
 on:
   push:
-    branches: [shwhdgns/closed8-integration]
+    branches: [shwhdgns/closed9-integration]
   workflow_dispatch:
     inputs:
       release_version:
         description: Version given to the test build in the runner only, so it installs over the latest release
         required: true
         type: string
-        default: 1.4.214-closed.8
+        default: 1.4.214-closed.9
 
 permissions:
   contents: read
@@ -96,7 +96,7 @@ jobs:
         run: >-
           node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
           --config config/vitest.config.ts --maxWorkers=2
-          src/main/git-sources
+          src/main/git-sources src/shared/git-sources
           src/main/plugins/installation/plugin-http-install.test.ts
           src/shared/plugins/installation/plugin-git-install-input.test.ts
           src/main/skills/install
@@ -127,9 +127,46 @@ jobs:
         shell: bash
         run: node config/scripts/desktop-distribution/windows/verify-windows-deleted-watch.mjs
 
+  # Only a job that may write can see a draft release, and this one runs nothing of the repository.
+  docs-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - name: Find the React documents archive among the releases and drafts
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" \
+            --jq 'map(select(any(.assets[]; .name == "react-docs-ko-md.zip")))[0] // empty | .id')
+          echo "found=${id:+yes}" >> "$GITHUB_OUTPUT"
+          [ -n "$id" ] || exit 0
+          mkdir bundle
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" \
+            --jq '.assets[] | select(.name | startswith("react-docs-ko-md.zip")) | "\(.id) \(.name)"' |
+            while read -r asset name; do
+              gh api -H 'Accept: application/octet-stream' \
+                "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "bundle/$name"
+            done
+          cd bundle && sha256sum -c react-docs-ko-md.zip.sha256
+
+      - name: Hand the archive to the Windows job
+        if: steps.find.outputs.found == 'yes'
+        uses: actions/upload-artifact@v7
+        with:
+          name: react-docs-bundle
+          path: bundle
+          if-no-files-found: error
+          retention-days: 1
+
   installed-app:
+    needs: docs-bundle
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -148,7 +185,7 @@ jobs:
       - name: Give this runner's copy the test version
         shell: bash
         env:
-          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
+          TEST_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
         run: |
           npm pkg set "releaseVersion=$TEST_VERSION"
           node config/scripts/build-identity/release-version.cjs
@@ -190,7 +227,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
+          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
         run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
 
       - name: Start and stop an agent in the installed app
@@ -204,11 +241,28 @@ jobs:
             (Join-Path $env:RUNNER_TEMP 'orca-agent') (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
           exit $LASTEXITCODE
 
-      - name: Team wiki search by meaning in the installed app, from the latest release and back to it
+      - name: Get the React documents archive
+        if: ${{ !cancelled() && needs.docs-bundle.outputs.found == 'yes' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: react-docs-bundle
+          path: ${{ runner.temp }}/react-docs-bundle
+
+      - name: Team wiki, its page and repository documents in the installed app, from the latest release and back to it
         if: ${{ !cancelled() }}
         shell: pwsh
-        timeout-minutes: 20
+        timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.8' }}
+          RELEASE_VERSION: ${{ inputs.release_version || '1.4.214-closed.9' }}
+          ORCA_CHECK_DOCS_BUNDLE: ${{ needs.docs-bundle.outputs.found == 'yes' && format('{0}\react-docs-bundle', runner.temp) || '' }}
         run: ./config/scripts/desktop-distribution/windows/verify-windows-wiki-upgrade.ps1
+
+      - name: Keep the pictures of the wiki page
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiki-screens
+          path: ${{ runner.temp }}/orca-wiki/screens
+          if-no-files-found: warn
+          retention-days: 7
