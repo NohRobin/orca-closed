@@ -13,6 +13,7 @@ const APP_RAIL_ITEM_IDS = [
   'tasks',
   'automations',
   'skills',
+  'wiki',
   'plugins',
   'customize',
   'more',

@@ -3,7 +3,12 @@ import { isWikiAddress, wikiAddressOf } from './git-source-address'
 import { gitSourceErrorOf } from './git-source-failure'
 import { readGitSourceCommit, type GitSourceFiles } from './git-source-files'
 import { writeGitSourceSnapshot } from './git-source-snapshot'
-import { createGitSnapshot, releaseGitSnapshot, type StoredGitFetch } from './git-source-store'
+import {
+  createGitSnapshot,
+  gitSnapshotFolder,
+  releaseGitSnapshot,
+  type StoredGitFetch
+} from './git-source-store'
 import { writeGitWikiSnapshot } from './git-wiki-pages'
 
 /** Each half's own outcome; absent for a half this source doesn't use. */
@@ -29,7 +34,12 @@ async function fetchHalf(
 
 /** Downloads what the source uses and hands it to `store`, keeping new snapshots until it's done. */
 export async function downloadGitSource<T>(
-  { url, ref, parts }: { url: string; ref: string; parts: GitSourceParts },
+  {
+    url,
+    ref,
+    parts,
+    wiki: previous
+  }: { url: string; ref: string; parts: GitSourceParts; wiki?: StoredGitFetch },
   store: (fetched: FetchedGitSource) => Promise<T>
 ): Promise<T> {
   const [repository, wiki] = await Promise.all([
@@ -37,7 +47,14 @@ export async function downloadGitSource<T>(
       ? fetchHalf({ url, ref }, (files, folder) => writeGitSourceSnapshot(files, folder, parts))
       : undefined,
     // A branch or tag names the repository's code; the wiki has only its own default branch.
-    parts.wiki ? fetchHalf({ url: wikiAddressOf(url), ref: '' }, writeGitWikiSnapshot) : undefined
+    parts.wiki
+      ? fetchHalf({ url: wikiAddressOf(url), ref: '' }, (files, folder) =>
+          writeGitWikiSnapshot(files, folder, {
+            url,
+            previousFolder: previous?.snapshot ? gitSnapshotFolder(previous.snapshot) : undefined
+          })
+        )
+      : undefined
   ])
   try {
     return await store({ ...(repository ? { repository } : {}), ...(wiki ? { wiki } : {}) })

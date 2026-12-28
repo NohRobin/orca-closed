@@ -27825,5 +27825,69 @@
     "destinationLinkUnconfirmed": "Could not confirm the folder link on the destination host.",
     "sourceLinkUnconfirmed": "The destination was added, but the source link could not be confirmed. Reconnect the source and retry this setup.",
     "folderLinkUpdateRequired": "Update Orca on this host to link folder projects."
+  },
+  "wiki": {
+    "addSource": "Add repository",
+    "backToPage": "Back to page",
+    "choose": "Choose a page to read.",
+    "empty": "Add a team repository with a wiki.",
+    "image": {
+      "gitea": "View in Gitea",
+      "unavailable": "Image unavailable"
+    },
+    "lastRefresh": "Last refreshed {{time}}",
+    "link": {
+      "unavailable": "Link unavailable"
+    },
+    "list": {
+      "failed": "Couldn’t load the wiki.",
+      "label": "Wiki pages"
+    },
+    "loading": "Loading the wiki…",
+    "noWiki": "The wiki is empty or you don’t have permission to read it.",
+    "oldHost": "Update Orca on this host to open its wiki.",
+    "openGitea": "Open in Gitea",
+    "openSettings": "Open settings",
+    "outline": "Contents",
+    "page": {
+      "deleted": "This page was removed from the wiki.",
+      "failed": "Couldn’t load this page."
+    },
+    "previous": "Previous page",
+    "refresh": "Refresh wiki",
+    "refreshFailed": "Couldn’t refresh the wiki.",
+    "refreshing": "Refreshing…",
+    "related": {
+      "incoming": "Links to this page",
+      "more": "{{count}} more",
+      "outgoing": "Links from this page",
+      "sectionPair": "{{from}} ↔ {{to}}",
+      "similar": "Similar pages"
+    },
+    "retry": "Try again",
+    "search": {
+      "clear": "Clear search",
+      "contents": "Page contents",
+      "count": "{{total}} pages found",
+      "failed": "Couldn’t search the wiki.",
+      "method": {
+        "indexing": "By keyword · still indexing",
+        "indexingCount": "By keyword · indexing {{done}} of {{total}}",
+        "keyword": "By keyword",
+        "meaning": "By meaning · closest first",
+        "notSet": "By keyword · search by meaning isn’t set up",
+        "settings": "By keyword · check the model server settings",
+        "unavailable": "By keyword · the model server didn’t answer"
+      },
+      "none": "No page matches. Try other words, or a shorter one.",
+      "pageTop": "Top of the page",
+      "placeholder": "Search the wiki",
+      "searching": "Searching…",
+      "titles": "Page titles"
+    },
+    "settings": {
+      "showButton": "Show Wiki button"
+    },
+    "title": "Wiki"
   }
 }

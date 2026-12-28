@@ -446,7 +446,9 @@ import {
   GitSourcesList,
   GitSourcesReview,
   GitSourcesTarget,
+  GitSourcesWikiImage,
   GitSourcesWikiModel,
+  GitSourcesWikiPage,
   GitSourcesWikiRead,
   GitSourcesWikiSearch
 } from './git-sources-params'
@@ -1534,10 +1536,13 @@ export const RPC_PARAMS_BY_METHOD = {
   'gitSources.refresh': GitSourcesTarget,
   'gitSources.remove': GitSourcesTarget,
   'gitSources.review': GitSourcesReview,
+  'gitSources.wiki.image': GitSourcesWikiImage,
+  'gitSources.wiki.list': GitSourcesList,
   'gitSources.wiki.model.check': GitSourcesWikiModel,
   'gitSources.wiki.model.clear': GitSourcesList,
   'gitSources.wiki.model.save': GitSourcesWikiModel,
   'gitSources.wiki.model.status': GitSourcesList,
+  'gitSources.wiki.page': GitSourcesWikiPage,
   'gitSources.wiki.read': GitSourcesWikiRead,
   'gitSources.wiki.search': GitSourcesWikiSearch,
   'gitea.request': GiteaParams,

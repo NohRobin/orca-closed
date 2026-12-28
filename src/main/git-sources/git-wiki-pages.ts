@@ -4,6 +4,7 @@ import { basename, join } from 'node:path'
 import type { GitSourceWikiChanges } from '../../shared/git-sources/git-sources'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import { GitSourceError } from './git-source-error'
+import { writeWikiImages } from './git-wiki-images'
 import type { GitSourceFiles } from './git-source-files'
 
 const MAX_PAGES = 2_000
@@ -44,8 +45,13 @@ function pageText(bytes: Buffer): string {
   return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
 }
 
-export async function writeGitWikiSnapshot(files: GitSourceFiles, folder: string): Promise<void> {
-  const entries = (await files.list([])).filter(
+export async function writeGitWikiSnapshot(
+  files: GitSourceFiles,
+  folder: string,
+  options?: { url: string; previousFolder?: string }
+): Promise<void> {
+  const tree = await files.list([])
+  const entries = tree.filter(
     ({ path, kind }) => kind === 'file' && /\.md$/i.test(path) && !LAYOUT_PAGE.test(basename(path))
   )
   if (entries.length > MAX_PAGES) {
@@ -60,6 +66,11 @@ export async function writeGitWikiSnapshot(files: GitSourceFiles, folder: string
     return bytes ? [{ path, title: giteaWikiTitle(path), text: pageText(bytes) }] : []
   })
   await writeSkillStateFile(join(folder, 'wiki.json'), { pages })
+  if (options) {
+    await writeWikiImages(files, folder, options.previousFolder, options.url, pages, tree).catch(
+      () => undefined
+    )
+  }
 }
 
 const read = new Map<string, Promise<GitWikiPage[]>>()

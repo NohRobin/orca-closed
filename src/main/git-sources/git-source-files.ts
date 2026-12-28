@@ -29,7 +29,7 @@ export type GitSourceFiles = {
   /** Each object's bytes; null for one past `maxFileBytes`. Throws when all of them pass `maxTotalBytes`. */
   read(
     entries: readonly GitSourceEntry[],
-    limits: { maxFileBytes: number; maxTotalBytes: number }
+    limits: { maxFileBytes: number; maxTotalBytes: number; allowPartial?: boolean }
   ): Promise<Map<string, GitSourceBlob>>
 }
 
@@ -77,7 +77,7 @@ function filesOf(
       parseGitSourceTree(
         await git([...pluginGitTreeArgs(commit, undefined, false), ...paths], TREE_LIMIT_BYTES)
       ),
-    read: async (entries, { maxFileBytes, maxTotalBytes }) => {
+    read: async (entries, { maxFileBytes, maxTotalBytes, allowPartial }) => {
       const objects = [...new Set(entries.map((entry) => entry.object))]
       if (objects.length === 0) {
         return new Map()
@@ -104,11 +104,20 @@ function filesOf(
       if (wanted.some(({ size }) => !Number.isSafeInteger(size))) {
         throw new GitSourceError('failed', 'missing Git object')
       }
-      const small = wanted.filter(({ size }) => size <= maxFileBytes)
-      const total = small.reduce((sum, { size }) => sum + size, 0)
-      if (total > maxTotalBytes) {
-        throw new GitSourceError('too-large')
-      }
+      let total = 0
+      const small = wanted.filter(({ size }) => {
+        if (size > maxFileBytes) {
+          return false
+        }
+        if (total + size > maxTotalBytes) {
+          if (allowPartial) {
+            return false
+          }
+          throw new GitSourceError('too-large')
+        }
+        total += size
+        return true
+      })
       const batch = small.map(({ object, size }) => ({
         kind: 'blob' as const,
         path: '',

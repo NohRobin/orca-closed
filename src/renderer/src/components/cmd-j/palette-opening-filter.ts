@@ -60,7 +60,7 @@ export function worktreeJumpPaletteOpeningFilter(
   let hostId: ExecutionHostId | null | undefined
   if (state.modalData.floatingWorkspaceFocused === true) {
     hostId = getFixedWorkspaceOperationRoute(FLOATING_TERMINAL_WORKTREE_ID)?.executionHostId
-  } else if (sharedBotPending || state.activeView === 'skills') {
+  } else if (sharedBotPending || state.activeView === 'skills' || state.activeView === 'wiki') {
     return EMPTY_PALETTE_FILTER
   } else if (state.activePendingCreationId && selectWorktreeCreationSurfaceShown(state)) {
     hostId = pendingChatAccountOwner(state, state.activePendingCreationId).hostId

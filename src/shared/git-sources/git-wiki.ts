@@ -1,3 +1,4 @@
+import type { GitSourceFetchState } from './git-sources'
 import type { WikiModelFailure } from './wiki-search-model'
 
 /** A part of a page close to the question, whole. */
@@ -14,6 +15,16 @@ export type GitWikiHit = {
   snippet: string
   /** From a search by meaning, the closest one always, and then in the order of closeness. */
   sections?: GitWikiHitSection[]
+  /** Where the page is; only for a search that asks for places. */
+  place?: GitWikiPlace
+}
+
+/** One page of one registered wiki. */
+export type GitWikiPlace = {
+  id: string
+  path: string
+  /** The part a keyword search matched; a search by meaning has `sections`. */
+  match?: GitWikiHitSection
 }
 
 /** Why a search went by keywords. */
@@ -41,3 +52,28 @@ export type GitWikiPageResult = {
 }
 
 export const GIT_WIKI_READ_CHARS = 6_000
+
+/** A registered wiki as the app lists it: the page names, without their text. */
+export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> & {
+  id: string
+  name: string
+  url: string
+  /** Names the downloaded copy, so a page and a list can be told to be of the same one. */
+  version?: string
+  pages: { path: string; title: string }[]
+}
+
+/** One page whole; `text` is null once the wiki no longer has it. */
+export type GitWikiPageView = {
+  version: string
+  text: string | null
+  images?: string[]
+  relations?: WikiRelation[]
+}
+
+export type WikiRelationLocation = { path: string; heading: string; offset: number }
+
+export type WikiRelation = { path: string; title: string } & (
+  | { kind: 'incoming' | 'outgoing'; evidence: WikiRelationLocation & { excerpt: string } }
+  | { kind: 'similar'; evidence: { from: WikiRelationLocation; to: WikiRelationLocation } }
+)

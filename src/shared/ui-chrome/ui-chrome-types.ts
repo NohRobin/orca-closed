@@ -111,6 +111,7 @@ export type TopLevelView =
   | 'automations'
   | 'space'
   | 'skills'
+  | 'wiki'
   | 'plugins'
   | 'artifacts'
   | 'mobile'

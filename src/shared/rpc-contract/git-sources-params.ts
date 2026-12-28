@@ -25,7 +25,23 @@ export const GitSourcesReview = lazyZodSchema(() =>
 )
 
 export const GitSourcesWikiSearch = lazyZodSchema(() =>
-  z.strictObject({ query: z.string().trim().min(1).max(4000) })
+  z.strictObject({
+    query: z.string().trim().min(1).max(4000),
+    /** Also says where each page is, for the app to open; agents have no use for it. */
+    places: z.boolean().optional()
+  })
+)
+
+export const GitSourcesWikiPage = lazyZodSchema(() =>
+  z.strictObject({ id: SourceId, path: z.string().min(1).max(4096) })
+)
+
+export const GitSourcesWikiImage = lazyZodSchema(() =>
+  z.strictObject({
+    id: SourceId,
+    version: z.string().regex(/^r-[a-f0-9]{16}$/),
+    path: z.string().min(1).max(4096)
+  })
 )
 
 const Prefix = lazyZodSchema(() => z.string().max(500))

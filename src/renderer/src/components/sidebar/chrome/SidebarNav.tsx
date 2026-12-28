@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, CalendarClock, Search } from 'lucide-react'
+import { BookOpen, CalendarClock, NotebookText, Search } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
@@ -28,6 +28,12 @@ export function shouldShowSkillsButton(
   settings: Partial<Pick<GlobalSettings, 'showSkillsButton'>> | null | undefined
 ): boolean {
   return settings?.showSkillsButton === true
+}
+
+export function shouldShowWikiButton(
+  settings: Partial<Pick<GlobalSettings, 'showWikiButton'>> | null | undefined
+): boolean {
+  return settings?.showWikiButton !== false
 }
 
 export function shouldShowAgentDashboardButton(
@@ -69,6 +75,7 @@ const SidebarNav = React.memo(function SidebarNav({
   const showSkillsButton = useAppStoreKey('settings', (settings) =>
     shouldShowSkillsButton(settings)
   )
+  const showWikiButton = useAppStoreKey('settings', (settings) => shouldShowWikiButton(settings))
   const automationsActive = activeView === 'automations'
   const appRailVisible = useAppStore(selectAppRailVisible)
   const skillsActive = activeView === 'skills'
@@ -186,6 +193,25 @@ const SidebarNav = React.memo(function SidebarNav({
                 </button>
               </ContextMenuTrigger>
               <HideSidebarMenu onHide={hideAutomationsButton} />
+            </ContextMenu>
+          ) : null}
+          {/* Never the current page here: the wiki shows its own list in this one's place. */}
+          {showWikiButton && !appRailVisible ? (
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <button
+                  type="button"
+                  onClick={appStoreActions.openWikiPage}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
+                >
+                  <NotebookText
+                    className={cn('size-4 shrink-0', SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME)}
+                    strokeWidth={1.75}
+                  />
+                  <span className="flex-1">{t('wiki.title', 'Wiki')}</span>
+                </button>
+              </ContextMenuTrigger>
+              <HideSidebarMenu onHide={() => void updateSettings({ showWikiButton: false })} />
             </ContextMenu>
           ) : null}
           {showAgentDashboardButton ? (

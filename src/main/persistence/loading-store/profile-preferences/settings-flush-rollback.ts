@@ -13,6 +13,7 @@ const trackedSwitches = [
   'showMobileButton',
   'showPluginsButton',
   'showSkillsButton',
+  'showWikiButton',
   'showArtifactsButton',
   'deleteOrcaChatsWithWorkspace',
   'deleteAgentTranscriptsWithWorkspace'

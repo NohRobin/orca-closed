@@ -1,4 +1,7 @@
 import { expect, it } from 'vitest'
+import { wikiLinks } from '../../shared/git-sources/wiki-links'
+import { visitWikiReferences } from '../../shared/git-sources/wiki-markdown'
+import { wikiImageMime } from './git-wiki-images'
 import { giteaWikiTitle } from './git-wiki-pages'
 import { searchGitWiki } from './git-wiki-search'
 
@@ -31,4 +34,32 @@ it('ranks the page a Korean question is about first', () => {
 
 it('finds text typed in a decomposed form', () => {
   expect(found('휴가'.normalize('NFD'))).toEqual(['휴가 규정'])
+})
+
+it('only resolves image references inside the same wiki tree', () => {
+  const resolver = wikiLinks([], 'http://127.0.0.1:3300/git/team/wiki')
+  const images: (string | null)[] = []
+  visitWikiReferences(
+    `
+<img src="/images/a.png" width="80" onerror="alert(1)">
+
+[[images/b.png]]
+
+![Raw](http://127.0.0.1:3300/git/team/wiki/wiki/raw/images/c.png)
+
+![Offsite](https://outside.test/images/d.png)
+![Escape](images/%2e%2e/d.png)
+![Network share](images/%5cserver/d.png)
+![Normalized escape](http://127.0.0.1:3300/git/team/wiki/wiki/raw/tmp/../images/e.png)
+
+<picture><source srcset="https://outside.test/hidden.png"></picture>
+`,
+    (node) => {
+      if (node.type === 'image') {
+        images.push(resolver.imagePath(node.url))
+      }
+    }
+  )
+  expect(images).toEqual(['images/a.png', 'images/b.png', 'images/c.png', null, null, null, null])
+  expect(wikiImageMime(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBeNull()
 })

@@ -27740,5 +27740,69 @@
     "destinationLinkUnconfirmed": "대상 호스트에서 폴더 연결을 확인하지 못했습니다.",
     "sourceLinkUnconfirmed": "대상은 추가되었지만 원본 연결을 확인하지 못했습니다. 원본에 다시 연결한 뒤 이 설정을 다시 시도하세요.",
     "folderLinkUpdateRequired": "폴더 프로젝트를 연결하려면 이 호스트의 Orca를 업데이트하세요."
+  },
+  "wiki": {
+    "addSource": "저장소 추가",
+    "backToPage": "본문으로 돌아가기",
+    "choose": "왼쪽에서 읽을 문서를 고르세요.",
+    "empty": "위키를 사용하는 사내 저장소를 추가하세요.",
+    "image": {
+      "gitea": "Gitea에서 보기",
+      "unavailable": "볼 수 없는 이미지"
+    },
+    "lastRefresh": "마지막 새로고침 {{time}}",
+    "link": {
+      "unavailable": "열 수 없는 링크"
+    },
+    "list": {
+      "failed": "위키를 불러오지 못했습니다.",
+      "label": "위키 문서"
+    },
+    "loading": "위키를 불러오는 중…",
+    "noWiki": "위키가 비어 있거나 볼 권한이 없습니다.",
+    "oldHost": "이 호스트의 Orca를 업데이트하면 위키를 열 수 있습니다.",
+    "openGitea": "Gitea에서 열기",
+    "openSettings": "설정 열기",
+    "outline": "목차",
+    "page": {
+      "deleted": "위키에서 삭제된 문서입니다.",
+      "failed": "문서를 불러오지 못했습니다."
+    },
+    "previous": "이전 문서",
+    "refresh": "위키 새로고침",
+    "refreshFailed": "위키를 새로고침하지 못했습니다.",
+    "refreshing": "새로고침 중…",
+    "related": {
+      "incoming": "이 문서를 링크함",
+      "more": "{{count}}개 더 보기",
+      "outgoing": "이 문서가 링크함",
+      "sectionPair": "{{from}} ↔ {{to}}",
+      "similar": "비슷한 문서"
+    },
+    "retry": "다시 시도",
+    "search": {
+      "clear": "검색어 지우기",
+      "contents": "문서 본문",
+      "count": "문서 {{total}}개 찾음",
+      "failed": "위키를 검색하지 못했습니다.",
+      "method": {
+        "indexing": "키워드 검색 · 색인 만드는 중",
+        "indexingCount": "키워드 검색 · 색인 만드는 중 {{done}}/{{total}}",
+        "keyword": "키워드 검색",
+        "meaning": "뜻 검색 · 가까운 순",
+        "notSet": "키워드 검색 · 뜻 검색 미설정",
+        "settings": "키워드 검색 · 모델 서버 설정 확인",
+        "unavailable": "키워드 검색 · 모델 서버 응답 없음"
+      },
+      "none": "검색 결과가 없습니다. 다른 낱말이나 짧은 표현으로 검색하세요.",
+      "pageTop": "문서 처음",
+      "placeholder": "위키 검색",
+      "searching": "검색 중…",
+      "titles": "문서 제목"
+    },
+    "settings": {
+      "showButton": "위키 버튼 표시"
+    },
+    "title": "위키"
   }
 }

@@ -280,6 +280,19 @@ export function AppearanceWindowSidebarSection({
               </SearchableSetting>
 
               <SearchableSetting
+                title={t('wiki.settings.showButton', 'Show Wiki button')}
+                keywords={['wiki', '위키']}
+              >
+                <SettingsSwitchRow
+                  label={t('wiki.settings.showButton', 'Show Wiki button')}
+                  checked={settings.showWikiButton !== false}
+                  onChange={() =>
+                    updateSettings({ showWikiButton: settings.showWikiButton === false })
+                  }
+                />
+              </SearchableSetting>
+
+              <SearchableSetting
                 title={getShowPinnedWorktreesInGroupsEntry().title}
                 description={getShowPinnedWorktreesInGroupsEntry().description}
                 keywords={getShowPinnedWorktreesInGroupsEntry().keywords}
