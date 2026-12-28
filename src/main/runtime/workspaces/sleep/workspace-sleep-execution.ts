@@ -1,4 +1,3 @@
-import { closeProject } from '../../../project-tools/runner'
 import type { AgentSessionWorkspaceSleepResult } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-workspace-sleep'
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import {
@@ -206,9 +205,6 @@ export async function sleepWorkspace(
     admit && ((sessionId, work) => admit(sessionId, work) || ((refused = true), false))
   try {
     try {
-      if (target.terminalHost.kind === 'self') {
-        await closeProject(worktreeId)
-      }
       stoppedPtyIds = await sleepTerminals(deps, target)
     } catch (error) {
       failure = messageOf(error)

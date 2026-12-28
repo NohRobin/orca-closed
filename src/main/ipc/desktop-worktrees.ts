@@ -1,4 +1,3 @@
-import { registerProjectTools } from '../project-tools/ipc'
 import { app, ipcMain, type BrowserWindow } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -29,7 +28,6 @@ export function registerWorktreeHandlers(
   runtime: OrcaRuntimeService,
   options?: { onWorktreeLifecycle?: (event: RuntimeWorktreeLifecycleEvent) => void }
 ): void {
-  registerProjectTools(store)
   const context: WorktreeIpcContext = {
     mainWindow,
     store,

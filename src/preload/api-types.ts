@@ -1,4 +1,3 @@
-import type { ProjectRequest, ProjectSnapshot } from '../shared/project-tools'
 import type { ClaudeAccountsApi } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
@@ -96,7 +95,6 @@ export type PreloadApi = {
   worktrees: WorktreeApi
   workspaceCleanup: WorkspaceCleanupApi
   workspaceSpace: WorkspaceSpaceApi
-  projectTools?: (request: ProjectRequest) => Promise<ProjectSnapshot>
   workspacePorts: WorkspacePortsApi
   linkPreview: LinkPreviewApi
   pty: PtyApi
