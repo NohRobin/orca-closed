@@ -78,6 +78,34 @@ git config --global credential.http://git.example.internal:3000.allowUnsafeRemot
 - 서버에서 같은 이름으로 모델만 바꾸면 Orca가 알 수 없습니다. **사용 안 함**을 누른 뒤 다시 저장해 색인을 새로 만듭니다.
 - 모델을 설정하지 않았거나, 색인이 끝나지 않았거나, 서버가 응답하지 않으면 키워드로 찾습니다. 서버가 멈추면 처음 한 번만 최대 3초 기다리고, 다시 답할 때까지는 바로 키워드로 찾습니다. `orca wiki search` 결과 첫 줄에 검색 방식과 이유가 나옵니다.
 
+### 모델 서버 준비
+
+vLLM 0.30.0과 LiteLLM 1.115.1에서 KURE-v3로 색인과 검색까지 확인한 설정입니다. CPU에서만 확인했으므로 GPU 서버에서는 먼저 **연결 확인**으로 동작을 확인하세요.
+
+```shell
+vllm serve /models/KURE-v3 --served-model-name KURE-v3 \
+  --runner pooling --convert embed --max-model-len 8192 \
+  --host 0.0.0.0 --port 8000 --api-key "$VLLM_KEY"
+```
+
+Docker로 띄울 때는 `--shm-size 1g`를 줍니다. 기본값으로는 공유 메모리가 모자라 바로 종료됩니다.
+
+```yaml
+model_list:
+  - model_name: nlpai-lab/KURE-v3
+    litellm_params:
+      model: hosted_vllm/KURE-v3
+      api_base: http://vllm.example.internal:8000/v1
+      api_key: os.environ/VLLM_KEY
+    model_info:
+      mode: embedding
+```
+
+- `api_base` 끝에 `/v1`이 꼭 있어야 합니다. 없으면 404 오류가 납니다.
+- `dimensions`는 설정하지 않습니다. vLLM이 요청을 거부합니다.
+- 접두사는 두 서버 어디에도 설정하지 않습니다.
+- 모델 이름이 틀리면 vLLM은 404, LiteLLM은 400 오류를 보냅니다. 둘 다 등록한 이름을 확인하세요.
+
 ## 플러그인
 
 **설정 › 플러그인 › 플러그인 추가 › Git URL에서…** 와 카탈로그 소스에도 같은 주소 규칙을 씁니다. 예: `http://gitea.example.internal:3000/team/plugin`

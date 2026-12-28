@@ -9,7 +9,7 @@ const REASONS: Partial<Record<GitWikiKeywordReason['code'], string>> = {
   'settings-unreadable': '저장한 모델 설정을 읽지 못함',
   'external-address': '모델 주소가 사내 주소로 확인되지 않음',
   'not-found': '모델 서버에서 주소나 모델을 찾지 못함',
-  rejected: '모델 서버가 요청을 거부함',
+  rejected: '모델 서버가 요청을 거부함. 모델 이름을 확인하세요',
   redirect: '모델 서버가 다른 주소로 넘겨 거부함',
   certificate: '모델 서버의 인증서를 확인하지 못함',
   'bad-response': '모델 서버의 답을 읽지 못함',
