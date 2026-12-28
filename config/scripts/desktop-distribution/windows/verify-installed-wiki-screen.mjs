@@ -96,36 +96,38 @@ const article = () => page.locator('article.markdown-body')
 const title = (text) => article().getByRole('heading', { level: 1, name: text, exact: true })
 const row = (key) => page.locator(`[data-wiki-row=${JSON.stringify(key)}]`)
 
-/** Rows follow a scroll later, on a slow computer much later: waits until they fill what is in view. */
-async function rowsDrawn(tree) {
-  for (const end = Date.now() + 20_000; Date.now() < end;) {
-    const view = tree.getBoundingClientRect()
-    const last = Math.min(view.bottom, tree.firstElementChild.getBoundingClientRect().bottom)
-    let filled = view.top
-    for (const one of tree.querySelectorAll('[data-wiki-row]')) {
-      const { top, bottom } = one.getBoundingClientRect()
-      if (top <= filled + 16) {
-        filled = Math.max(filled, bottom)
-      }
-    }
-    if (filled >= last - 16) {
-      return
-    }
-    await new Promise((done) => setTimeout(done, 20))
+/** Whether rows fill what is in view: they follow a scroll later, on a slow computer much later. */
+function rowsDrawn(tree) {
+  const rows = [...tree.querySelectorAll('[data-wiki-row]')]
+  if (rows.length === 0) {
+    return false
   }
-  throw new Error('The rows in view were not drawn')
+  const view = tree.getBoundingClientRect()
+  let filled = view.top
+  for (const one of rows) {
+    const { top, bottom } = one.getBoundingClientRect()
+    if (top <= filled + 16) {
+      filled = Math.max(filled, bottom)
+    }
+  }
+  const last = tree.firstElementChild.getBoundingClientRect().bottom
+  return filled >= Math.min(view.bottom, last) - 16
 }
 /** Finds a row the way the list shows it: only those near the screen exist. */
 async function shownRow(key) {
   const tree = page.getByRole('tree', { name: '위키 문서' })
-  for (let top = 0; (await row(key).count()) === 0; top += 300) {
-    const over = await tree.evaluate((element, y) => {
-      element.scrollTop = y
-      return y > element.scrollHeight
-    }, top)
-    expect(`No row ${key}`, !over, await tree.innerText())
-    await tree.evaluate(rowsDrawn)
-  }
+  await until(`the row ${key}`, 60, async () => {
+    for (let top = 0, over = false; !over; top += 300) {
+      if ((await row(key).count()) > 0) {
+        return true
+      }
+      over = await tree.evaluate((element, y) => {
+        element.scrollTop = y
+        return y > element.scrollHeight
+      }, top)
+      await until('the rows in view', 20, () => tree.evaluate(rowsDrawn))
+    }
+  })
   return row(key)
 }
 async function openPage(id, path, inFolder) {
