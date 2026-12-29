@@ -14,6 +14,7 @@ import {
   claudeCliFlagSupport
 } from '../cli-capabilities/claude-cli-flag-support'
 import { defaultClaudeConfigDir } from '../structured/launch/claude-config-dir-pin'
+import { internalPathOrNull } from '../../filesystem/internal-path-check'
 import { claudeManagedSettingsDir, claudeManagedSettingsFile } from './claude-managed-settings-file'
 
 const MAX_POLICY_FILE_BYTES = 4 * 1024 * 1024
@@ -221,9 +222,12 @@ export function createClaudeSideloadPolicyReader(
 
   const readManagedFilesPolicy = async (
     managedFile: string,
-    dropInDir: string
+    managedDropInDir: string,
+    env: NodeJS.ProcessEnv
   ): Promise<boolean> => {
-    if (!(await isWslBlockedPath(dropInDir))) {
+    const internal = (path: string) => internalPathOrNull(path, { env, platform })
+    const dropInDir = await internal(managedDropInDir)
+    if (dropInDir !== null && !(await isWslBlockedPath(dropInDir))) {
       let entries: string[] = []
       try {
         entries = (await readdir(dropInDir))
@@ -241,7 +245,8 @@ export function createClaudeSideloadPolicyReader(
           if (decided !== undefined) {
             return decided
           }
-          return readJsonPolicyFile(join(dropInDir, name))
+          const dropIn = await internal(join(dropInDir, name))
+          return dropIn === null ? undefined : readJsonPolicyFile(dropIn)
         },
         Promise.resolve(undefined)
       )
@@ -249,7 +254,8 @@ export function createClaudeSideloadPolicyReader(
         return dropInValue
       }
     }
-    return (await readJsonPolicyFile(managedFile)) === true
+    const file = await internal(managedFile)
+    return file !== null && (await readJsonPolicyFile(file)) === true
   }
 
   const readMacOsMemoized = (): Promise<boolean> => {
@@ -288,7 +294,7 @@ export function createClaudeSideloadPolicyReader(
 
     const managedFile = claudeManagedSettingsFile(env, platform)
     const managedDropInDir = join(claudeManagedSettingsDir(env, platform), 'managed-settings.d')
-    const checks: Promise<boolean>[] = [readManagedFilesPolicy(managedFile, managedDropInDir)]
+    const checks: Promise<boolean>[] = [readManagedFilesPolicy(managedFile, managedDropInDir, env)]
     if (!query.machineOnly) {
       checks.push(
         readJsonPolicyFile(join(configDir, 'remote-settings.json')).then((v) => v === true)

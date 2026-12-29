@@ -5,12 +5,15 @@ import type {
   ClaudeSystemDefaultSignInIssue
 } from '../../../shared/agent-accounts/managed-account-types'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { claudeManagedSettingsFile } from '../../claude/configuration/claude-managed-settings-file'
+import { readableClaudeManagedSettingsFile } from '../../claude/configuration/claude-managed-settings-file'
 import { CLAUDE_NON_SUBSCRIPTION_ENV } from '../../claude/structured/lifecycle/claude-structured-acquisition-message'
 import { fileStatSignature } from '../../filesystem/file-stat-signature'
 import { agentModelCatalogStore } from '../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import { claudeUsesNonSubscriptionAuth } from '../../rate-limits/providers/claude/claude-non-subscription-auth'
-import { readClaudeSettingsFile } from '../../rate-limits/providers/claude/claude-settings-proxy'
+import {
+  readClaudeManagedSettings,
+  readClaudeSettingsFile
+} from '../../rate-limits/providers/claude/claude-settings-proxy'
 import {
   parseClaudeOAuthCredentialsJson,
   type ClaudeOAuthCredentialReadResult
@@ -117,7 +120,9 @@ async function defaultIsNonSubscriptionAuth(configDir: string): Promise<boolean>
   const stateFile = await claudeStateFileAsync(userDir)
   const [userSig, managedSig, stateSig] = await Promise.all([
     optionalStatSignature(join(configDir, 'settings.json')),
-    optionalStatSignature(claudeManagedSettingsFile()),
+    readableClaudeManagedSettingsFile().then((file) =>
+      file === null ? 'refused' : optionalStatSignature(file)
+    ),
     optionalStatSignature(stateFile)
   ])
   const cacheKey = `${userSig}\0${managedSig}\0${stateSig}\0${authEnvSignature(process.env, loginEnv)}`
@@ -136,7 +141,7 @@ async function defaultIsNonSubscriptionAuth(configDir: string): Promise<boolean>
 async function hasSettingsOAuthToken(configDir: string): Promise<boolean> {
   const [user, managed] = await Promise.all([
     readClaudeSettingsFile(join(configDir, 'settings.json')),
-    readClaudeSettingsFile(claudeManagedSettingsFile())
+    readClaudeManagedSettings()
   ])
   return [user.env, managed.env].some((env) => {
     const token = readEnvValue(env, 'CLAUDE_CODE_OAUTH_TOKEN')

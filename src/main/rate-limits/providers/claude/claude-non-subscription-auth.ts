@@ -2,12 +2,11 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { CLAUDE_NON_SUBSCRIPTION_ENV } from '../../../claude/structured/lifecycle/claude-structured-acquisition-message'
 import { readClaudeGlobalConfig } from '../../../claude/configuration/claude-global-config'
-import { claudeManagedSettingsFile } from '../../../claude/configuration/claude-managed-settings-file'
 import { withoutRejectedClaudeApiKey } from '../../../claude/configuration/claude-rejected-api-key'
 import { readUserClaudeConfigDir } from '../../../claude-accounts/profiles/claude-profile-paths'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { hostShellEnvironment } from '../../../runtime/agent-session/environment/structured-agent-shell-environment'
-import { readClaudeSettingsFile } from './claude-settings-proxy'
+import { readClaudeManagedSettings, readClaudeSettingsFile } from './claude-settings-proxy'
 
 // An OAuth token is a subscription login, which the fetch handles before this check.
 const BILLING_ENV = [
@@ -31,7 +30,7 @@ export async function claudeUsesNonSubscriptionAuth(
     readClaudeSettingsFile(
       join(configDir || userDir || join(homedir(), '.claude'), 'settings.json')
     ),
-    readClaudeSettingsFile(claudeManagedSettingsFile(launchEnv)),
+    readClaudeManagedSettings(launchEnv),
     readClaudeGlobalConfig(configEnv)
   ])
   if (

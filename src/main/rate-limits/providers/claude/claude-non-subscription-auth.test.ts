@@ -17,7 +17,7 @@ vi.mock('../../../claude-accounts/profiles/routing/claude-profile-installed-rout
   getClaudeProfileRouter: () => ({ userConfigDir: () => host.routerConfigDir })
 }))
 vi.mock('../../../claude/configuration/claude-managed-settings-file', () => ({
-  claudeManagedSettingsFile: (env?: NodeJS.ProcessEnv) =>
+  readableClaudeManagedSettingsFile: async (env?: NodeJS.ProcessEnv) =>
     env?.CLAUDE_CODE_MANAGED_SETTINGS_PATH ?? host.managedFile
 }))
 vi.mock('../../../runtime/agent-session/environment/structured-agent-shell-environment', () => ({

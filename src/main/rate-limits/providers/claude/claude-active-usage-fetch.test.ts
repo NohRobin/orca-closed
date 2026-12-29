@@ -14,7 +14,7 @@ vi.mock('./claude-oauth-credentials', () => ({
 
 const managed = vi.hoisted(() => ({ file: '' }))
 vi.mock('../../../claude/configuration/claude-managed-settings-file', () => ({
-  claudeManagedSettingsFile: () => managed.file
+  readableClaudeManagedSettingsFile: async () => managed.file
 }))
 
 let configDir: string

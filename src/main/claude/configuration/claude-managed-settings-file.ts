@@ -1,4 +1,5 @@
 import { dirname, join } from 'node:path'
+import { internalPathOrNull } from '../../filesystem/internal-path-check'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
 
 /** Claude's machine-wide managed settings folder (honoring `CLAUDE_CODE_MANAGED_SETTINGS_PATH`). */
@@ -37,3 +38,10 @@ export function claudeManagedSettingsFile(
   }
   return join(claudeManagedSettingsDir(env, platform), 'managed-settings.json')
 }
+
+/** The file to read for `claudeManagedSettingsFile`; null when its path could leave the company network. */
+export const readableClaudeManagedSettingsFile = (
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform
+): Promise<string | null> =>
+  internalPathOrNull(claudeManagedSettingsFile(env, platform), { env, platform })

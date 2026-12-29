@@ -16,7 +16,10 @@ import {
 import { resolveAgentCliUpdateMode } from '../../shared/updater/agent-cli-update-mode'
 import { withoutByteOrderMark } from '../../shared/text/byte-order-mark'
 import { resolveClaudeGlobalConfigFileAsync } from '../claude/configuration/claude-folder-trust-file-async'
-import { claudeManagedSettingsFile } from '../claude/configuration/claude-managed-settings-file'
+import {
+  claudeManagedSettingsFile,
+  readableClaudeManagedSettingsFile
+} from '../claude/configuration/claude-managed-settings-file'
 import type { AgentCliLookupResult } from './agent-cli-cached-lookup'
 import type { AgentCliUpdateSettings, OwnAgentCli } from './agent-cli-own-install'
 
@@ -135,6 +138,7 @@ export async function isAgentCliAutoUpdateEligible({
     }
     const managed = claudeManagedSettingsFile()
     return (
+      (await readableClaudeManagedSettingsFile()) !== null &&
       (await absent(managed)) &&
       (await absent(join(dirname(managed), 'managed-settings.d'))) &&
       (await permitsUpdates(join(home, '.claude/settings.json'))) &&

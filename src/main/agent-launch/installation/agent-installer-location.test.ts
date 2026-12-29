@@ -3,15 +3,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  ORCA_AGENT_INSTALLER_LOCATION_ENV,
-  ORCA_CLAUDE_INSTALLER_LOCATION_ENV,
-  ORCA_MANAGED_SETTINGS_PATH_ENV,
-  ORCA_OPENCODE_INSTALLER_LOCATION_ENV,
   openAgentInstallerLocation,
   resolveAgentInstallerLocation,
   validateInstallerLocation,
   type AgentInstallerLocationOpener
 } from './agent-installer-location'
+import {
+  ORCA_AGENT_INSTALLER_LOCATION_ENV,
+  ORCA_CLAUDE_INSTALLER_LOCATION_ENV,
+  ORCA_MANAGED_SETTINGS_PATH_ENV,
+  ORCA_OPENCODE_INSTALLER_LOCATION_ENV
+} from './agent-installer-settings'
 
 describe('agent-installer-location', () => {
   let root = ''

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isAgentCliAutoUpdateEligible } from './agent-cli-auto-update-admission'
 
 vi.mock('../claude/configuration/claude-managed-settings-file', () => ({
-  claudeManagedSettingsFile: () => join(root, 'managed-settings.json')
+  claudeManagedSettingsFile: () => join(root, 'managed-settings.json'),
+  readableClaudeManagedSettingsFile: async () => join(root, 'managed-settings.json')
 }))
 
 let root: string

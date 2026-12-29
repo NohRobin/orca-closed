@@ -9,7 +9,7 @@ import {
   normalizeProxyUrl,
   type NetworkProxySettings
 } from '../../../../shared/network/network-proxy'
-import { claudeManagedSettingsFile } from '../../../claude/configuration/claude-managed-settings-file'
+import { readableClaudeManagedSettingsFile } from '../../../claude/configuration/claude-managed-settings-file'
 
 const settingsSchema = lazyZodSchema(() =>
   z.object({
@@ -40,6 +40,13 @@ export async function readClaudeSettingsFile(path: string): Promise<ClaudeSettin
   } catch {
     return { env: {} }
   }
+}
+
+export async function readClaudeManagedSettings(
+  env?: NodeJS.ProcessEnv
+): Promise<ClaudeSettingsFile> {
+  const file = await readableClaudeManagedSettingsFile(env)
+  return file === null ? { env: {} } : readClaudeSettingsFile(file)
 }
 
 // Windows env names are case-insensitive, so a later layer's HTTPS_PROXY replaces an earlier https_proxy.
@@ -76,7 +83,7 @@ export async function readClaudeSettingsProxy(
 ): Promise<NetworkProxySettings | null> {
   const [user, managed] = await Promise.all([
     readClaudeSettingsFile(join(configDir, 'settings.json')),
-    readClaudeSettingsFile(claudeManagedSettingsFile())
+    readClaudeManagedSettings()
   ])
   const settingsEnv = layerEnv(user.env, managed.env)
   if (!Object.keys(settingsEnv).some((key) => CLAUDE_PROXY_ENV_KEYS.has(key))) {

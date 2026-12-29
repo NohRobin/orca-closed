@@ -7,6 +7,7 @@ import { parseJsonWithoutByteOrderMark } from '../../../shared/text/byte-order-m
 import { resolveClaudeSettingsFilePath } from '../configuration/claude-user-settings-file'
 import { resolveClaudeGlobalConfigFileAsync } from '../configuration/claude-folder-trust-file-async'
 import { claudeManagedSettingsDir } from '../configuration/claude-managed-settings-file'
+import { checkInternalPath } from '../../filesystem/internal-path-check'
 import type { ClaudeEnvLayer } from './claude-endpoint-policy'
 
 /** Throws on text Claude Code might read differently, so an unknown address is never assumed. */
@@ -67,9 +68,24 @@ async function managedSettingsFiles(
     claudeManagedSettingsDir({ ...env, CLAUDE_CODE_MANAGED_SETTINGS_PATH: undefined }, platform),
     claudeManagedSettingsDir(env, platform)
   ]
+  // Throws for a path that could leave the company network: Claude Code would open it itself.
+  const internal = async (path: string): Promise<string> => {
+    const checked = await checkInternalPath(path, { env, platform })
+    if (!checked.ok) {
+      throw new Error('Claude Code managed settings are outside the company network')
+    }
+    return checked.path
+  }
   const files = await Promise.all(
     [...new Set(folders)].map(async (folder) => {
-      const dropIns = await readdir(join(folder, 'managed-settings.d')).catch(() => [])
+      const dropIns = await readdir(await internal(join(folder, 'managed-settings.d'))).catch(
+        (error: unknown) => {
+          if (isDefinitiveAbsence(error)) {
+            return []
+          }
+          throw error
+        }
+      )
       return [
         join(folder, 'managed-settings.json'),
         ...dropIns
@@ -79,7 +95,7 @@ async function managedSettingsFiles(
       ]
     })
   )
-  return files.flat()
+  return Promise.all(files.flat().map(internal))
 }
 
 /** Every settings source a local Claude Code merges, lowest precedence first. */

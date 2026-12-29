@@ -9,7 +9,10 @@ import { withoutByteOrderMark } from '../../../shared/text/byte-order-mark'
 import type { ManagedRuntime, ManagedRuntimePin } from '../../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../../node-runtime/managed-runtime-latest-release'
 import { requireRuntimeAnswersVersion } from '../../node-runtime/managed-runtime-version-check'
-import { claudeManagedSettingsFile } from '../configuration/claude-managed-settings-file'
+import {
+  claudeManagedSettingsFile,
+  readableClaudeManagedSettingsFile
+} from '../configuration/claude-managed-settings-file'
 
 const channelSettingsSchema = lazyZodSchema(() =>
   z.object({
@@ -26,16 +29,20 @@ export function claudeUpdateChannel(
   platform: NodeJS.Platform = process.platform
 ): Promise<ClaudeUpdateChannel> {
   const configDir = env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
-  const files = [join(configDir, 'settings.json'), claudeManagedSettingsFile(env, platform)]
-  const key = JSON.stringify(files)
+  const userFile = join(configDir, 'settings.json')
+  const key = JSON.stringify([userFile, claudeManagedSettingsFile(env, platform)])
   const pending = channelReads.get(key)
   if (pending) {
     return pending
   }
   // Keep raw reads shared until settlement even when their release lookup is cancelled.
   const read = Promise.all(
-    files.map(async (path) => {
+    [userFile, readableClaudeManagedSettingsFile(env, platform)].map(async (file) => {
       try {
+        const path = await file
+        if (path === null) {
+          return undefined
+        }
         return channelSettingsSchema.safeParse(
           JSON.parse(withoutByteOrderMark(await readFile(path, 'utf8')))
         ).data?.autoUpdatesChannel

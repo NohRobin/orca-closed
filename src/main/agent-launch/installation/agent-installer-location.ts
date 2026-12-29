@@ -1,47 +1,26 @@
-import { readFile, stat } from 'node:fs/promises'
-import { dirname, isAbsolute, join, win32 } from 'node:path'
-import { z } from 'zod'
+import { stat } from 'node:fs/promises'
+import { isAbsolute, win32 } from 'node:path'
 import type {
   AgentInstallerLocationInfo,
   AgentInstallerOpenResult
 } from '../../../shared/agent-launch/installation/agent-installer-location-types'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
-import { withoutByteOrderMark } from '../../../shared/text/byte-order-mark'
-import { claudeManagedSettingsFile } from '../../claude/configuration/claude-managed-settings-file'
 import { inspectLinkedFile } from '../../ipc/shell/linked-file-inspection'
+import {
+  checkInternalPath,
+  uncHostOf,
+  uncHostRefusal,
+  type InternalPathOptions
+} from '../../filesystem/internal-path-check'
 import {
   isInternalModelUrl,
   systemHostAddresses,
   type HostAddressLookup
 } from '../../opencode/provider-guard/internal-model-host'
-
-export const ORCA_MANAGED_SETTINGS_PATH_ENV = 'ORCA_MANAGED_SETTINGS_PATH'
-export const ORCA_AGENT_INSTALLER_LOCATION_ENV = 'ORCA_AGENT_INSTALLER_LOCATION'
-export const ORCA_CLAUDE_INSTALLER_LOCATION_ENV = 'ORCA_CLAUDE_INSTALLER_LOCATION'
-export const ORCA_OPENCODE_INSTALLER_LOCATION_ENV = 'ORCA_OPENCODE_INSTALLER_LOCATION'
-
-type SupportedInstallerAgent = 'claude' | 'opencode'
-
-const orcaManagedSettingsSchema = lazyZodSchema(() =>
-  z.object({
-    agentInstallerLocations: z
-      .object({
-        default: z.string().optional(),
-        claude: z.string().optional(),
-        opencode: z.string().optional(),
-        opencode2: z.string().optional()
-      })
-      .optional(),
-    env: z.record(z.string(), z.string()).optional()
-  })
-)
-
-const claudeManagedEnvSchema = lazyZodSchema(() =>
-  z.object({
-    env: z.record(z.string(), z.string()).optional()
-  })
-)
+import {
+  readRawConfiguredInstallerLocation,
+  RefusedSettingsPath,
+  type SupportedInstallerAgent
+} from './agent-installer-settings'
 
 function normalizeInstallerAgent(agent: string | undefined): SupportedInstallerAgent | null {
   if (agent === 'claude') {
@@ -53,120 +32,10 @@ function normalizeInstallerAgent(agent: string | undefined): SupportedInstallerA
   return null
 }
 
-/** Machine-wide Orca administrator settings file (honoring `ORCA_MANAGED_SETTINGS_PATH`). */
-export function orcaManagedSettingsFile(
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform
-): string {
-  const override = readEnvironmentVariable(env, ORCA_MANAGED_SETTINGS_PATH_ENV, platform)?.trim()
-  if (override) {
-    return override.toLowerCase().endsWith('.json')
-      ? override
-      : join(override, 'managed-settings.json')
-  }
-  if (platform === 'darwin') {
-    return '/Library/Application Support/Orca/managed-settings.json'
-  }
-  if (platform === 'win32') {
-    const programData = readEnvironmentVariable(env, 'PROGRAMDATA', platform) || 'C:\\ProgramData'
-    return join(programData, 'Orca', 'managed-settings.json')
-  }
-  return '/etc/orca/managed-settings.json'
-}
-
-export function orcaManagedSettingsDir(
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform
-): string {
-  return dirname(orcaManagedSettingsFile(env, platform))
-}
-
-async function readJsonFile(path: string): Promise<unknown> {
-  try {
-    return JSON.parse(withoutByteOrderMark(await readFile(path, 'utf8')))
-  } catch {
-    return null
-  }
-}
-
-function readAgentEnvInstallerLocation(
-  env: Readonly<Record<string, string | undefined>>,
-  agent: SupportedInstallerAgent,
-  platform: NodeJS.Platform
-): string | null {
-  const specificKey =
-    agent === 'claude' ? ORCA_CLAUDE_INSTALLER_LOCATION_ENV : ORCA_OPENCODE_INSTALLER_LOCATION_ENV
-  const specific = readEnvironmentVariable(env, specificKey, platform)?.trim()
-  if (specific) {
-    return specific
-  }
-  const shared = readEnvironmentVariable(env, ORCA_AGENT_INSTALLER_LOCATION_ENV, platform)?.trim()
-  return shared || null
-}
-
-async function readRawConfiguredInstallerLocation(
-  agent: SupportedInstallerAgent,
-  env: NodeJS.ProcessEnv,
-  platform: NodeJS.Platform
-): Promise<string | null> {
-  const fromEnv = readAgentEnvInstallerLocation(env, agent, platform)
-  if (fromEnv) {
-    return fromEnv
-  }
-
-  const orcaRaw = await readJsonFile(orcaManagedSettingsFile(env, platform))
-  const orcaParsed = orcaManagedSettingsSchema.safeParse(orcaRaw)
-  if (orcaParsed.success) {
-    const locations = orcaParsed.data.agentInstallerLocations
-    const fromLocations =
-      (agent === 'claude'
-        ? locations?.claude
-        : (locations?.opencode ?? locations?.opencode2)
-      )?.trim() || locations?.default?.trim()
-    if (fromLocations) {
-      return fromLocations
-    }
-    if (orcaParsed.data.env) {
-      const fromManagedEnv = readAgentEnvInstallerLocation(orcaParsed.data.env, agent, platform)
-      if (fromManagedEnv) {
-        return fromManagedEnv
-      }
-    }
-  }
-
-  if (agent === 'claude') {
-    const claudeRaw = await readJsonFile(claudeManagedSettingsFile(env, platform))
-    const claudeParsed = claudeManagedEnvSchema.safeParse(claudeRaw)
-    if (claudeParsed.success && claudeParsed.data.env) {
-      const fromClaudeManagedEnv = readAgentEnvInstallerLocation(
-        claudeParsed.data.env,
-        agent,
-        platform
-      )
-      if (fromClaudeManagedEnv) {
-        return fromClaudeManagedEnv
-      }
-    }
-  }
-
-  return null
-}
-
-function extractUncHost(rawPath: string): string | null {
-  const match = /^(?:\\\\|\/\/)([^\\/]+)[\\/][^\\/]+/.exec(rawPath)
-  if (!match) {
-    return null
-  }
-  const host = match[1].trim()
-  // Reject extended device prefixes like \\?\ or \\.\ as UNC hostnames.
-  if (!host || host === '?' || host === '.') {
-    return null
-  }
-  return host
-}
+type InstallerLocationOptions = InternalPathOptions & { env?: NodeJS.ProcessEnv }
 
 function isAbsoluteLocalOrUncPath(rawPath: string, platform: NodeJS.Platform): boolean {
-  if (extractUncHost(rawPath) !== null) {
+  if (uncHostOf(rawPath) !== null) {
     return true
   }
   if (platform === 'win32') {
@@ -220,16 +89,11 @@ export async function validateInstallerLocation(
     return { ok: false, reason: 'invalid-location' }
   }
 
-  const uncHost = extractUncHost(trimmed)
+  const uncHost = uncHostOf(trimmed)
   if (uncHost !== null) {
-    // Windows reads `host@SSL` or `host@80` as a web share on `host`; a URL would check what follows the @.
-    if (!/^(?:[\p{L}\p{N}._-]+|[\da-f:.]+)$/iu.test(uncHost)) {
-      return { ok: false, reason: 'invalid-location' }
-    }
-    const hostUrl = uncHost.includes(':') ? `http://[${uncHost}]/` : `http://${uncHost}/`
-    const internal = await isInternalModelUrl(hostUrl, env, resolveHost)
-    if (!internal) {
-      return { ok: false, reason: 'external-address' }
+    const refusal = await uncHostRefusal(uncHost, env, resolveHost)
+    if (refusal) {
+      return { ok: false, reason: refusal }
     }
     return { ok: true, kind: 'path', location: trimmed }
   }
@@ -243,11 +107,7 @@ export async function validateInstallerLocation(
 
 export async function resolveAgentInstallerLocation(
   agent: string | undefined,
-  options: {
-    env?: NodeJS.ProcessEnv
-    platform?: NodeJS.Platform
-    resolveHost?: HostAddressLookup
-  } = {}
+  options: InstallerLocationOptions = {}
 ): Promise<AgentInstallerLocationInfo> {
   const normalized = normalizeInstallerAgent(agent)
   if (!normalized) {
@@ -255,7 +115,15 @@ export async function resolveAgentInstallerLocation(
   }
   const env = options.env ?? process.env
   const platform = options.platform ?? process.platform
-  const raw = await readRawConfiguredInstallerLocation(normalized, env, platform)
+  let raw: string | null
+  try {
+    raw = await readRawConfiguredInstallerLocation(normalized, { ...options, env, platform })
+  } catch (error) {
+    if (error instanceof RefusedSettingsPath) {
+      return { configured: false, rejectedReason: error.reason }
+    }
+    throw error
+  }
   if (!raw) {
     return { configured: false }
   }
@@ -283,11 +151,7 @@ export type AgentInstallerLocationOpener = {
 export async function openAgentInstallerLocation(
   agent: string | undefined,
   opener: AgentInstallerLocationOpener,
-  options: {
-    env?: NodeJS.ProcessEnv
-    platform?: NodeJS.Platform
-    resolveHost?: HostAddressLookup
-  } = {}
+  options: InstallerLocationOptions = {}
 ): Promise<AgentInstallerOpenResult> {
   const resolved = await resolveAgentInstallerLocation(agent, options)
   if (!resolved.configured) {
@@ -306,9 +170,13 @@ export async function openAgentInstallerLocation(
     }
   }
 
+  const checked = await checkInternalPath(resolved.location, options)
+  if (!checked.ok) {
+    return { ok: false, reason: checked.reason }
+  }
   let stats
   try {
-    stats = await stat(resolved.location)
+    stats = await stat(checked.path)
   } catch {
     return { ok: false, reason: 'not-found' }
   }
