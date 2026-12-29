@@ -22,6 +22,9 @@ export type WikiDocs = {
 /** Where pages come from: a repository's wiki, or with `docs` its own Markdown files. */
 export type WikiOrigin = { url: string; docs?: WikiDocs }
 
+/** The name of the page a wiki or a documents folder opens with. */
+export const wikiHomeName = ({ docs }: { docs?: unknown }): string => (docs ? 'readme' : 'home')
+
 export type WikiLinkTarget =
   | { kind: 'page'; path: string; anchor?: string }
   | { kind: 'anchor'; anchor: string }

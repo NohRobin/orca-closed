@@ -1,5 +1,6 @@
 import type { GitWikiListed } from '../../../../../shared/git-sources/git-wiki'
-import { wikiHomeName, wikiPageName, wikiTitleParts, type WikiPageRef } from '../wiki-place'
+import { wikiHomeName } from '../../../../../shared/git-sources/wiki-links'
+import { wikiPageName, wikiTitleParts, type WikiPageRef } from '../wiki-place'
 
 export type WikiTreeNode = {
   key: string

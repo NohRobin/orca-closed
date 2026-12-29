@@ -1,5 +1,6 @@
 import type {
   GitWikiHit,
+  GitWikiLeftOut,
   GitWikiPageResult,
   GitWikiSearchResult
 } from '../../shared/git-sources/git-wiki'
@@ -35,17 +36,34 @@ function hitText({ ref, title, snippet, sections }: GitWikiHit): string {
     : `\n${title}\n  ref: ${ref}\n  ${snippet}`
 }
 
+/** Told with the results, so an agent doesn't take a wiki with pages missing for the whole of it. */
+function leftOutLines(leftOut: readonly GitWikiLeftOut[] = []): string[] {
+  return leftOut.map(({ name, pages, oversized }) => {
+    const reason =
+      oversized === undefined
+        ? '크기 제한을 넘음'
+        : [
+            oversized > 0 ? `문서 하나의 크기 제한을 넘음 ${oversized}개` : '',
+            pages > oversized ? `전체 한도를 넘음 ${pages - oversized}개` : ''
+          ]
+            .filter(Boolean)
+            .join(', ')
+    return `빠진 문서: ${name} 위키의 문서 ${pages}개는 받지 못해 여기서 찾거나 읽을 수 없음 (${reason}). Gitea에서 확인하세요.`
+  })
+}
+
 function searchText(result: GitWikiSearchResult): string {
   const { hits, titles } = result
   return [
     ...wikiSearchMethodLine(result),
+    ...leftOutLines(result.leftOut),
     ...(hits.length > 0
       ? [MATERIAL, ...hits.map(hitText)]
       : [`No page matches. Try other words from these page titles: ${titles.join(', ')}`])
   ].join('\n')
 }
 
-function pageText({ title, ref, text, nextOffset }: GitWikiPageResult): string {
+function pageText({ title, ref, text, nextOffset, leftOut }: GitWikiPageResult): string {
   return [
     MATERIAL,
     `Page: ${title} (${ref})`,
@@ -53,7 +71,8 @@ function pageText({ title, ref, text, nextOffset }: GitWikiPageResult): string {
     text,
     ...(nextOffset === undefined
       ? []
-      : ['', `[More follows. Read on with: wiki read "${ref}" --offset ${nextOffset}]`])
+      : ['', `[More follows. Read on with: wiki read "${ref}" --offset ${nextOffset}]`]),
+    ...(leftOut ? ['', `[${leftOutLines([leftOut])[0]}]`] : [])
   ].join('\n')
 }
 

@@ -3,6 +3,7 @@
 import {
   GIT_WIKI_READ_CHARS,
   type GitWikiHit,
+  type GitWikiLeftOut,
   type GitWikiListed,
   type GitWikiPageResult,
   type GitWikiPageView,
@@ -14,29 +15,44 @@ import { readWikiImageIndex, readWikiImagePart } from './git-wiki-images'
 import { wikiRelations } from './git-wiki-relations'
 import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
-import {
-  readGitWikiDownload,
-  readGitWikiSnapshot,
-  wikiPageSource,
-  type GitWikiPage
-} from './git-wiki-pages'
+import { readGitWikiDownload, wikiPageSource, type GitWikiPage } from './git-wiki-pages'
 import { keywordMatch, searchGitWiki, type SearchablePage } from './git-wiki-search'
 import { searchWikisByMeaning } from './wiki-search/wiki-semantic-search'
 
 const MAX_TITLES = 30
 
-type DownloadedWiki = { id: string; name: string; pages: GitWikiPage[] }
+type DownloadedWiki = {
+  id: string
+  name: string
+  pages: GitWikiPage[]
+  leftOut?: GitWikiLeftOut
+}
 
 async function readWikis(): Promise<DownloadedWiki[]> {
   const wikis = (await readGitSources()).filter(({ parts, wiki }) => parts.wiki && wiki.snapshot)
   const names = wikis.map(({ name }) => name)
   return Promise.all(
-    wikis.map(async ({ id, name, wiki }) => ({
-      id,
+    wikis.map(async ({ id, name: own, wiki }) => {
       // Two servers can each have a `team/docs`; a ref has to name one of them.
-      name: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name}@${id.slice(0, 8)}`,
-      pages: await readGitWikiSnapshot(gitSnapshotFolder(wiki.snapshot!))
-    }))
+      const name = names.indexOf(own) === names.lastIndexOf(own) ? own : `${own}@${id.slice(0, 8)}`
+      const { pages, leftOut } = await readGitWikiDownload(gitSnapshotFolder(wiki.snapshot!))
+      return {
+        id,
+        name,
+        pages,
+        ...(leftOut?.pages
+          ? {
+              leftOut: {
+                name,
+                pages: leftOut.pages,
+                ...(leftOut.oversizedPages === undefined
+                  ? {}
+                  : { oversized: leftOut.oversizedPages })
+              }
+            }
+          : {})
+      }
+    })
   )
 }
 
@@ -71,6 +87,8 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
   if (pages.length === 0) {
     throw new GitSourceError('not-registered', 'No team wiki is downloaded on this Orca host.')
   }
+  const leftOut = wikis.flatMap((wiki) => wiki.leftOut ?? [])
+  const incomplete = leftOut.length > 0 ? { leftOut } : {}
   const placed = (hits: GitWikiHit[]): GitWikiHit[] =>
     places ? withPlaces(hits, wikis, query) : hits
   const found = await searchWikisByMeaning(
@@ -78,7 +96,7 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
     query
   )
   if (Array.isArray(found) && found.length > 0) {
-    return { method: 'semantic', hits: placed(found), titles: [] }
+    return { method: 'semantic', hits: placed(found), titles: [], ...incomplete }
   }
   const hits = searchGitWiki(pages, query)
   const titles = hits.length > 0 ? [] : pages.slice(0, MAX_TITLES).map(({ title }) => title)
@@ -86,7 +104,8 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
     method: 'keyword',
     ...(Array.isArray(found) ? {} : { reason: found }),
     hits: placed(hits),
-    titles
+    titles,
+    ...incomplete
   }
 }
 
@@ -94,23 +113,30 @@ const exact = (text: string): string => text.normalize('NFC').trim()
 const comparable = (text: string): string => exact(text).toLowerCase()
 
 export async function readGitWikiPage(name: string, offset: number): Promise<GitWikiPageResult> {
-  const pages = searchable(await allWikis())
+  const wikis = await allWikis()
+  const pages = searchable(wikis)
   const named = (form: (text: string) => string): SearchablePage | undefined =>
     pages.find(({ ref }) => form(ref) === form(name)) ??
     pages.find(({ title, path }) => [title, path].some((own) => form(own) === form(name)))
   // Git can hold `Guide.md` beside `guide.md`.
   const page = named(exact) ?? named(comparable)
   if (!page) {
-    throw new GitSourceError('failed', `No wiki page is named "${name}". Search for it first.`)
+    const leftOut = wikis.reduce((sum, wiki) => sum + (wiki.leftOut?.pages ?? 0), 0)
+    throw new GitSourceError(
+      'failed',
+      `No wiki page is named "${name}". Search for it first.${leftOut ? ` ${leftOut} pages were past the download limits, so it may be one of those: open the wiki in Gitea to check.` : ''}`
+    )
   }
   const source = wikiPageSource(page)
+  const { leftOut } = wikis.find((wiki) => refOf(wiki, page) === page.ref) ?? {}
   const end = offset + GIT_WIKI_READ_CHARS
   return {
     ref: page.ref,
     title: page.title,
     text: source.slice(offset, end),
     offset,
-    ...(end < source.length ? { nextOffset: end } : {})
+    ...(end < source.length ? { nextOffset: end } : {}),
+    ...(leftOut ? { leftOut } : {})
   }
 }
 
@@ -129,7 +155,14 @@ export async function listGitWikis(): Promise<GitWikiListed[]> {
             name,
             url,
             ...(docs ? { docs } : {}),
-            ...(leftOut?.pages ? { leftOutPages: leftOut.pages } : {}),
+            ...(leftOut?.pages
+              ? {
+                  leftOutPages: leftOut.pages,
+                  ...(leftOut.oversizedPages === undefined
+                    ? {}
+                    : { leftOutOversized: leftOut.oversizedPages })
+                }
+              : {}),
             ...(snapshot ? { version: snapshot } : {}),
             ...(refreshedAt ? { refreshedAt } : {}),
             ...(error ? { error } : {}),

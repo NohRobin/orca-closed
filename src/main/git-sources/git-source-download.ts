@@ -14,21 +14,40 @@ import { writeGitWikiSnapshot } from './git-wiki-pages'
 /** Each half's own outcome; absent for a half this source doesn't use. */
 export type FetchedGitSource = { repository?: StoredGitFetch; wiki?: StoredGitFetch }
 
-/** Never throws: a failure is the half's `error`. A new snapshot stays held for the caller. */
-async function fetchHalf(
-  source: { url: string; ref: string },
-  write: (files: GitSourceFiles, folder: string) => Promise<void>
-): Promise<StoredGitFetch> {
+/** Never throws: a failure is the half's `error`. A new snapshot stays held for the caller.
+ *  `fill` answers the commit it wrote. */
+async function fetchHalf(fill: (folder: string) => Promise<string>): Promise<StoredGitFetch> {
   const at = (): string => new Date().toISOString()
   try {
     let commit = ''
     const snapshot = await createGitSnapshot(async (folder) => {
-      commit = (await readGitSourceCommit(source, (files) => write(files, folder))).commit
+      commit = await fill(folder)
     })
     return { snapshot, commit, refreshedAt: at() }
   } catch (error) {
     const { code, message } = gitSourceErrorOf(error)
     return { error: { code, detail: message, at: at() } }
+  }
+}
+
+/** The pages are asked for in one download, or a few at a time where that is more than Orca takes. */
+async function fillWiki(
+  source: { url: string; ref: string },
+  write: (files: GitSourceFiles, fewAtOnce: boolean) => Promise<void>
+): Promise<string> {
+  let smallerHelps = false
+  try {
+    return (
+      await readGitSourceCommit(source, (files) => {
+        smallerHelps = files.onDemand
+        return write(files, false)
+      })
+    ).commit
+  } catch (error) {
+    if (!smallerHelps || gitSourceErrorOf(error).code !== 'too-large') {
+      throw error
+    }
+    return (await readGitSourceCommit(source, (files) => write(files, true))).commit
   }
 }
 
@@ -51,16 +70,26 @@ export async function downloadGitSource<T>(
 ): Promise<T> {
   const [repository, wiki] = await Promise.all([
     parts.skills || parts.mcp
-      ? fetchHalf({ url, ref }, (files, folder) => writeGitSourceSnapshot(files, folder, parts))
+      ? fetchHalf(
+          async (folder) =>
+            (
+              await readGitSourceCommit({ url, ref }, (files) =>
+                writeGitSourceSnapshot(files, folder, parts)
+              )
+            ).commit
+        )
       : undefined,
     // A branch or tag names the repository's code; the wiki has only its own default branch.
     parts.wiki
-      ? fetchHalf(docs ? { url, ref } : { url: wikiAddressOf(url), ref: '' }, (files, folder) =>
-          writeGitWikiSnapshot(files, folder, {
-            url,
-            ...(docs ? { docs } : {}),
-            previousFolder: previous?.snapshot ? gitSnapshotFolder(previous.snapshot) : undefined
-          })
+      ? fetchHalf((folder) =>
+          fillWiki(docs ? { url, ref } : { url: wikiAddressOf(url), ref: '' }, (files, fewAtOnce) =>
+            writeGitWikiSnapshot(files, folder, {
+              url,
+              fewAtOnce,
+              ...(docs ? { docs } : {}),
+              previousFolder: previous?.snapshot ? gitSnapshotFolder(previous.snapshot) : undefined
+            })
+          )
         )
       : undefined
   ])

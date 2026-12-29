@@ -35,12 +35,7 @@ import {
   type StoredGitFetch,
   type StoredGitSource
 } from './git-source-store'
-import {
-  gitWikiChanges,
-  readGitWikiDownload,
-  readGitWikiSnapshot,
-  type GitWikiPage
-} from './git-wiki-pages'
+import { gitWikiChanges, readGitWikiDownload, type GitWikiDownload } from './git-wiki-pages'
 import { gitWikiSkillProblem, syncGitWikiSkill } from './git-wiki-skill'
 import { scheduleWikiIndexing } from './wiki-search/wiki-indexer'
 
@@ -155,9 +150,9 @@ export function listGitSources(runtime: GitSourceRuntime): Promise<GitSourceView
   })
 }
 
-async function wikiPages(source: StoredGitSource): Promise<GitWikiPage[]> {
-  const { snapshot } = source.wiki
-  return snapshot ? readGitWikiSnapshot(gitSnapshotFolder(snapshot)).catch(() => []) : []
+async function wikiDownload({ wiki: { snapshot } }: StoredGitSource): Promise<GitWikiDownload> {
+  const none = { pages: [] }
+  return snapshot ? readGitWikiDownload(gitSnapshotFolder(snapshot)).catch(() => none) : none
 }
 
 /** The source with a download's halves in it; a failed half keeps the copy it had. */
@@ -171,7 +166,10 @@ async function withFetched(
   if (!wiki || wiki.error) {
     return { ...next, wiki: kept(current.wiki, wiki) }
   }
-  const changes = gitWikiChanges(await wikiPages(current), await wikiPages({ ...current, wiki }))
+  const changes = gitWikiChanges(
+    await wikiDownload(current),
+    await wikiDownload({ ...current, wiki })
+  )
   return { ...next, wiki: { ...wiki, changes } }
 }
 
