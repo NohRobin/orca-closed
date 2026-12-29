@@ -232,6 +232,27 @@ jobs:
             (Join-Path $env:RUNNER_TEMP 'orca-agent') (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
           exit $LASTEXITCODE
 
+      - name: Get the real Claude Code and OpenCode
+        shell: bash
+        run: >-
+          npm install --prefix "$RUNNER_TEMP/clis" --no-audit --no-fund
+          @anthropic-ai/claude-code@2.1.357 @opencode/cli@2.2.5
+
+      - name: Guides, install guidance and the company model check in the installed app
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          ORCA_CHECK_REAL_CLIS: ${{ runner.temp }}\clis\node_modules\.bin
+        run: |
+          . ./config/scripts/desktop-distribution/windows/installed-orca.ps1
+          $dir = (Get-InstalledOrca).Dir
+          foreach ($phase in 'without', 'connected') {
+            node config/scripts/desktop-distribution/windows/verify-installed-model-check.mjs $phase `
+              (Join-Path $env:RUNNER_TEMP 'orca-model') (Join-Path $env:APPDATA 'orca') `
+              (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       - name: Get the React documents archive
         uses: actions/download-artifact@v8
         with:
@@ -247,12 +268,14 @@ jobs:
           ORCA_CHECK_DOCS_BUNDLE: ${{ runner.temp }}/react-docs-bundle
         run: ./config/scripts/desktop-distribution/windows/verify-windows-wiki-upgrade.ps1
 
-      - name: Keep the pictures of the wiki page
+      - name: Keep the pictures of the checks
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: wiki-screens
-          path: ${{ runner.temp }}/orca-wiki/screens
+          name: screens
+          path: |
+            ${{ runner.temp }}/orca-model/screens
+            ${{ runner.temp }}/orca-wiki/screens
           if-no-files-found: warn
           retention-days: 7
 

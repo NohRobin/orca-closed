@@ -32,6 +32,7 @@ Invoke-Phase 'search' 'check' $install
 Invoke-Phase 'screen' 'screen' $install
 if ($env:ORCA_CHECK_DOCS_BUNDLE) { Invoke-Phase 'screen' 'bundle' $install }
 else { Write-Host 'NOTE no React documents archive was given; that phase did not run' }
+Invoke-Phase 'screen' 'big' $install
 
 $install = Install-Orca $previous
 Write-Host "Went back to $previousTag; installed apps shows $($install.Version)"

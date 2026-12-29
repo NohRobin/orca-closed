@@ -2,6 +2,7 @@
 // hidden window, on the user data verify-installed-wiki-search.mjs leaves. Phases, in order:
 //   screen    the new build: registers a repository's documents, then lists, reads and searches them
 //   bundle    the new build: the React documents archive in ORCA_CHECK_DOCS_BUNDLE, by its own guide
+//   big       the new build: documents past the limits, what is kept and what it says is missing
 //   rollback  the release before: what it makes of the documents it doesn't know
 //   again     the new build: the documents can be registered again
 // Usage: node verify-installed-wiki-screen.mjs <phase> <work folder> <user data> <orca cli> <app> [app arguments...]
@@ -10,11 +11,11 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
-import { chromium } from 'playwright-core'
 import {
   expect,
   installedOrca,
   listen,
+  openWindow as openHiddenWindow,
   pass,
   run,
   runPhase,
@@ -36,37 +37,8 @@ const docsSource = async (name) =>
 
 let browser
 let page
-/** Orca's window stays hidden; its page is worked over the browser's debugging port. */
 async function openWindow() {
-  const reserved = createServer()
-  const port = await listen(reserved)
-  await new Promise((done) => reserved.close(done))
-  await orca.start({}, [`--remote-debugging-port=${port}`])
-  browser = await until('the window to answer', 60, () =>
-    chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => null)
-  )
-  page = await until('the window', 60, async () => {
-    for (const one of browser.contexts().flatMap((context) => context.pages())) {
-      if (await one.evaluate(() => 'api' in globalThis).catch(() => false)) {
-        return one
-      }
-    }
-  })
-  page.setDefaultTimeout(20_000)
-  await page.setViewportSize({ width: 1280, height: 860 })
-  await page.evaluate(() => globalThis.api.settings.set({ uiLanguage: 'ko', theme: 'light' }))
-  await page.reload()
-  await page.getByRole('button', { name: '위키', exact: true }).first().waitFor()
-  await leaveWelcome()
-}
-/** A new computer's first window is covered by the welcome steps until someone puts them off. */
-async function leaveWelcome() {
-  const { closedAt } = await page.evaluate(() => globalThis.api.onboarding.get())
-  if (closedAt !== null) {
-    return
-  }
-  await page.getByRole('button', { name: '나중에 설정', exact: true }).click()
-  await page.locator('[data-onboarding-overlay]').waitFor({ state: 'detached' })
+  ;({ browser, page } = await openHiddenWindow(orca))
 }
 async function shot(name) {
   await page.screenshot({ path: join(shots, `${name}.png`) })
@@ -428,6 +400,62 @@ async function bundle(gitServer) {
   pass(`232 pages and 131 pictures; ${withPictures.length} pages drew ${drawn} pictures`)
 }
 
+/** More documents than Orca takes: 2,100 in a folder, and one over 1 MB beside the first page. */
+async function big(gitServer) {
+  const url = `${gitServer.url}/team/big.git`
+  const many = Array.from({ length: 2_100 }, (_, index) => [
+    `docs/자료/문서 ${String(index + 1).padStart(4, '0')}.md`,
+    `# 문서 ${index + 1}\n\n큰위키 예제 ${index + 1}번입니다.\n`
+  ])
+  await orca.publish('big', {
+    'docs/README.md': '# 큰 안내서\n\n처음 내용\n',
+    'docs/너무 큰 문서.md': `# 너무 큰 문서\n\n${'가나다라 '.repeat(90_000)}\n`,
+    ...Object.fromEntries(many)
+  })
+  await openWindow()
+  const { source } = await rpc('gitSources.add', {
+    url,
+    ref: 'main',
+    parts: { skills: false, mcp: false, wiki: true },
+    docs: { folder: 'docs' }
+  })
+  const kept = ({ wiki }) =>
+    expect(
+      'What was kept of the big documents',
+      wiki.pageCount === 2_000 && wiki.leftOut?.pages === 102 && wiki.leftOut.oversizedPages === 1,
+      wiki
+    )
+  kept(source)
+
+  await openRepositorySettings()
+  await page.getByText('제한을 넘어 빠진 항목: 문서 102개, 이미지 0개').click()
+  await page.getByText(/^1MB를 넘는 문서 1개, 전체 한도를 넘은 문서 101개가 빠졌습니다/).waitFor()
+  await shot('big-settings')
+  await openWiki()
+  const note = page.getByText(/제한을 넘어 받지 못한 문서가 102개 있습니다/)
+  await note.waitFor()
+  await openPage(source.id, 'docs/README.md', 'docs')
+  await title('큰 안내서').waitFor()
+  await page.getByRole('textbox', { name: '위키 검색' }).fill('큰위키 예제')
+  await page.getByText(/이 문서들은 검색되지 않습니다/).waitFor()
+  await shot('big-search')
+  await page.getByRole('button', { name: '검색어 지우기' }).click()
+  const found = await orca.search('큰위키 예제 1999번')
+  expect(
+    'The command said nothing of the missing documents',
+    /빠진 문서: .*문서 102개는 받지 못해/.test(found),
+    found
+  )
+
+  await orca.publish('big', { 'docs/README.md': '# 큰 안내서\n\n바뀐 내용\n' })
+  await page.getByRole('button', { name: '위키 새로고침' }).click()
+  await article().getByText('바뀐 내용').waitFor({ timeout: 60_000 })
+  kept((await sources()).find(({ id }) => id === source.id))
+  await note.waitFor()
+  await rpc('gitSources.remove', { id: source.id })
+  pass('2,102 documents: 2,000 kept over a refresh, and the rest named in every place')
+}
+
 async function rollback() {
   await orca.start()
   const known = await sources()
@@ -478,7 +506,7 @@ async function again(gitServer) {
   pass('after going back and forth, the documents register again')
 }
 
-await runPhase(orca, { screen, bundle, rollback, again }, phase, async () => {
+await runPhase(orca, { screen, bundle, big, rollback, again }, phase, async () => {
   if (process.exitCode && page) {
     await shot(`failed-${phase}`).catch(() => undefined)
     console.error(

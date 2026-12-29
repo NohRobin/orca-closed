@@ -128,7 +128,7 @@ export ANTHROPIC_SMALL_FAST_MODEL="<FAST_MODEL_ID>"
 #### 연결 확인과 느린 응답
 
 - **설정 → 에이전트 → 사내 모델 연결 확인**에서 **연결 확인**을 누르면 주소 연결, 한국어 답변, 예제 파일 읽기를 차례로 시험하고 고칠 곳을 알려 줍니다. 누를 때만 실행됩니다.
-- Claude Code는 처음 보는 모델의 대화 한도를 100만 토큰으로 어림합니다. `CLAUDE_CODE_MAX_CONTEXT_TOKENS`에 vLLM의 문맥 길이(`--max-model-len`, 예: `32000`)와 같은 값을 넣어야 남은 용량이 바르게 표시됩니다.
+- Claude Code는 처음 보는 모델의 대화 한도를 100만 토큰으로 어림합니다. `CLAUDE_CODE_MAX_CONTEXT_TOKENS`에 vLLM의 문맥 길이(`--max-model-len`, 예: `65536`)와 같은 값을 넣어야 남은 용량이 바르게 표시됩니다.
 - 커밋·변경 요청 문구를 만들 때 60초 안에 답이 오지 않으면 멈춥니다. **설정 → Git 및 리뷰 → 소스 제어 AI**에서 최대 10분까지 늘릴 수 있습니다.
 
 #### 사설 CA 인증서 사용 시 (`NODE_EXTRA_CA_CERTS`)

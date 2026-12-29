@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { createConnection } from 'node:net'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { chromium } from 'playwright-core'
 import { runProcess, spawnProcess } from '@orca/process-host'
 import { startGitHttpTestServer } from '../../../../src/main/git-sources/git-http-test-server.ts'
 
@@ -180,6 +181,36 @@ export function installedOrca([work, userData, cli, app, ...appArgs]) {
     },
     search: (question) => run(cli, ['wiki', 'search', question], { env })
   }
+}
+
+/** Starts Orca with its window hidden and works its page over the browser's debugging port, in Korean. */
+export async function openWindow(orca, extraEnv = {}) {
+  const reserved = createServer()
+  const port = await listen(reserved)
+  await new Promise((done) => reserved.close(done))
+  await orca.start(extraEnv, [`--remote-debugging-port=${port}`])
+  const browser = await until('the window to answer', 60, () =>
+    chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => null)
+  )
+  const page = await until('the window', 60, async () => {
+    for (const one of browser.contexts().flatMap((context) => context.pages())) {
+      if (await one.evaluate(() => 'api' in globalThis).catch(() => false)) {
+        return one
+      }
+    }
+  })
+  page.setDefaultTimeout(20_000)
+  await page.setViewportSize({ width: 1280, height: 860 })
+  await page.evaluate(() => globalThis.api.settings.set({ uiLanguage: 'ko', theme: 'light' }))
+  await page.reload()
+  await page.getByRole('button', { name: '위키', exact: true }).first().waitFor()
+  // A new computer's first window is covered by the welcome steps until someone puts them off.
+  const { closedAt } = await page.evaluate(() => globalThis.api.onboarding.get())
+  if (closedAt === null) {
+    await page.getByRole('button', { name: '나중에 설정', exact: true }).click()
+    await page.locator('[data-onboarding-overlay]').waitFor({ state: 'detached' })
+  }
+  return { browser, page }
 }
 
 /** Runs the named phase with a Git server, and leaves nothing running. */

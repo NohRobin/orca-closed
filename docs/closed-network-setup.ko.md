@@ -58,10 +58,12 @@
 [Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://litellm.example.internal:4000", "User")
 [Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", "<사내에서 받은 키>", "User")
 [Environment]::SetEnvironmentVariable("ANTHROPIC_MODEL", "<사내 모델 이름>", "User")
-[Environment]::SetEnvironmentVariable("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "32000", "User")
+[Environment]::SetEnvironmentVariable("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "65536", "User")
 ```
 
-`CLAUDE_CODE_MAX_CONTEXT_TOKENS`에는 모델 서버(vLLM)의 문맥 길이(`--max-model-len`)와 같은 값을 넣습니다. `32000`은 예시입니다. 넣지 않으면 Claude Code가 한도를 100만 토큰으로 어림해, 남은 용량이 실제보다 크게 표시됩니다.
+`CLAUDE_CODE_MAX_CONTEXT_TOKENS`에는 모델 서버(vLLM)의 문맥 길이(`--max-model-len`)와 같은 값을 넣습니다. `65536`은 예시입니다. 넣지 않으면 Claude Code가 한도를 100만 토큰으로 어림해, 남은 용량이 실제보다 크게 표시됩니다.
+
+모델 서버의 문맥 길이는 65,536 이상을 권합니다. Claude Code는 첫 메시지에도 기본 안내와 도구 설명을 함께 보내므로, 이 값이 너무 작으면 답은 오더라도 메시지마다 `압축에 실패했습니다`라는 안내가 뜹니다. Claude Code 2.1.357에서는 36,000까지 떴고 40,000에서는 뜨지 않았습니다.
 
 자세한 제한 규칙은 같은 폴더의 `closed-network-claude.ko.md`를 참고하세요.
 

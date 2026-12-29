@@ -1,6 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { text } from 'node:stream/consumers'
-import { isRecord } from '../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 
 export type MockModelMode =
   | 'ok'
@@ -14,6 +13,9 @@ export type MockModelMode =
   | 'hang'
 
 type Json = Record<string, unknown>
+// Its own, so Node runs this file as it is for the checks of an installed Orca.
+const isRecord = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 type Reply = { text?: string; tool?: { name: string; input: string } }
 
 export type MockModelServer = {
