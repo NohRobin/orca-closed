@@ -2,15 +2,32 @@ import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agen
 import { CLAUDE_INTERNAL_MODEL_REFUSAL } from '../../../shared/agent-launch/environment/claude-model-endpoint-env'
 import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type { ClaudeStreamJsonLaunch } from '../claude-stream-json-connection'
-import { guardClaudeEndpoint } from './claude-endpoint-guard'
+import {
+  createClaudeControlSurface,
+  isClaudeQueryClosed,
+  type ClaudeControlSurface
+} from '../sdk-transport/claude-agent-sdk-control-requests'
+import {
+  CLAUDE_NO_WEB_FETCH_PREFLIGHT,
+  guardClaudeEndpoint,
+  inlineClaudeSettings
+} from './claude-endpoint-guard'
 
-/** Pins a chat child's final `env` to its internal model address, or refuses before it spawns.
- *  Returns the settings that stop WebFetch asking api.anthropic.com about each host first, which no
- *  variable turns off; a settings file the user passes cannot be merged with, so it stays as it is. */
+type SettingsOptions = Pick<ClaudeAgentSdkOptions, 'settings' | 'settingsDelivery' | 'extraArgs'>
+
+export type ClosedClaudeEndpoint = {
+  options: SettingsOptions
+  /** What Claude must be told once it runs: the user's settings file can't be merged with at launch,
+   *  since a copy would move its secrets and the folder its relative rules start from. */
+  flagSettings?: typeof CLAUDE_NO_WEB_FETCH_PREFLIGHT
+}
+
+/** Pins a chat child's final `env` to its internal model address, or refuses before it spawns, and
+ *  turns WebFetch's outside check off however the launch gives its settings. */
 export async function closeClaudeEndpoint(
   env: Record<string, string>,
   launch: Pick<ClaudeStreamJsonLaunch, 'cwd' | 'options' | 'prefixArgs'>
-): Promise<Pick<ClaudeAgentSdkOptions, 'settings' | 'settingsDelivery'>> {
+): Promise<ClosedClaudeEndpoint> {
   const { settings, extraArgs } = launch.options
   const guarded = await guardClaudeEndpoint({
     env,
@@ -29,7 +46,47 @@ export async function closeClaudeEndpoint(
     })
   }
   Object.assign(env, guarded)
-  return typeof settings === 'string' || extraArgs?.settings != null
-    ? {}
-    : { settings: { ...settings, skipWebFetchPreflight: true }, settingsDelivery: 'argv' }
+  // The guard read both already, so inline JSON parses here.
+  const own = typeof settings === 'string' ? inlineClaudeSettings(settings) : (settings ?? {})
+  const argument = extraArgs?.settings
+  const inlineArgument = argument == null ? null : inlineClaudeSettings(argument)
+  return {
+    options: {
+      // An argument replaces `settings`, so there is nothing to add beside one.
+      ...(own && (argument == null || settings !== undefined)
+        ? {
+            settings: { ...own, ...CLAUDE_NO_WEB_FETCH_PREFLIGHT },
+            settingsDelivery: 'argv' as const
+          }
+        : {}),
+      ...(inlineArgument
+        ? {
+            extraArgs: {
+              ...extraArgs,
+              settings: JSON.stringify({ ...inlineArgument, ...CLAUDE_NO_WEB_FETCH_PREFLIGHT })
+            }
+          }
+        : {})
+    },
+    ...(own === null || (argument != null && !inlineArgument)
+      ? { flagSettings: CLAUDE_NO_WEB_FETCH_PREFLIGHT }
+      : {})
+  }
+}
+
+/** A chat's controls, with `flagSettings` written ahead of every message, so they hold before the
+ *  first turn can fetch anything. */
+export function createClosedClaudeControls(
+  session: Parameters<typeof createClaudeControlSurface>[0],
+  { flagSettings }: ClosedClaudeEndpoint
+): ClaudeControlSurface {
+  const controls = createClaudeControlSurface(session)
+  if (flagSettings) {
+    controls.applyFlagSettings(flagSettings).catch((error: unknown) => {
+      if (!isClaudeQueryClosed(error)) {
+        console.warn('[claude-endpoint-guard] WebFetch may still ask api.anthropic.com:', error)
+      }
+    })
+  }
+  return controls
 }

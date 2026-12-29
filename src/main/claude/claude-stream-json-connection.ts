@@ -8,15 +8,15 @@ import { spawnProcess } from '@orca/process-host'
 import { buildClaudeChildProcessEnv } from './child-process/claude-child-process-environment'
 import { withoutInheritedClaudeConfigDir } from './structured/launch/claude-config-dir-pin'
 import { withoutRejectedClaudeApiKey } from './configuration/claude-rejected-api-key'
-import {
-  createClaudeControlSurface,
-  type ClaudeControlSurface
-} from './sdk-transport/claude-agent-sdk-control-requests'
+import type { ClaudeControlSurface } from './sdk-transport/claude-agent-sdk-control-requests'
 import { isRecord } from '../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 import type { DescendantTreeVerdict } from '../pty/process-retirement/pty-descendant-exit-verification'
 import { claudeChildCloseProven } from './child-process/claude-child-exit-proof-ladder'
-import { closeClaudeEndpoint } from './provider-guard/claude-process-endpoint-guard'
+import {
+  closeClaudeEndpoint,
+  createClosedClaudeControls
+} from './provider-guard/claude-process-endpoint-guard'
 import { createClaudeCodeProcessSpawn } from './child-process/claude-agent-sdk-process-spawn'
 import {
   claudeUnwrittenUserMessageError,
@@ -110,14 +110,14 @@ export async function openClaudeStreamJsonConnection(
   const env = await withoutRejectedClaudeApiKey(
     buildClaudeChildProcessEnv(launch.env, { inheritedEnv, envToDelete: launch.envToDelete })
   )
-  const closedSettings = await closeClaudeEndpoint(env, launch)
+  const closed = await closeClaudeEndpoint(env, launch)
   await launch.beforeSpawn?.(launch.cwd, env)
   const inbox = createClaudeUserMessageQueue()
   const session = (queryImpl ?? query)({
     prompt: inbox.messages,
     options: {
       ...launch.options,
-      ...closedSettings,
+      ...closed.options,
       cwd: launch.cwd,
       env: withOrcaClaudeChatEntrypoint(env, process.platform),
       pathToClaudeCodeExecutable: launch.pathToClaudeCodeExecutable,
@@ -127,6 +127,7 @@ export async function openClaudeStreamJsonConnection(
       ...(handlers.onUserDialog ? { onUserDialog: handlers.onUserDialog } : {})
     }
   })
+  const controls = createClosedClaudeControls(session, closed)
   // A failed launch also fails the stand-in the SDK holds, which ends the query.
   await spawner.bound
   const managed = spawner.managed
@@ -304,7 +305,6 @@ export async function openClaudeStreamJsonConnection(
     return closePromise
   }
 
-  const controls = createClaudeControlSurface(session)
   return {
     ...controls,
     startupFailure: startup.failure,

@@ -1,3 +1,4 @@
+import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { decideClaudeEndpoint, type ClaudeEnvLayer } from './claude-endpoint-policy'
 import { claudeSettingsLayer, readClaudeSettingsLayers } from './claude-settings-layers'
 import { readWslGuestConfig, wslGuestConfigScript } from '../../wsl/execution/wsl-guest-config-read'
@@ -17,6 +18,18 @@ export function claudeSettingsArguments(args: readonly string[]): string[] {
         ? arg.slice('--settings='.length)
         : []
   )
+}
+
+/** Stops WebFetch asking api.anthropic.com about each host first, which no variable turns off. */
+export const CLAUDE_NO_WEB_FETCH_PREFLIGHT = { skipWebFetchPreflight: true } as const
+
+/** A `--settings` value that is JSON itself; null for a file's path. */
+export function inlineClaudeSettings(value: string): Record<string, unknown> | null {
+  if (!value.trim().startsWith('{')) {
+    return null
+  }
+  const parsed: unknown = JSON.parse(value)
+  return isRecord(parsed) ? parsed : null
 }
 
 /** The environment that keeps a local Claude Code on an internal model, or null when it must not start. */
