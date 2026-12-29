@@ -137,6 +137,6 @@ describe('openai-api-key-store no-plaintext policy', () => {
     mkdirSync(join(homeState.dir, '.orca'), { recursive: true })
     writeFileSync(getOpenAiKeyPath(), 'sk-legacy')
     expect(await readOpenAiSpeechApiKey()).toBe('A')
-    expect(readFileSync(getOpenAiKeyPath())).toEqual(newer)
+    expect(readFileSync(getOpenAiKeyPath()).equals(newer)).toBe(true)
   })
 })

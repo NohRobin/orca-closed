@@ -234,20 +234,14 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
     expect(readFileSync(keyPath, 'utf8')).toBe(encrypted('sk-newer'))
   })
 
-  it('waits for the process that holds the file before replacing it', async () => {
+  it('does not replace a file another process holds', { timeout: 20_000 }, async () => {
     const store = createStoreInstance()
-    const keyPath = store.envelopeFile().path
     await store.save('sk-old')
-    let saved = false
-    let saving: Promise<void> | undefined
-    await withFileTransactionLock(keyPath, async () => {
-      saving = store.save('sk-new').then(() => {
-        saved = true
-      })
-      await new Promise((resolve) => setTimeout(resolve, 100))
-      expect(saved).toBe(false)
-    })
-    await saving
+    await withFileTransactionLock(store.envelopeFile().path, () =>
+      expect(store.save('sk-new')).rejects.toMatchObject({ code: 'ELOCKED' })
+    )
+    expect(await store.read()).toBe('sk-old')
+    await store.save('sk-new')
     expect(await store.read()).toBe('sk-new')
   })
 })

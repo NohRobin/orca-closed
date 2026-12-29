@@ -35,7 +35,7 @@
   - 경로를 바꾸려면 `ORCA_MANAGED_SETTINGS_PATH` 환경 변수에 파일 경로를 지정합니다.
   - 키 없는 예제 파일: `closed-network-examples/orca-managed-settings.example.json`
 
-사내 도메인이나 공인 IP 대역이 사내 주소로 인식되지 않으면 `ORCA_INTERNAL_MODEL_HOSTS` 환경 변수에 호스트 이름(포트 제외, 쉼표 구분, `*.example.com` 가능)을 추가한 뒤 Orca를 다시 시작하세요.
+사내 도메인이나 공인 IP 대역이 사내 주소로 인식되지 않으면 `ORCA_INTERNAL_MODEL_HOSTS` 환경 변수에 호스트 이름(포트 제외, 쉼표 구분, `*.example.com` 가능)을 추가한 뒤 Orca를 다시 시작하세요. 공유 폴더에 둔 관리자 설정 파일(`ORCA_MANAGED_SETTINGS_PATH`, `CLAUDE_CODE_MANAGED_SETTINGS_PATH`)도 같은 규칙을 따릅니다. 서버가 사내인지 확인되지 않으면 파일을 열지 않습니다. 네트워크 드라이브나 폴더 링크를 거쳐도 마찬가지입니다. `ORCA_INTERNAL_MODEL_HOSTS`는 설정 파일이 아니라 PC의 환경 변수로 지정해야 합니다.
 
 ---
 

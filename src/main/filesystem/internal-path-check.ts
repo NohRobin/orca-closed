@@ -21,6 +21,8 @@ export type InternalPathOptions = {
 }
 
 const MAX_LINKS = 40
+/** A drive letter can be mapped to another share while the app runs. */
+const REMAP_CHECK_MS = 60_000
 
 async function readLinkItself(path: string): Promise<string | null> {
   return (await lstat(path)).isSymbolicLink() ? readlink(path) : null
@@ -30,7 +32,9 @@ async function readLinkItself(path: string): Promise<string | null> {
 async function mappedDriveShare(letter: string): Promise<string | null | undefined> {
   return letter === 'C'
     ? null
-    : (await classifyDriveLetters([letter])).find((kind) => kind.letter === letter)?.share
+    : (await classifyDriveLetters([letter], undefined, REMAP_CHECK_MS)).find(
+        (kind) => kind.letter === letter
+      )?.share
 }
 
 /** The server of a `\\server\share` path; null for every other form, `\\?\` and `\\.\` included. */

@@ -38,54 +38,50 @@ function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
   ]
 }
 
-// Holds the lock the desktop app saves these files under, so neither replaces the other's change.
-const sealTarget = (store: SecretStore, target: PlaintextCredentialTarget): Promise<boolean> =>
-  withFileTransactionLock(target.path, () => sealLockedTarget(store, target))
-
-async function sealLockedTarget(
-  store: SecretStore,
-  target: PlaintextCredentialTarget
-): Promise<boolean> {
-  const original = readFileSync(target.path)
-  // Restrict permissions even when sealing fails.
-  hardenExistingSecureFile(target.path)
-  const unchanged = (): boolean => readFileSync(target.path).equals(original)
-  const text = original.toString('utf8')
-  if (target.envelopePrefix && text.startsWith(target.envelopePrefix)) {
-    const plaintextTag = `${target.envelopePrefix}plaintext:`
-    if (!text.startsWith(plaintextTag)) {
+async function sealTarget(store: SecretStore, target: PlaintextCredentialTarget): Promise<boolean> {
+  // The lock the desktop app saves these files under, so neither replaces the other's change.
+  return withFileTransactionLock(target.path, async () => {
+    const original = readFileSync(target.path)
+    // Restrict permissions even when sealing fails.
+    hardenExistingSecureFile(target.path)
+    const unchanged = (): boolean => readFileSync(target.path).equals(original)
+    const text = original.toString('utf8')
+    if (target.envelopePrefix && text.startsWith(target.envelopePrefix)) {
+      const plaintextTag = `${target.envelopePrefix}plaintext:`
+      if (!text.startsWith(plaintextTag)) {
+        return false
+      }
+      const value = Buffer.from(text.slice(plaintextTag.length), 'base64').toString('utf8')
+      if (!value) {
+        return false
+      }
+      const sealed = store.encryptString(value)
+      if (store.decryptString(sealed) !== value) {
+        throw new Error('sealed value did not read back')
+      }
+      const envelope = `${target.envelopePrefix}encrypted:${sealed.toString('base64')}`
+      return writeSecureFile(target.path, envelope, { durable: true, shouldPublish: unchanged })
+    }
+    // Old speech JSON may already wrap a sealed key.
+    if (
+      !target.raw ||
+      original.length === 0 ||
+      classifyUnenvelopedCredential(original) !== 'plaintext' ||
+      (target.path === getOpenAiKeyPath() && text.trimStart().startsWith('{'))
+    ) {
       return false
     }
-    const value = Buffer.from(text.slice(plaintextTag.length), 'base64').toString('utf8')
-    if (!value) {
-      return false
-    }
-    const sealed = store.encryptString(value)
-    if (store.decryptString(sealed) !== value) {
+    const sealed = store.encryptString(text)
+    if (store.decryptString(sealed) !== text) {
       throw new Error('sealed value did not read back')
     }
-    const envelope = `${target.envelopePrefix}encrypted:${sealed.toString('base64')}`
-    return writeSecureFile(target.path, envelope, { durable: true, shouldPublish: unchanged })
-  }
-  // Old speech JSON may already wrap a sealed key.
-  if (
-    !target.raw ||
-    original.length === 0 ||
-    classifyUnenvelopedCredential(original) !== 'plaintext' ||
-    (target.path === getOpenAiKeyPath() && text.trimStart().startsWith('{'))
-  ) {
-    return false
-  }
-  const sealed = store.encryptString(text)
-  if (store.decryptString(sealed) !== text) {
-    throw new Error('sealed value did not read back')
-  }
-  // Preserve concurrent desktop saves to the shared credential directory.
-  const published = await writeCredentialFileAtomic(target.path, sealed, unchanged)
-  if (published) {
-    hardenExistingSecureFile(target.path)
-  }
-  return published
+    // Preserve concurrent desktop saves to the shared credential directory.
+    const published = await writeCredentialFileAtomic(target.path, sealed, unchanged)
+    if (published) {
+      hardenExistingSecureFile(target.path)
+    }
+    return published
+  })
 }
 
 /** Never log credential contents or replace bytes when sealing fails. */

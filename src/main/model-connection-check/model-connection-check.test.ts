@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelConnectionAgent } from '../../shared/model-connection/model-connection-check'
 import { guardClaudeEndpoint } from '../claude/provider-guard/claude-endpoint-guard'
 import { openClaudeConnection } from './claude-connection-session'
-import type { ConnectionSession, ConnectionSessionInput } from './model-connection-session'
+import type { ConnectionSessionInput } from './model-connection-session'
 import { checkModelConnection } from './model-connection-check'
 import { startMockModelServer, type MockModelServer } from './mock-model-server.test-fixture'
 
@@ -194,12 +194,11 @@ describe('the Claude connection', () => {
       workFolder: home,
       spawn,
       stop: async () => {}
-    }).catch((error: unknown) => error)
-    expect(session).toMatchObject({ urls: ['http://127.0.0.1:1'] })
-    const { ask } = session as ConnectionSession
-    await expect((async () => ask('x', { readsFiles: false, signal: never() }))()).rejects.toThrow(
-      'not started here'
-    )
+    })
+    expect(session.urls).toEqual(['http://127.0.0.1:1'])
+    await expect(
+      (async () => session.ask('x', { readsFiles: false, signal: never() }))()
+    ).rejects.toThrow('not started here')
     const started = spawn.mock.calls[0]![0].env!
     expect(started.ANTHROPIC_AUTH_TOKEN).toBe(KEY)
     expect(started.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC).toBe('1')
@@ -255,6 +254,7 @@ describe('the Claude connection', () => {
       spawn: ({ env: childEnv }) => {
         const child = spawnChild('/bin/sleep', ['30'], { env: childEnv })
         setImmediate(() => cancel.abort())
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a real child process with the pipes the check reads.
         return child as ReturnType<ConnectionSessionInput['spawn']>
       },
       stop: async (child) => {

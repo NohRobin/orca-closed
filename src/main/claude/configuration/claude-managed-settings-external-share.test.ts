@@ -9,7 +9,7 @@ import { claudeUpdateChannel } from '../managed-runtime/claude-managed-runtime'
 import { guardClaudeEndpoint } from '../provider-guard/claude-endpoint-guard'
 import { createClaudeSideloadPolicyReader } from './claude-sideload-policy'
 
-const opened = vi.hoisted(() => [] as string[])
+const opened = vi.hoisted((): string[] => [])
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<Record<string, unknown>>()
   const recording = Object.fromEntries(
