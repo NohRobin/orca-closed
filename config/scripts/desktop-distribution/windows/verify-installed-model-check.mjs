@@ -3,6 +3,7 @@
 // against a stand-in model server on this computer. Phases, in order:
 //   without   no CLI is installed: the company installer is offered, nothing from the internet
 //   connected the CLIs in ORCA_CHECK_REAL_CLIS, set up from the shipped examples
+//   canceled  the same against a server that never answers: canceling ends every process it started
 // Usage: node verify-installed-model-check.mjs <phase> <work folder> <user data> <orca cli> <app> [app arguments...]
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -221,7 +222,65 @@ async function connected() {
   }
 }
 
-await runPhase(orca, { without, connected }, phase, async () => {
+/** The command lines of the running processes that belong to the CLIs under check. */
+async function cliProcesses(clis) {
+  const listed = windows
+    ? await run('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath) $($_.CommandLine)" }'
+      ])
+    : await run('pgrep', ['-fl', '.'])
+  // npm's own folder, as the commands in .bin only lead there.
+  const folder = dirname(clis).toLowerCase()
+  return listed.split(/\r?\n/).filter((line) => line.toLowerCase().includes(folder))
+}
+
+async function canceled() {
+  const clis = process.env.ORCA_CHECK_REAL_CLIS
+  expect('The folder of the CLIs', clis && existsSync(clis), clis)
+  const server = await startMockModelServer('hang', { key: KEY })
+  const removeExamples = writeExamples(server.url)
+  try {
+    await open({
+      PATH: `${clis}${delimiter}${orca.env.PATH}`,
+      ANTHROPIC_AUTH_TOKEN: KEY,
+      LITELLM_API_KEY: KEY
+    })
+    await openAgentSettings()
+    // Orca asks each CLI its version as it starts.
+    await until('the CLIs to be idle', 60, async () => (await cliProcesses(clis)).length === 0)
+    for (const agent of AGENTS) {
+      await page.getByRole('button', { name: `${agent} 연결 확인`, exact: true }).click()
+    }
+    const asked = (end) => server.requests.some(({ path }) => path.endsWith(end))
+    await until('both to wait for the model', 120, () =>
+      ['/messages', '/chat/completions'].every(asked)
+    )
+    const during = await cliProcesses(clis)
+    expect('Processes of the CLIs during the check', during.length >= AGENTS.length, during)
+    await shot('canceling')
+    for (let left = AGENTS.length; left > 0; left -= 1) {
+      await page.getByRole('button', { name: '취소', exact: true }).first().click()
+      await until('the check to be canceled', 20, async () => {
+        const buttons = page.getByRole('button', { name: '취소', exact: true })
+        return (await buttons.count()) < left
+      })
+    }
+    let after = during
+    await until('the processes of a canceled check to end', 20, async () => {
+      after = await cliProcesses(clis)
+      return after.length === 0
+    }).catch(() => expect('Processes left by a canceled check', false, after))
+    await shot('canceled')
+    pass(`canceling ended all ${during.length} processes the check had running`)
+  } finally {
+    removeExamples()
+    await server.close()
+  }
+}
+
+await runPhase(orca, { without, connected, canceled }, phase, async () => {
   if (process.exitCode && page) {
     await shot(`failed-${phase}`).catch(() => undefined)
     console.error(await words().catch(() => ''))

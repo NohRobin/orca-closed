@@ -107,6 +107,9 @@ jobs:
           src/main/credentials/encrypted-api-key-file-store
           src/main/speech/openai-api-key-store.test.ts
           src/main/filesystem/internal-path-check.test.ts
+          src/main/filesystem/drive-letter-target.win32.test.ts
+          src/main/agent-launch/installation
+          src/main/windows-dpapi
           src/main/claude/configuration/claude-managed-settings-external-share.test.ts
           config/scripts/desktop-distribution/windows/installed-orca-token.test.mjs
           src/main/gitea
@@ -250,7 +253,7 @@ jobs:
         run: |
           . ./config/scripts/desktop-distribution/windows/installed-orca.ps1
           $dir = (Get-InstalledOrca).Dir
-          foreach ($phase in 'without', 'connected') {
+          foreach ($phase in 'without', 'connected', 'canceled') {
             node config/scripts/desktop-distribution/windows/verify-installed-model-check.mjs $phase `
               (Join-Path $env:RUNNER_TEMP 'orca-model') (Join-Path $env:APPDATA 'orca') `
               (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')

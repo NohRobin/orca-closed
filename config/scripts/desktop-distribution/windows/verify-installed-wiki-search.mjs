@@ -6,11 +6,12 @@
 // Usage: node verify-installed-wiki-search.mjs <phase> <work folder> <user data> <orca cli> <app> [app arguments...]
 // ORCA_CHECK_TLS_HOST names a host that leads to this computer and whose certificate, tls-cert.pem in
 // the work folder, the operating system trusts; `certificate` as the phase writes that file.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { spawnProcess } from '@orca/process-host'
 import { createSelfSignedCertForHost } from '../../../../src/main/network/node-env-proxy-fetch.test-fixture.ts'
 import {
   expect,
@@ -173,6 +174,43 @@ async function seed(gitServer) {
   pass('the release before registered a wiki and found its page by keywords and by meaning')
 }
 
+/** Another program holds the key file: removing the settings fails, says so and leaves them. */
+async function keepsWhatItCannotDelete(url) {
+  const holder = spawnProcess({
+    program: 'powershell.exe',
+    args: [
+      '-NoProfile',
+      '-Command',
+      `$f = [IO.File]::Open('${keyFile}', 'Open', 'Read', 'Read'); 'held'; Start-Sleep 120`
+    ],
+    env,
+    stdio: ['ignore', 'pipe', 'ignore']
+  })
+  try {
+    await new Promise((held, failed) => {
+      holder.once('exit', () => failed(new Error('The key file could not be held')))
+      holder.stdout.once('data', held)
+    })
+    const removed = await rpc('gitSources.wiki.model.clear').then(
+      () => true,
+      () => false
+    )
+    expect('A removal that could not happen was reported as done', !removed, removed)
+    const { settings } = await rpc('gitSources.wiki.model.status')
+    expect('The settings after a failed removal', settings?.hasApiKey === true, settings)
+  } finally {
+    const ended = new Promise((done) => holder.once('exit', done))
+    holder.kill()
+    await ended
+  }
+  await rpc('gitSources.wiki.model.clear')
+  const { settings } = await rpc('gitSources.wiki.model.status')
+  expect('The removed settings', settings === null && !existsSync(keyFile), settings)
+  await rpc('gitSources.wiki.model.save', model(url))
+  await indexed()
+  pass('a key file in use is reported as not deleted, and deleted once it is free')
+}
+
 async function check(gitServer) {
   const { id, modelPort } = orca.state()
   const proxied = []
@@ -250,6 +288,17 @@ async function check(gitServer) {
     /:encrypted:/.test(sealed) && !bytes.includes(KEY) && !bytes.includes('127.0.0.1'),
     sealed.slice(0, 60)
   )
+  if (windows) {
+    // Chromium seals the values with a key of its own, which only this Windows account can open.
+    const { os_crypt: sealing } = JSON.parse(readFileSync(join(userData, 'Local State'), 'utf8'))
+    const kept = Buffer.from(sealing.encrypted_key, 'base64').subarray(0, 5).toString()
+    expect(
+      'Windows data protection',
+      kept === 'DPAPI' && /^v1\d$/.test(bytes.subarray(0, 3).toString()),
+      kept
+    )
+    await keepsWhatItCannotDelete(url)
+  }
   pass('the address and key are saved encrypted')
 
   if (tlsHost) {
