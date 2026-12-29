@@ -1687,6 +1687,40 @@
       "reasoningEffort": "Reasoning effort",
       "search": {
         "duration": "duration"
+      },
+      "modelConnection": {
+        "keywordConnection": "connection",
+        "keywordModel": "model",
+        "keywordAddress": "address",
+        "statusPassed": "OK",
+        "statusFailed": "Failed",
+        "statusRunning": "Checking…",
+        "statusWaiting": "Not checked",
+        "cancel": "Cancel",
+        "checkAgent": "Check the {{agent}} connection",
+        "check": "Check connection",
+        "canceled": "The check was canceled.",
+        "title": "Company model connection check",
+        "description": "Runs the installed program on this computer to see whether your company model answers and can read a file. It uses one sample file in a temporary folder and leaves no chat behind.",
+        "stepAddress": "Reach the company model address",
+        "stepAnswer": "Get a short answer in Korean",
+        "stepTool": "Read a sample file and return its text",
+        "claudeAddressMissing": "No model address is set. Put your company address in ANTHROPIC_BASE_URL, without /v1 at the end.",
+        "claudeAddressBlocked": "The address was not recognized as a company address, so nothing was sent. Check ANTHROPIC_BASE_URL. If it is a company address, ask your administrator to add it to ORCA_INTERNAL_MODEL_HOSTS.",
+        "claudeAuthFailed": "The server did not accept the key. Check the key in ANTHROPIC_AUTH_TOKEN. Claude Code does not read LITELLM_API_KEY.",
+        "claudeModelName": "The server does not know this model name, or your key may not use it. Check the name in ANTHROPIC_MODEL, and that ANTHROPIC_BASE_URL does not end with /v1.",
+        "openCodeAddressMissing": "No model address is set. Put your company address, with /v1 at the end, in baseURL in opencode.json.",
+        "openCodeAddressBlocked": "The address was not recognized as a company address, so nothing was sent. Check baseURL and model in opencode.json. If it is a company address, ask your administrator to add it to ORCA_INTERNAL_MODEL_HOSTS.",
+        "openCodeAuthFailed": "The server did not accept the key. Check apiKey in opencode.json. If it says env:LITELLM_API_KEY, check that variable. OpenCode does not read ANTHROPIC_AUTH_TOKEN.",
+        "openCodeModelName": "The server does not know this model name, or your key may not use it. Check model and models in opencode.json, and that baseURL ends with /v1.",
+        "cliMissing": "The program is not installed, or Orca cannot find it. Install it, then check again.",
+        "cliFailed": "The program could not start. Open a terminal in Orca, run it there, and see what it says.",
+        "connectionFailed": "Could not reach the address. Check the address and port, the company network, and whether the model server is running.",
+        "serverError": "The model server is busy or has a problem. Try again in a moment. If it keeps happening, tell the model server administrator.",
+        "answerNotKorean": "The server answered, but not in Korean. Check that the right model is chosen.",
+        "toolFormat": "The model answers, but the file reading request did not work. Ask the model server administrator to check the tool call settings (in vLLM, --enable-auto-tool-choice and --tool-call-parser).",
+        "timedOut": "No answer came in time, so the check stopped. The model may be busy. Try again in a moment.",
+        "unknown": "The check failed for a reason Orca does not recognize. Open a terminal in Orca, run the program there, and see what it says."
       }
     },
     "followSymlinkedDirectoriesKeywords": {
@@ -19653,7 +19687,10 @@
         "percentLabel": "Context {{percent}}% used",
         "title": "Context",
         "estimated": "Estimated from the last response.",
-        "deferredNote": "Loaded on demand. Not counted in the used total."
+        "deferredNote": "Loaded on demand. Not counted in the used total.",
+        "unknownWindowLabel": "Context {{used}} tokens used, limit not confirmed",
+        "unknownWindow": "{{used}} used · Limit not confirmed",
+        "unknownWindowNote": "The model's context limit could not be confirmed, so the space left is not shown."
       },
       "contextMenu": {
         "copyOrcaSessionId": "Copy Orca Session ID",
@@ -22462,6 +22499,7 @@
         "agentFailedToStart": "{{label}} failed to start. Check the agent command in Settings and try again.",
         "agentBinaryNotFound": "{{binary}} not found on PATH. Install {{label}} to use AI commit messages.",
         "timedOut": "Generation timed out after {{seconds}}s.",
+        "timedOutAdjustable": "No answer within {{seconds}} seconds, so Orca stopped waiting. It does not ask again by itself. The model may be busy: try again in a moment, or allow more time in Settings -> Git -> Source Control AI.",
         "outputTooLarge": "{{label}} CLI command produced too much output. Check the agent CLI configuration and try again.",
         "windowsBatchUnsafeArguments": "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable, or use a custom command without {prompt} so Orca sends the prompt on stdin.",
         "cliTerminated": "{{label}} CLI command was terminated before exiting.",
@@ -22520,7 +22558,20 @@
       "savedReviewRecipeRepo": "Saved hosted-review recipe for this repository.",
       "savedReviewRecipeGlobal": "Saved hosted-review recipe as a global default.",
       "savedBranchRecipeRepo": "Saved branch-name recipe for this repository.",
-      "savedBranchRecipeGlobal": "Saved branch-name recipe as a global default."
+      "savedBranchRecipeGlobal": "Saved branch-name recipe as a global default.",
+      "wait": {
+        "firstAnswer": "Waiting for the first answer",
+        "elapsed": "{{seconds}}s so far, stops at {{limit}}s",
+        "cancel": "Cancel",
+        "slow": "It can take longer while many people use the model. You can keep waiting without asking again.",
+        "createCanceled": "Canceled. The pull request was not created."
+      },
+      "timeLimit": {
+        "title": "How long to wait for AI commit and pull request text",
+        "description": "Raise this when the model answers slowly because many people use it. Orca never asks again by itself.",
+        "keywordTimeout": "timeout",
+        "keywordSlow": "slow"
+      }
     },
     "remoteError": {
       "submodule": {

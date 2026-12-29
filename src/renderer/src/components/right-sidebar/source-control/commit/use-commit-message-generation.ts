@@ -34,6 +34,7 @@ import type { SourceControlAi } from '../ai/use-ai'
 import type { SourceControlStoreActions } from '../listing/use-store-actions'
 import type { SourceControlWorktreeContext } from '../listing/use-worktree-context'
 import type { SourceControlWorktreeOperationState } from '../panel/use-worktree-operation-state'
+import { startedGeneration } from '../panel/worktree-operation-store'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { translate } from '@/i18n/i18n'
 
@@ -75,6 +76,7 @@ export function useSourceControlCommitMessageGeneration({
     )
   const operationView = useSourceControlStoreView(operationStore)
   const generateInFlight = useStore(operationView, (s) => s.generateInFlight)
+  const generationWait = useStore(operationView, (s) => s.generationWait)
   const ownerGenerateError = useStore(operationView, (s) => s.generateError)
   const isGenerating = activeCommitMessageGenerationRecord?.status === 'running' || generateInFlight
   const generateError = activeCommitMessageGenerationRecord?.error ?? ownerGenerateError
@@ -126,7 +128,7 @@ export function useSourceControlCommitMessageGeneration({
         }
       }
 
-      operationStore.setState({ generateInFlight: true, generateError: null })
+      operationStore.setState(startedGeneration())
       const requestId = allocateCommitMessageGenerationRequestId()
       const connectionId = sourceControlConnectionId(scope, activeWorktreeId)
       setCommitMessageGenerationRecord(
@@ -211,7 +213,7 @@ export function useSourceControlCommitMessageGeneration({
             )
           }
         },
-        () => operationStore.setState({ generateInFlight: false })
+        () => operationStore.setState({ generateInFlight: false, generationWait: null })
       )
     },
     [
@@ -306,6 +308,7 @@ export function useSourceControlCommitMessageGeneration({
 
   return {
     generateError,
+    generationWait,
     handleCancelGenerate,
     handleGenerate,
     handleGenerateCommitMessageClick,

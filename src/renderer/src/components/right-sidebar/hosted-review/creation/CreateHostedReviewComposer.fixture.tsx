@@ -2,6 +2,8 @@ import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { CreateHostedReviewComposer } from './CreateHostedReviewComposer'
 import { hostedReviewCreateFailureMessage } from '../provider-actions/hosted-review-create-failure-copy'
 
+const startedAt = Date.now() - 32_000
+
 // The right sidebar's minimum width, so the narrowest layout is the one reviewed.
 const NARROWEST_SIDEBAR_WIDTH = 220
 
@@ -43,6 +45,7 @@ function ComposerState({
       baseSearchError={null}
       aiGenerationEnabled
       generating={generating}
+      generationStartedAt={generating ? startedAt : null}
       generateDisabled={phase === 'creating'}
       generateError={null}
       createError={createError}

@@ -100,13 +100,20 @@ export function NativeChatContextUsageRing({
 }): React.JSX.Element {
   const t = useTranslate()
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
-  const percent = String(Math.round(usage.percentage * 10) / 10)
+  const percent = String(Math.round((usage.percentage ?? 0) * 10) / 10)
+  const windowUnknown = tokens !== null && tokens.window === null
   const label = tokens
-    ? t(
-        'components.native-chat.contextUsage.label',
-        'Context {{used}} of {{window}} tokens, {{percent}}% used',
-        { ...tokens, percent }
-      )
+    ? tokens.window === null
+      ? t(
+          'components.native-chat.contextUsage.unknownWindowLabel',
+          'Context {{used}} tokens used, limit not confirmed',
+          { used: tokens.used }
+        )
+      : t(
+          'components.native-chat.contextUsage.label',
+          'Context {{used}} of {{window}} tokens, {{percent}}% used',
+          { used: tokens.used, window: tokens.window, percent }
+        )
     : t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
         percent
       })
@@ -136,7 +143,7 @@ export function NativeChatContextUsageRing({
             type="button"
             aria-label={label}
             aria-expanded={open}
-            data-native-chat-context-usage={usage.percentage}
+            data-native-chat-context-usage={usage.percentage ?? 'unknown'}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
             className={cn(
               'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
@@ -196,10 +203,27 @@ export function NativeChatContextUsageRing({
                 {t('components.native-chat.contextUsage.title', 'Context')}
               </span>
               <span className="tabular-nums text-muted-foreground">
-                {tokens ? `${tokens.used}/${tokens.window} (${percent}%)` : `${percent}%`}
+                {tokens === null
+                  ? `${percent}%`
+                  : tokens.window === null
+                    ? t(
+                        'components.native-chat.contextUsage.unknownWindow',
+                        '{{used}} used · Limit not confirmed',
+                        { used: tokens.used }
+                      )
+                    : `${tokens.used}/${tokens.window} (${percent}%)`}
               </span>
             </div>
-            <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            {windowUnknown ? (
+              <p className="mt-2 text-2xs text-muted-foreground">
+                {t(
+                  'components.native-chat.contextUsage.unknownWindowNote',
+                  "The model's context limit could not be confirmed, so the space left is not shown."
+                )}
+              </p>
+            ) : (
+              <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            )}
             {counted.length > 0 ? <ContextUsageRowList rows={counted} className="mt-3" /> : null}
             {deferred.length > 0 ? (
               <div className="mt-3 border-t border-border pt-3">

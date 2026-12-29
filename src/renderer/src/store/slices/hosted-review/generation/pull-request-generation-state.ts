@@ -29,6 +29,7 @@ export type PullRequestGenerationStatus = 'idle' | 'running' | 'canceled' | 'fai
 
 export type PullRequestGenerationRecord = {
   context: PullRequestGenerationContext
+  startedAt: number
   seed: PullRequestGenerationFields
   seedFieldRevisions: PullRequestFieldRevisions
   editedFields?: { fields: PullRequestGenerationFields; revisions: PullRequestFieldRevisions }

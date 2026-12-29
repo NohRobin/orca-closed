@@ -50,6 +50,7 @@ import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
+import type { ModelConnectionApi } from './api/model-connection/model-connection-api'
 import type { SpeechApi } from './api/speech/speech-api'
 import type { SshApi } from './api/ssh/ssh-api'
 import type { PlainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
@@ -181,6 +182,7 @@ export type PreloadApi = {
   agentStatus: AgentStatusApi
   mobile: MobileApi
   speech: SpeechApi
+  modelConnection: ModelConnectionApi
 }
 
 declare global {

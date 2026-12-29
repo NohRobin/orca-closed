@@ -20,6 +20,7 @@ import {
   summarizeCommitFailure
 } from '../../../../../../shared/source-control/recovery/source-control-commit-failure'
 import { isCommitMessageFieldDisabled } from '../../../../../../shared/source-control/decisions/source-control-commit-eligibility'
+import { GenerationWaitNotice } from '../ai/generation-wait-notice'
 import { CommitActionMenu } from './commit-action-menu'
 import type { CommitAreaProps } from './commit-area-types'
 import { CommitMessageComposer } from './commit-message-composer'
@@ -69,6 +70,7 @@ export function CommitArea({
   sourceControlAiActionsVisible,
   aiAgentConfigured,
   isGenerating,
+  generationWait = null,
   generateError,
   stagedCount,
   hasPartiallyStagedChanges,
@@ -241,6 +243,13 @@ export function CommitArea({
           isGenerateDisabled={isGenerateDisabled}
           onGenerate={onGenerate}
           generateTooltip={generateTooltip}
+        />
+      ) : null}
+      {generationWait ? (
+        <GenerationWaitNotice
+          startedAt={generationWait.startedAt}
+          onCancel={generationWait.cancel ?? onCancelGenerate}
+          className="mt-1"
         />
       ) : null}
       <CommitActionMenu

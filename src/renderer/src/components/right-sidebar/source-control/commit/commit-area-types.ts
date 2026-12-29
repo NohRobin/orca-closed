@@ -1,3 +1,4 @@
+import type { GenerationWait } from '../panel/worktree-operation-store'
 import type {
   DropdownActionKind,
   DropdownEntry
@@ -39,6 +40,8 @@ export type CommitAreaProps = {
   sourceControlAiActionsVisible: boolean
   aiAgentConfigured: boolean
   isGenerating: boolean
+  /** The AI text request now running here, shown with its elapsed time. */
+  generationWait?: GenerationWait | null
   generateError: string | null
   stagedCount: number
   hasPartiallyStagedChanges: boolean

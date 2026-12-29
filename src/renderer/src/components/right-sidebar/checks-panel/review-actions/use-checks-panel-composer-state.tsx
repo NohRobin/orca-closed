@@ -289,6 +289,7 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     prBaseSearchPending,
     prBaseSearchError,
     prGenerating,
+    prGenerationStartedAt: activePullRequestGenerationRecord?.startedAt ?? null,
     prGenerateError,
     prGenerateDisabled,
     prGenerateDisabledReason,

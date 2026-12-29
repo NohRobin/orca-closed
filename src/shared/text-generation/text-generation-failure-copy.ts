@@ -14,6 +14,8 @@ export const TEXT_GENERATION_FAILURE_COPY = {
     '{{label}} failed to start. Check the agent command in Settings and try again.',
   agentBinaryNotFound: '{{binary}} not found on PATH. Install {{label}} to use AI commit messages.',
   timedOut: 'Generation timed out after {{seconds}}s.',
+  timedOutAdjustable:
+    'No answer within {{seconds}} seconds, so Orca stopped waiting. It does not ask again by itself. The model may be busy: try again in a moment, or allow more time in Settings -> Git -> Source Control AI.',
   outputTooLarge:
     '{{label}} CLI command produced too much output. Check the agent CLI configuration and try again.',
   windowsBatchUnsafeArguments:

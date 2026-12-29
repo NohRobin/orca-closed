@@ -76,6 +76,7 @@ export type ChecksPanelEmptyContentModel = Pick<
     | 'prGenerateDisabledReason'
     | 'prGenerateError'
     | 'prGenerating'
+    | 'prGenerationStartedAt'
     | 'prRepoDefaultBaseRef'
     | 'prStackedCreationSupported'
     | 'prTitle'

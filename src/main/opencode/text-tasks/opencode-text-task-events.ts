@@ -25,6 +25,7 @@ export function openCodeTextTaskEvents(input: {
   signal: AbortSignal
   lost: AbortController
   messageID: string
+  onFailure?: (detail: unknown) => void
   context: () => {
     sessionID: string
     owned: boolean
@@ -123,6 +124,7 @@ export function openCodeTextTaskEvents(input: {
     } else if (type === 'session.execution.succeeded') {
       terminal.resolve([...texts.values()].join('\n').trim())
     } else if (type === 'session.execution.failed' || type === 'session.execution.interrupted') {
+      input.onFailure?.(data.error)
       terminal.reject(new Error('OpenCode did not complete text generation'))
     }
   }

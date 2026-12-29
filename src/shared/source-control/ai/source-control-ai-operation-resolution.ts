@@ -8,6 +8,7 @@ import {
   listCommitMessageAgentCapabilities,
   resolveCommitMessageAgentChoice
 } from './generation/commit-message-agent-spec'
+import { generationTimeLimitParam } from './generation/generation-time-limit'
 import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from './generation/commit-message-host-key'
 import {
   textGenerationFailure,
@@ -51,6 +52,8 @@ export type ResolvedSourceControlAiGenerationParams = {
   agentArgs?: string
   customAgentCommand?: string
   agentCommandOverride?: string
+  /** How long the agent may take; the 60 s default when absent. */
+  timeLimitSeconds?: number
 }
 
 export type ResolvedSourceControlAiOperation = {
@@ -177,6 +180,9 @@ export function resolveSourceControlAiForOperation(
       legacy?.customPrompt
     ),
     commandInputTemplate: actionRecipe.commandInputTemplate,
+    ...(input.operation === 'commitMessage' || input.operation === 'pullRequest'
+      ? generationTimeLimitParam(source)
+      : {}),
     ...(actionRecipe.agentArgs !== undefined ? { agentArgs: actionRecipe.agentArgs } : {})
   }
   if (isCustomAgentId(agentChoice)) {

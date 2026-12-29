@@ -34,6 +34,10 @@ import {
   getDeleteAgentHistorySearchEntry,
   getDeleteOrcaChatsSearchEntry
 } from './behavior/delete-agent-history-search'
+import {
+  getModelConnectionDescription,
+  getModelConnectionTitle
+} from './connection/model-connection-copy'
 import { getDefaultAgentSearchEntry } from './launch/default-agent-search'
 import { translate } from '@/i18n/i18n'
 import {
@@ -107,6 +111,7 @@ export const AGENTS_INSTALLED_SECTION_ID = 'agents-installed'
 export const AGENT_DEFAULT_SURFACE_SECTION_ID = 'agents-default-surface'
 export const AGENT_PERMISSIONS_SECTION_ID = 'agents-permissions'
 const AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID = 'agent-workspace-trust'
+const MODEL_CONNECTION_SEARCH_ENTRY_ID = 'model-connection-check'
 const AGENT_RUNTIME_SEARCH_ENTRY_ID = 'agent-runtime'
 const AGENT_CACHE_TIMER_DURATION_SEARCH_ENTRY_ID = 'agent-cache-timer-duration'
 
@@ -195,6 +200,16 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     keywords: getClaudeSubagentNavigationSearchKeywords()
   },
   {
+    id: MODEL_CONNECTION_SEARCH_ENTRY_ID,
+    title: getModelConnectionTitle(),
+    description: getModelConnectionDescription(),
+    keywords: [
+      ...translateSearchKeyword('settings.agents.modelConnection.keywordConnection', 'connection'),
+      ...translateSearchKeyword('settings.agents.modelConnection.keywordModel', 'model'),
+      ...translateSearchKeyword('settings.agents.modelConnection.keywordAddress', 'address')
+    ]
+  },
+  {
     title: getAgentWorkspaceTrustTitle(),
     id: AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID,
     description: getAgentWorkspaceTrustDescription(),
@@ -260,6 +275,7 @@ export function getAgentsPaneSearchEntries({
     [!includeDeleteAgentHistory, DELETE_ORCA_CHATS_SEARCH_ENTRY_ID],
     [!includeAgentChatChoice, AGENT_CHAT_CHOICE_SEARCH_ENTRY_ID],
     [!includeAgentRuntime, AGENT_RUNTIME_SEARCH_ENTRY_ID],
+    [!includeDeleteAgentHistory, MODEL_CONNECTION_SEARCH_ENTRY_ID],
     [!includeAgentWorkspaceTrust, AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID],
     [!includeAgentCacheTimerDuration, AGENT_CACHE_TIMER_DURATION_SEARCH_ENTRY_ID]
   ]

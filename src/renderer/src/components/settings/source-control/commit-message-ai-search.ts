@@ -174,10 +174,32 @@ export const getHostedReviewCreationDefaultsSearchEntry = createLocalizedCatalog
   })
 )
 
+export const getGenerationTimeLimitSearchEntry = createLocalizedCatalog(
+  (): SettingsSearchEntry => ({
+    title: translate(
+      'sourceControl.textGeneration.timeLimit.title',
+      'How long to wait for AI commit and pull request text'
+    ),
+    description: translate(
+      'sourceControl.textGeneration.timeLimit.description',
+      'Raise this when the model answers slowly because many people use it. Orca never asks again by itself.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('sourceControl.textGeneration.timeLimit.keywordTimeout', 'timeout'),
+      ...translateSearchKeyword('sourceControl.textGeneration.timeLimit.keywordSlow', 'slow'),
+      ...translateSearchKeyword(
+        'auto.components.settings.commit.message.ai.search.8e9cc598d7',
+        'generate'
+      )
+    ]
+  })
+)
+
 export const getCommitMessageAiPaneSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     getShowSourceControlAiActionsSearchEntry(),
     getActionRecipesSearchEntry(),
+    getGenerationTimeLimitSearchEntry(),
     getHostedReviewCreationDefaultsSearchEntry()
   ]
 )

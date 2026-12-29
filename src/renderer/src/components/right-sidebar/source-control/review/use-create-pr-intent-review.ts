@@ -3,7 +3,10 @@ import { useCallback } from 'react'
 import { useAppStore } from '@/store'
 import { operationGitContext } from '../listing/operation-target'
 import { translate } from '@/i18n/i18n'
-import { generateRuntimePullRequestFields } from '@/runtime/source-control/git/runtime-git-generation-client'
+import {
+  cancelRuntimeGeneratePullRequestFields,
+  generateRuntimePullRequestFields
+} from '@/runtime/source-control/git/runtime-git-generation-client'
 import type { HostedReviewCreationEligibility } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import {
   localizedCreateFailure,
@@ -17,6 +20,7 @@ import {
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
 import { resolveCreateReviewSeedText } from '../../../../../../shared/source-control/hosted-review/hosted-review-create-seed'
 import {
+  createPrIntentCanceledNotice,
   createPrIntentRunTokenMatches,
   resolveCreatePrIntentGeneratedReviewFields,
   resolveCreatePrIntentReviewBase,
@@ -118,14 +122,25 @@ export function useSourceControlCreatePrIntentReview({
         })
         const target = getCreatePrIntentOperationTarget(token)
         try {
-          const generated = await generateRuntimePullRequestFields(
-            { ...operationGitContext(target, useAppStore.getState().settings), repo: activeRepo },
-            {
-              ...fields,
-              base: hostedReviewBaseForGeneration(fields.base),
-              provider: eligibility.provider,
-              useTemplate: currentDefaults.useTemplate
+          const gitContext = operationGitContext(target, useAppStore.getState().settings)
+          operationStore.setState({
+            generationWait: {
+              startedAt: Date.now(),
+              cancel: () => void cancelRuntimeGeneratePullRequestFields(gitContext)
             }
+          })
+          const generated = await runWithFinally(
+            () =>
+              generateRuntimePullRequestFields(
+                { ...gitContext, repo: activeRepo },
+                {
+                  ...fields,
+                  base: hostedReviewBaseForGeneration(fields.base),
+                  provider: eligibility.provider,
+                  useTemplate: currentDefaults.useTemplate
+                }
+              ),
+            () => operationStore.setState({ generationWait: null })
           )
           if (generated.branchChangedByPreparation) {
             setCreatePrIntentNotice(operationStore, {
@@ -135,6 +150,10 @@ export function useSourceControlCreatePrIntentReview({
                 'Branch changed while generating review details. Retry Create PR.'
               )
             })
+            return false
+          }
+          if (!generated.success && generated.canceled) {
+            setCreatePrIntentNotice(operationStore, createPrIntentCanceledNotice())
             return false
           }
           const resolved = resolveCreatePrIntentGeneratedReviewFields(fields, generated)

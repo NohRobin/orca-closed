@@ -1,12 +1,6 @@
 import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
 import { useState } from 'react'
-import {
-  ChevronDown,
-  GitPullRequestArrow,
-  RefreshCw,
-  Sparkles,
-  Square
-} from 'lucide-react'
+import { ChevronDown, GitPullRequestArrow, RefreshCw, Sparkles, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -36,6 +30,7 @@ import type {
   DropdownActionKind,
   DropdownEntry
 } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
+import { GenerationWaitNotice } from '../../source-control/ai/generation-wait-notice'
 import { CreateHostedReviewComposerFields } from './CreateHostedReviewComposerFields'
 import { getCreateButtonLabel } from './create-hosted-review-button-label'
 import {
@@ -76,6 +71,8 @@ export type CreateHostedReviewComposerProps = {
   baseSearchError: string | null
   aiGenerationEnabled: boolean
   generating: boolean
+  /** When the running generation began, so its wait survives leaving and reopening the panel. */
+  generationStartedAt?: number | null
   generateDisabled: boolean
   generateDisabledReason?: string
   generateError: string | null
@@ -114,6 +111,7 @@ export function CreateHostedReviewComposer({
   baseSearchError,
   aiGenerationEnabled,
   generating,
+  generationStartedAt = null,
   generateDisabled,
   generateDisabledReason,
   generateError,
@@ -260,6 +258,10 @@ export function CreateHostedReviewComposer({
             </Tooltip>
           ) : null}
         </div>
+
+        {generating && generationStartedAt !== null ? (
+          <GenerationWaitNotice startedAt={generationStartedAt} />
+        ) : null}
 
         <CreateHostedReviewComposerFields
           imageUpload={imageUpload}

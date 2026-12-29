@@ -19,8 +19,8 @@ export type StructuredAgentContextUsage = {
   /** Null, with the window, when the provider states only a percentage. */
   usedTokens: number | null
   windowTokens: number | null
-  /** Rounded and unclamped, so an over-limit session reads above 100. */
-  percentage: number
+  /** Rounded and unclamped, so an over-limit session reads above 100. Null while the window is unknown. */
+  percentage: number | null
   /** True when the count comes from the last response rather than a report. */
   estimated: boolean
   /** The provider's breakdown; empty for an estimate. */
@@ -141,15 +141,12 @@ function summarizeStructuredAgentContextFacts({
   if (fact?.kind !== 'estimate') {
     return null
   }
-  // The writer holds estimates back across a model change, so the newest window is this model's.
-  if (!window) {
-    return null
-  }
   const usedTokens = contextTokensFromUsage(fact.usage)
+  // The writer holds estimates back across a model change, so the newest window is this model's.
   return {
     usedTokens,
-    windowTokens: window.tokens,
-    percentage: Math.round((usedTokens / window.tokens) * 100),
+    windowTokens: window?.tokens ?? null,
+    percentage: window ? Math.round((usedTokens / window.tokens) * 100) : null,
     estimated: true,
     categories: []
   }

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import type { SourceControlStoreActions } from '../listing/use-store-actions'
 import type { SourceControlWorktreeContext } from '../listing/use-worktree-context'
 import type { SourceControlWorktreeOperationState } from '../panel/use-worktree-operation-state'
@@ -143,6 +144,17 @@ export function shouldAttemptCreateHostedReviewForIntent(
       eligibility.blockedReason === null &&
       Boolean(eligibility.head?.trim()))
   )
+}
+
+/** Stopping the AI text also stops the Create PR run that waited for it. */
+export function createPrIntentCanceledNotice(): { tone: 'muted'; message: string } {
+  return {
+    tone: 'muted',
+    message: translate(
+      'sourceControl.textGeneration.wait.createCanceled',
+      'Canceled. The pull request was not created.'
+    )
+  }
 }
 
 export function resolveCreatePrIntentGeneratedReviewFields(

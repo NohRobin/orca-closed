@@ -39,6 +39,7 @@ import {
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
+import { ModelConnectionSection } from './connection/ModelConnectionSection'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
 
 type AgentSettingProps = {
@@ -49,7 +50,8 @@ type AgentSettingProps = {
 type AgentsPaneProps = AgentSettingProps & {
   /** Host whose agent launch settings and detected agents the pane shows. */
   hostScope: SettingsHostScope
-  /** Settings > Agents only; the New Workspace composer's Agents dialog leaves out this destructive switch. */
+  /** Settings > Agents only; the New Workspace composer's Agents dialog leaves out this destructive switch
+   *  and the model connection check. */
   showDeleteAgentHistory?: boolean
   wslSupportedPlatform?: boolean
   wslAvailable?: boolean
@@ -75,6 +77,7 @@ export function AgentsPane({
         hostScope={hostScope}
         renderPermissions={renderAgentPermissions}
       />
+      {showDeleteAgentHistory && !isPairedWebClientWindow() ? <ModelConnectionSection /> : null}
       <SettingsGroup>
         {showDeleteAgentHistory && !isPairedWebClientWindow() ? (
           <DeleteAgentHistoryWithWorkspaceSetting settings={settings} hostScope={hostScope} />

@@ -158,7 +158,7 @@ describe('managed agent copies in text tasks', () => {
     expect(seenSignal?.aborted).toBe(false)
     await vi.advanceTimersByTimeAsync(SOURCE_CONTROL_GENERATION_TIMEOUT_MS)
     expect(seenSignal?.aborted).toBe(true)
-    expect(await run).toMatchObject({ success: false, errorCode: 'timedOut' })
+    expect(await run).toMatchObject({ success: false, errorCode: 'timedOutAdjustable' })
     expect(spawnAgent).not.toHaveBeenCalled()
   })
 
@@ -189,9 +189,36 @@ describe('managed agent copies in text tasks', () => {
     // The user waited the whole budget, so the message names it rather than the 40s remainder.
     expect(await run).toMatchObject({
       success: false,
-      errorCode: 'timedOut',
-      error: 'Generation timed out after 60s.',
+      errorCode: 'timedOutAdjustable',
+      error: expect.stringContaining('60 seconds'),
       errorParams: { seconds: 60 }
     })
+  })
+
+  it('waits for the limit set in Settings, then stops without asking again', async () => {
+    vi.useFakeTimers()
+    const child = createFakeSpawnedChild()
+    child.kill.mockImplementation(() => {
+      queueMicrotask(() => child.emit('close', null, 'SIGTERM'))
+      return true
+    })
+    const spawnAgent = vi.fn(() => child)
+    let settled = false
+    const run = runGenerationRequest({
+      params: { agentId: 'claude', model: 'sonnet', timeLimitSeconds: 180 },
+      prompt: 'Write a commit message.',
+      target: { kind: 'local', cwd: '/repo', env: CLAUDE_ENV },
+      operation: 'commit-message',
+      spawnAgent
+    }).finally(() => {
+      settled = true
+    })
+    await vi.waitFor(() => expect(spawnAgent).toHaveBeenCalledTimes(1))
+    await vi.advanceTimersByTimeAsync(170_000)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect(await run).toMatchObject({ success: false, errorParams: { seconds: 180 } })
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(spawnAgent).toHaveBeenCalledTimes(1)
   })
 })

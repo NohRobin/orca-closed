@@ -3450,6 +3450,7 @@
         "sourceControlCustomCommandEmpty": "Custom command is empty. Add one in Settings -> Git -> Source Control AI.",
         "stagedChangesReadFailed": "Failed to read staged changes.",
         "timedOut": "Generation timed out after {{seconds}}s.",
+        "timedOutAdjustable": "No answer within {{seconds}} seconds, so Orca stopped waiting. It does not ask again by itself. The model may be busy: try again in a moment, or allow more time in Settings -> Git -> Source Control AI.",
         "windowsBatchUnsafeArguments": "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable, or use a custom command without {prompt} so Orca sends the prompt on stdin."
       }
     }

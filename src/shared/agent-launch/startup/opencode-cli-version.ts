@@ -1,3 +1,4 @@
+import { stripAnsiEscapeSequences } from '../../terminal/protocol/escape/ansi-escape-sequences'
 import { compareAppVersions, isValidAppVersion } from '../../app-lifecycle/identity/app-version'
 
 // These releases drop a bare --prompt (submitted before agent/model load); 2.0.19 fixed it upstream.
@@ -19,8 +20,9 @@ export type OpenCodeCliCapabilities = {
 }
 
 export function parseOpenCodeCliVersion(output: string | null | undefined): string | null {
-  const version = output
-    ?.trim()
+  // FORCE_COLOR in the environment colors even this line.
+  const version = stripAnsiEscapeSequences(output ?? '')
+    .trim()
     .match(/^(?:opencode\s+)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/i)?.[1]
   return version && isValidAppVersion(version) ? version : null
 }
