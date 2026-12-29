@@ -19,6 +19,14 @@ import {
   until,
   windows
 } from './installed-orca-session.mjs'
+import {
+  describeProcess,
+  endsWithin,
+  listProcesses,
+  processesUnder,
+  startedFor,
+  stillRunning
+} from './agent-process-tree.mjs'
 
 const [phase, ...where] = process.argv.slice(2)
 const orca = installedOrca(where)
@@ -222,23 +230,24 @@ async function connected() {
   }
 }
 
-/** The command lines of the running processes that belong to the CLIs under check. */
-async function cliProcesses(clis) {
-  const listed = windows
-    ? await run('powershell.exe', [
-        '-NoProfile',
-        '-Command',
-        '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath) $($_.CommandLine)" }'
-      ])
-    : await run('pgrep', ['-fl', '.'])
-  // npm's own folder, as the commands in .bin only lead there.
-  const folder = dirname(clis).toLowerCase()
-  return listed.split(/\r?\n/).filter((line) => line.toLowerCase().includes(folder))
-}
-
+/** Presses the check of each agent against a server that never answers, then cancels one after the
+ *  other: the processes started for that agent, and theirs, end while the other's go on. */
 async function canceled() {
   const clis = process.env.ORCA_CHECK_REAL_CLIS
   expect('The folder of the CLIs', clis && existsSync(clis), clis)
+  const packages = dirname(clis)
+  const agents = [
+    {
+      agent: 'Claude',
+      at: [join(packages, '@anthropic-ai'), join(clis, 'claude')],
+      asks: '/messages'
+    },
+    {
+      agent: 'OpenCode',
+      at: [join(packages, '@opencode'), join(clis, 'opencode')],
+      asks: '/chat/completions'
+    }
+  ]
   const server = await startMockModelServer('hang', { key: KEY })
   const removeExamples = writeExamples(server.url)
   try {
@@ -249,31 +258,50 @@ async function canceled() {
     })
     await openAgentSettings()
     // Orca asks each CLI its version as it starts.
-    await until('the CLIs to be idle', 60, async () => (await cliProcesses(clis)).length === 0)
-    for (const agent of AGENTS) {
+    await until(
+      'the CLIs to be idle',
+      60,
+      async () => processesUnder(await listProcesses(), [packages]).length === 0
+    )
+    for (const { agent } of agents) {
       await page.getByRole('button', { name: `${agent} 연결 확인`, exact: true }).click()
     }
-    const asked = (end) => server.requests.some(({ path }) => path.endsWith(end))
     await until('both to wait for the model', 120, () =>
-      ['/messages', '/chat/completions'].every(asked)
+      agents.every(({ asks }) => server.requests.some(({ path }) => path.endsWith(asks)))
     )
-    const during = await cliProcesses(clis)
-    expect('Processes of the CLIs during the check', during.length >= AGENTS.length, during)
-    await shot('canceling')
-    for (let left = AGENTS.length; left > 0; left -= 1) {
-      await page.getByRole('button', { name: '취소', exact: true }).first().click()
-      await until('the check to be canceled', 20, async () => {
-        const buttons = page.getByRole('button', { name: '취소', exact: true })
-        return (await buttons.count()) < left
-      })
+    const listed = await listProcesses()
+    const started = new Map(
+      agents.map(({ agent, at }) => [agent, startedFor(listed, at, orca.app)])
+    )
+    for (const [agent, processes] of started) {
+      expect(
+        `Processes of the ${agent} check`,
+        processes.length > 0,
+        processesUnder(listed, [packages])
+      )
+      console.log(`${agent}:\n${processes.map(describeProcess).join('\n')}`)
     }
-    let after = during
-    await until('the processes of a canceled check to end', 20, async () => {
-      after = await cliProcesses(clis)
-      return after.length === 0
-    }).catch(() => expect('Processes left by a canceled check', false, after))
+    const shared = started.get('Claude').filter((one) => started.get('OpenCode').includes(one))
+    expect('Processes counted for both agents', shared.length === 0, shared)
+    await shot('canceling')
+
+    for (const [index, { agent, at }] of agents.entries()) {
+      await page.getByRole('button', { name: '취소', exact: true }).first().click()
+      await page.getByRole('button', { name: `${agent} 연결 확인`, exact: true }).waitFor()
+      let left = []
+      const gone = await endsWithin(20, async () => {
+        const now = await listProcesses()
+        left = [...stillRunning(started.get(agent), now), ...processesUnder(now, at)]
+        for (const { agent: other } of agents.slice(index + 1)) {
+          const running = stillRunning(started.get(other), now)
+          expect(`Canceling ${agent} ended the ${other} check`, running.length > 0, running)
+        }
+        return left.length === 0
+      })
+      expect(`Processes left by the canceled ${agent} check`, gone, left)
+      pass(`canceling ended all ${started.get(agent).length} processes of the ${agent} check`)
+    }
     await shot('canceled')
-    pass(`canceling ended all ${during.length} processes the check had running`)
   } finally {
     removeExamples()
     await server.close()

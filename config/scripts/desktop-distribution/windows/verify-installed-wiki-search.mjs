@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createServer } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { createSelfSignedCertForHost } from '../../../../src/main/network/node-env-proxy-fetch.test-fixture.ts'
 import {
@@ -174,34 +174,69 @@ async function seed(gitServer) {
   pass('the release before registered a wiki and found its page by keywords and by meaning')
 }
 
-/** Another program holds the key file: removing the settings fails, says so and leaves them. */
-async function keepsWhatItCannotDelete(url) {
+/** Another program that has the key file open and lets nobody delete it, until `release`. */
+async function holdKeyFile() {
   const holder = spawnProcess({
     program: 'powershell.exe',
     args: [
       '-NoProfile',
       '-Command',
-      `$f = [IO.File]::Open('${keyFile}', 'Open', 'Read', 'Read'); 'held'; Start-Sleep 120`
+      "$ErrorActionPreference = 'Stop'; $f = [IO.File]::Open($env:ORCA_CHECK_HELD_FILE, 'Open', 'Read', 'Read'); [Console]::Out.WriteLine('orca-check-held'); Start-Sleep 300; $f.Close()"
     ],
-    env,
-    stdio: ['ignore', 'pipe', 'ignore']
+    env: { ...env, ORCA_CHECK_HELD_FILE: keyFile },
+    stdio: ['ignore', 'pipe', 'pipe']
   })
+  let ended = null
+  let said = ''
+  let complained = ''
+  const end = new Promise((done) => {
+    holder.once('error', (error) => done((ended ??= String(error))))
+    holder.once('exit', (code, signal) => done((ended ??= `exit ${code ?? signal}`)))
+  })
+  holder.stdout.setEncoding('utf8').on('data', (text) => (said += String(text)))
+  holder.stderr.setEncoding('utf8').on('data', (text) => (complained += String(text)))
+  const expectHeld = () =>
+    expect('The key file is not held', ended === null, { ended, said, complained })
+  const release = async () => {
+    if (ended === null) {
+      holder.kill()
+    }
+    await end
+  }
   try {
-    await new Promise((held, failed) => {
-      holder.once('exit', () => failed(new Error('The key file could not be held')))
-      holder.stdout.once('data', held)
+    await until('the key file to be held', 60, () => {
+      expectHeld()
+      return said.split(/\r?\n/).includes('orca-check-held')
     })
-    const removed = await rpc('gitSources.wiki.model.clear').then(
-      () => true,
-      () => false
+  } catch (error) {
+    await release()
+    throw error
+  }
+  return { expectHeld, release }
+}
+
+/** Another program holds the key file: removing the settings fails, says so and leaves them. */
+async function keepsWhatItCannotDelete(url) {
+  const before = readFileSync(keyFile)
+  const holder = await holdKeyFile()
+  try {
+    const failure = await rpc('gitSources.wiki.model.clear').then(
+      () => null,
+      (error) => String(error)
     )
-    expect('A removal that could not happen was reported as done', !removed, removed)
+    holder.expectHeld()
+    expect(
+      'Why the held key file was not deleted',
+      failure !== null &&
+        /\b(?:EBUSY|EPERM|EACCES)\b/.test(failure) &&
+        failure.includes(basename(keyFile)),
+      failure
+    )
+    expect('The key file changed', readFileSync(keyFile).equals(before), keyFile)
     const { settings } = await rpc('gitSources.wiki.model.status')
     expect('The settings after a failed removal', settings?.hasApiKey === true, settings)
   } finally {
-    const ended = new Promise((done) => holder.once('exit', done))
-    holder.kill()
-    await ended
+    await holder.release()
   }
   await rpc('gitSources.wiki.model.clear')
   const { settings } = await rpc('gitSources.wiki.model.status')

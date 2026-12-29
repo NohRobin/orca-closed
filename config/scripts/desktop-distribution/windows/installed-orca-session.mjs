@@ -93,6 +93,7 @@ export function installedOrca([work, userData, cli, app, ...appArgs]) {
     bin,
     env,
     cli,
+    app,
     userData,
     state,
     keep: (more) => writeFileSync(stateFile, JSON.stringify({ ...state(), ...more })),
