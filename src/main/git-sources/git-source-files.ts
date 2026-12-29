@@ -29,8 +29,11 @@ export type GitSourceBlob = { size: number; bytes: Buffer | null }
 
 export type GitSourceFiles = {
   list(paths: readonly string[]): Promise<GitSourceEntry[]>
-  /** The files of the whole repository whose path matches, however many others it has. */
-  listMatching(pattern: RegExp): Promise<GitSourceEntry[]>
+  /** The files of the whole repository whose path matches, however many others it has. One whose name
+   *  isn't UTF-8 is passed over, or with `strictNames` refused. */
+  listMatching(pattern: RegExp, strictNames?: boolean): Promise<GitSourceEntry[]>
+  /** Contents arrive as `read` asks for them, so reading fewer at a time downloads less. */
+  onDemand: boolean
   /** What the download is of, by the name Gitea's addresses use. */
   revision(): Promise<WikiDocs['revision']>
   /** Each object's bytes; null for one past `maxFileBytes`. Throws when all of them pass `maxTotalBytes`. */
@@ -40,9 +43,13 @@ export type GitSourceFiles = {
   ): Promise<Map<string, GitSourceBlob>>
 }
 
-export function parseGitSourceTree(bytes: Buffer, pattern?: RegExp): GitSourceEntry[] {
+export function parseGitSourceTree(
+  bytes: Buffer,
+  pattern?: RegExp,
+  strictNames = !pattern
+): GitSourceEntry[] {
   // Code elsewhere in the repository may have names in another encoding; those can't match.
-  const records = new TextDecoder('utf-8', { fatal: !pattern })
+  const records = new TextDecoder('utf-8', { fatal: strictNames })
     .decode(bytes)
     .split('\0')
     .filter((record) => (pattern ? pattern.test(record) && !record.includes('\ufffd') : record))
@@ -86,11 +93,13 @@ function filesOf(
       parseGitSourceTree(
         await git([...pluginGitTreeArgs(commit, undefined, false), ...paths], TREE_LIMIT_BYTES)
       ),
-    listMatching: async (pattern) =>
+    listMatching: async (pattern, strictNames) =>
       parseGitSourceTree(
         await git(pluginGitTreeArgs(commit, undefined, false), WHOLE_TREE_LIMIT_BYTES),
-        pattern
+        pattern,
+        strictNames
       ),
+    onDemand: fetchObjects !== undefined,
     revision: async () => {
       if (PLUGIN_COMMIT_PATTERN.test(ref)) {
         return { kind: 'commit', name: ref }

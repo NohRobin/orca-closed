@@ -36,6 +36,6 @@ localhost에서 띄운 모델은 `http://localhost:포트`로 적습니다. 키�
 - 터미널에 직접 입력한 `claude`는 Orca가 멈출 수 없습니다. 주소가 없으면 연결되지 않는 주소를 넣어 외부로 나가지 않게 하지만, Claude 설정 파일에 외부 주소나 외부 공급자를 적어 두었다면 그 설정대로 접속합니다. 일반 WSL 터미널에는 이 주소도 넣지 않습니다.
 - 실행 중에 설정 파일을 외부 주소로 바꾸면 이미 열린 Claude Code에 적용될 수 있습니다. 업데이트 전부터 열려 있던 터미널도 다시 열어야 적용됩니다.
 - 윈도우 레지스트리나 MDM으로 배포한 관리자 설정은 읽지 못합니다.
-- 터미널의 Claude Code는 WebFetch를 쓸 때 대상 호스트 이름을 `api.anthropic.com`에 먼저 확인합니다. 설정 파일에 `"skipWebFetchPreflight": true`를 추가하면 멈춥니다. 채팅에는 Orca가 적용합니다.
+- Claude Code는 WebFetch를 쓸 때 대상 호스트 이름을 `api.anthropic.com`에 먼저 확인합니다. Orca가 시작한 채팅과 터미널에서는 이 확인을 끕니다. 터미널에 직접 입력한 `claude`와 `--settings`로 설정 파일을 지정한 터미널에는 적용하지 못합니다. 이때는 그 설정 파일이나 `~/.claude/settings.json`에 `"skipWebFetchPreflight": true`를 추가하세요.
 - Orca 설정에서 직접 Claude 계정에 로그인하면 외부에 접속합니다.
 - 설치한 플러그인, MCP 서버, 훅, Claude가 실행하는 명령의 외부 접속은 이 제한과 별개입니다.

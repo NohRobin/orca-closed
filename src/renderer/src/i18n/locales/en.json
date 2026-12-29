@@ -3249,6 +3249,7 @@
         "state": "Documents: {{pages}} pages · last refreshed {{when}} · added {{added}}, updated {{changed}}, removed {{removed}}"
       },
       "leftOut": {
+        "reasons": "Pages over 1 MB: {{oversized}} · pages past the limit for all of them: {{overLimit}}. Orca keeps Home or README first, then pages from the top folders down.",
         "summary": "Left out: {{pages}} pages, {{images}} images",
         "limits": "Orca keeps up to 2,000 pages (1 MB each, 20 MB in all) and 1,000 images (5 MB each, 64 MB in all). Open the rest in Gitea.",
         "more": "And {{total}} more",
@@ -27923,6 +27924,7 @@
     "outline": "Contents",
     "page": {
       "deleted": "This page was removed from the wiki.",
+      "deletedOrLeftOut": "This page was removed from the wiki, or was past the download limits. Check it in Gitea.",
       "failed": "Couldn’t load this page."
     },
     "previous": "Previous page",
@@ -27961,6 +27963,8 @@
       "showButton": "Show Wiki button"
     },
     "title": "Wiki",
-    "leftOut": "{{total}} pages were too many or too large to download. Settings lists them."
+    "leftOut": "{{total}} pages were too many or too large to download. Settings lists them.",
+    "leftOutReasons": "(Page over 1 MB: {{oversized}}, past the limit for the whole wiki: {{overLimit}})",
+    "leftOutSearch": "Searches don’t cover these pages."
   }
 }

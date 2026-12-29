@@ -60,6 +60,18 @@ export function GitSourceWikiLines({
               { pages: leftOut.pages, images: leftOut.images }
             )}
           </summary>
+          {leftOut.pages > 0 && leftOut.oversizedPages !== undefined ? (
+            <p className={cn(MUTED, 'mt-1')}>
+              {t(
+                'settings.gitSources.leftOut.reasons',
+                'Pages over 1 MB: {{oversized}} · pages past the limit for all of them: {{overLimit}}. Orca keeps Home or README first, then pages from the top folders down.',
+                {
+                  oversized: leftOut.oversizedPages,
+                  overLimit: leftOut.pages - leftOut.oversizedPages
+                }
+              )}
+            </p>
+          ) : null}
           <p className={cn(MUTED, 'mt-1')}>
             {t(
               'settings.gitSources.leftOut.limits',

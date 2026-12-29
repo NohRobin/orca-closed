@@ -91,7 +91,13 @@ export type GitSourceLeftOut = {
 }
 
 /** Everything left out by number, and some of it by name. */
-export type GitSourceLeftOuts = { pages: number; images: number; files: GitSourceLeftOut[] }
+export type GitSourceLeftOuts = {
+  pages: number
+  /** Of the pages, those too large by themselves; absent from an older download. */
+  oversizedPages?: number
+  images: number
+  files: GitSourceLeftOut[]
+}
 
 export type GitSourceWikiState = GitSourceFetchState & {
   pageCount: number

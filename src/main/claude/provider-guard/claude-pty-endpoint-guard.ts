@@ -29,7 +29,7 @@ import { readClaudeSettingsLayers } from './claude-settings-layers'
 import { guardClaudeEndpoint, guardWslClaudeEndpoint } from './claude-endpoint-guard'
 
 // These answer without a model, so they must work before any address is configured.
-const MODEL_FREE_ARGUMENTS = new Set(['--help', '-h', '--version', '-v', 'mcp', 'plugin'])
+export const MODEL_FREE_ARGUMENTS = new Set(['--help', '-h', '--version', '-v', 'mcp', 'plugin'])
 
 type StartupEnv = Partial<Record<string, string>>
 

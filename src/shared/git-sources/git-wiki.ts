@@ -34,6 +34,14 @@ export type GitWikiKeywordReason =
   | { code: 'not-set' }
   | { code: 'indexing'; done?: number; total?: number }
 
+/** Pages one wiki's download had no room for, so nothing here can find or read them. */
+export type GitWikiLeftOut = {
+  name: string
+  pages: number
+  /** Too large by themselves; the others were past what fits in all. Absent when not known. */
+  oversized?: number
+}
+
 export type GitWikiSearchResult = {
   /** Absent from a host that only knows keywords. */
   method?: 'semantic' | 'keyword'
@@ -41,6 +49,8 @@ export type GitWikiSearchResult = {
   hits: GitWikiHit[]
   /** When nothing matched: some page titles, so an agent can try the wiki's own words. */
   titles: string[]
+  /** Only the wikis with pages missing. */
+  leftOut?: GitWikiLeftOut[]
 }
 
 export type GitWikiPageResult = {
@@ -50,6 +60,8 @@ export type GitWikiPageResult = {
   offset: number
   /** Where to go on reading; absent at the end. */
   nextOffset?: number
+  /** Of the page's own wiki. */
+  leftOut?: GitWikiLeftOut
 }
 
 export const GIT_WIKI_READ_CHARS = 6_000
@@ -70,6 +82,8 @@ export type GitWikiListed = Pick<GitSourceFetchState, 'refreshedAt' | 'error'> &
   docs?: WikiDocs
   /** How many pages the download had no room for. */
   leftOutPages?: number
+  /** Of those, the ones too large by themselves; absent when not known. */
+  leftOutOversized?: number
   /** Names the downloaded copy, so a page and a list can be told to be of the same one. */
   version?: string
   pages: GitWikiListedPage[]

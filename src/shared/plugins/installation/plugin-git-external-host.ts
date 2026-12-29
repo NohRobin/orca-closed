@@ -1,7 +1,7 @@
 const EXTERNAL_HOST = /(\S+) isn't recognized as a company network address/
 
 export function externalPluginGitHostMessage(host: string): string {
-  return `${host} isn't recognized as a company network address, and Orca uses http:// only there. If it is one, add the host name without its port to the ORCA_INTERNAL_MODEL_HOSTS environment variable and restart Orca.`
+  return `${host} isn't recognized as a company network address, so Orca didn't connect to it. If it is one, add the host name without its port to the ORCA_INTERNAL_MODEL_HOSTS environment variable and restart Orca.`
 }
 
 /** The host an error refused; IPC keeps only an error's message, so the window reads it from there. */

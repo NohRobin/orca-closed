@@ -9,6 +9,7 @@ import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-st
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { applyAgentEndpointGuards } from './agent-endpoint-guards'
+import { withSpawnClaudeWebFetchPreflightOff } from '../../../claude/provider-guard/claude-web-fetch-preflight-launch'
 import { ORCA_OPENCODE_CONFIG_CONTENT_ENV } from '../../../../shared/agent-launch/environment/agent-guard-env-restore'
 import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
 import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
@@ -154,7 +155,8 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   )
   const mcp = await withSpawnTerminalMcpServers(input, {
     launchAgent,
-    command: openCodeLaunch.command,
+    // Ahead of the MCP servers' path: Claude Code can refuse an option after one (#69344).
+    command: await withSpawnClaudeWebFetchPreflightOff(input, openCodeLaunch.command, env, shell),
     env,
     shell,
     connectionId

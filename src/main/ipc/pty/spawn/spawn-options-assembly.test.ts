@@ -1,4 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
+import { quoteStartupArg } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import * as gitBash from '../../../pty/shell-startup/git-bash'
 import { resolveLocalPtyOptions } from '../../../workspaces/execution-host/local-project-runtime-pty-options'
 import { agentLaunchQuotingShell } from '../../../../shared/agent-launch/startup/agent-launch-runtime'
@@ -11,6 +16,8 @@ const CLAUDE_ENV = {
   USERPROFILE: '/nonexistent/orca-home',
   ANTHROPIC_BASE_URL: 'http://localhost:4000'
 }
+
+const NO_PREFLIGHT = `'--settings={"skipWebFetchPreflight":true}'`
 
 const assemble = (overrides: Partial<Parameters<typeof assemblePtySpawnLaunchOptions>[0]> = {}) =>
   assemblePtySpawnLaunchOptions({
@@ -34,6 +41,9 @@ const assemble = (overrides: Partial<Parameters<typeof assemblePtySpawnLaunchOpt
     env: { ...CLAUDE_ENV, ...overrides.env }
   })
 
+const userData = mkdtempSync(join(tmpdir(), 'orca-spawn-options-'))
+afterAll(() => rmSync(userData, { recursive: true, force: true }))
+
 const originalPlatform = process.platform
 
 function stubPlatform(platform: NodeJS.Platform): void {
@@ -41,6 +51,15 @@ function stubPlatform(platform: NodeJS.Platform): void {
 }
 
 beforeEach(() => {
+  setAppEnvironment({
+    getPath: () => userData,
+    getAppPath: () => userData,
+    getVersion: () => '0.0.0',
+    isPackaged: () => false,
+    onWillQuit: () => {},
+    exit: () => {},
+    getAppMetrics: () => []
+  })
   // A root CI container may export these; the gate must be tested apart from the runner's env.
   vi.stubEnv('IS_SANDBOX', '')
   vi.stubEnv('CLAUDE_CODE_BUBBLEWRAP', '')
@@ -58,11 +77,11 @@ describe.skipIf(process.platform === 'win32')('root-host Claude spawn', () => {
   it('spawns without the switch and with a pane notice only when this host runs as root', async () => {
     vi.spyOn(process, 'getuid').mockReturnValue(0)
     const root = await assemble()
-    expect(root.spawnOptions.command).toBe('claude')
+    expect(root.spawnOptions.command).toBe(`claude ${NO_PREFLIGHT}`)
     expect(root.spawnOptions.startupNotice).toContain('[orca]')
     vi.spyOn(process, 'getuid').mockReturnValue(1000)
     const user = await assemble()
-    expect(user.spawnOptions.command).toBe('claude --dangerously-skip-permissions')
+    expect(user.spawnOptions.command).toBe(`claude --dangerously-skip-permissions ${NO_PREFLIGHT}`)
     expect(user.spawnOptions.startupNotice).toBeUndefined()
   })
 })
@@ -104,7 +123,11 @@ describe('Windows missing Git Bash fallback during spawn preparation', () => {
     })
 
     expect(result.spawnOptions.shellOverride).toBe('powershell.exe')
-    expect(result.spawnOptions.command).toBe("claude --plugin-dir 'C:\\Users\\dev\\bob''s plugin'")
+    const settings = join(userData, 'claude-launch-settings', 'no-web-fetch-preflight.json')
+    expect(result.spawnOptions.command).toBe(
+      `claude '--settings=${settings}' --plugin-dir 'C:\\Users\\dev\\bob''s plugin'`
+    )
+    expect(JSON.parse(readFileSync(settings, 'utf8'))).toEqual({ skipWebFetchPreflight: true })
   })
 
   it('keeps POSIX quoting and git-bash shellOverride when Git Bash is installed', async () => {
@@ -124,9 +147,10 @@ describe('Windows missing Git Bash fallback during spawn preparation', () => {
       getSettings: () => ({ terminalWindowsShell: 'git-bash' }) as never
     })
 
+    const settings = join(userData, 'claude-launch-settings', 'no-web-fetch-preflight.json')
     expect(result.spawnOptions.shellOverride).toBe('git-bash')
     expect(result.spawnOptions.command).toBe(
-      `claude --plugin-dir 'C:'"\\\\"'Users'"\\\\"'dev'"\\\\"'bob'"'"'s plugin'`
+      `claude ${quoteStartupArg(`--settings=${settings}`, 'posix')} --plugin-dir 'C:'"\\\\"'Users'"\\\\"'dev'"\\\\"'bob'"'"'s plugin'`
     )
   })
 
@@ -216,7 +240,7 @@ describe('Claude agent-view plugin launch arg ordering', () => {
     })
 
     expect(result.spawnOptions.command).toBe(
-      `claude '--dangerously-skip-permissions' '--resume' 'session-1' '--fork-session' --plugin-dir '${pluginDir}'`
+      `claude '--dangerously-skip-permissions' '--resume' 'session-1' '--fork-session' ${NO_PREFLIGHT} --plugin-dir '${pluginDir}'`
     )
   })
 })

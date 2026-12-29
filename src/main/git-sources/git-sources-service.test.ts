@@ -10,6 +10,7 @@ import {
   symlinkSync,
   writeFileSync
 } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -35,6 +36,7 @@ import { mcpServersForLaunch } from '../mcp-servers/mcp-host-list-launch'
 import { LazyRuntimeSkillCommands } from '../runtime/integrations/skill/lazy-runtime-skill-commands'
 import { observeSkillPackage } from '../skills/package-archive/skill-package-identity'
 import { installSkillFolder } from './git-source-skills'
+import type * as PluginGitRepository from '../plugins/installation/plugin-git-repository'
 import { startGitHttpTestServer, type GitHttpTestServer } from './git-http-test-server'
 import {
   addGitSource,
@@ -44,6 +46,18 @@ import {
   removeGitSource,
   reviewGitSourceItem
 } from './git-sources-service'
+
+/** Lowered, a download need not be of 128 MB to be too large. */
+const download = vi.hoisted(() => ({ maxBytes: Infinity }))
+vi.mock('../plugins/installation/plugin-git-repository', async (importActual) => {
+  const actual = await importActual<typeof PluginGitRepository>()
+  const readPluginGitCommit: typeof actual.readPluginGitCommit = (input, read) =>
+    actual.readPluginGitCommit(
+      { ...input, maxDownloadBytes: Math.min(input.maxDownloadBytes, download.maxBytes) },
+      read
+    )
+  return { ...actual, readPluginGitCommit }
+})
 
 const base = mkdtempSync(join(tmpdir(), 'orca-git-sources-'))
 const home = join(base, 'home')
@@ -166,6 +180,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  download.maxBytes = Infinity
   server.credential = null
   server.redirect = null
   for (const { id } of await listGitSources(runtime)) {
@@ -497,10 +512,14 @@ const publishWiki = (pages: Record<string, Buffer | string>): void => {
   const inWiki = (...args: string[]) =>
     execFileSync('git', args, { cwd: wikiWork, stdio: ['ignore', 'pipe', 'pipe'] })
   execFileSync('git', ['init', '--quiet', '--bare', '--initial-branch=master', wikiBare])
+  // As Gitea does, so a download takes only the pages Orca asks for.
+  execFileSync('git', ['-C', wikiBare, 'config', 'uploadpack.allowFilter', 'true'])
   inWiki('init', '--quiet')
   for (const [name, text] of Object.entries(pages)) {
+    mkdirSync(dirname(join(wikiWork, name)), { recursive: true })
     writeFileSync(join(wikiWork, name), text)
   }
+  inWiki('config', 'core.compression', '0')
   inWiki('add', '-A')
   inWiki('commit', '--quiet', '-m', 'pages')
   inWiki('push', '--quiet', '--force', wikiBare, 'HEAD:master')
@@ -660,13 +679,13 @@ it('keeps what fits of a large repository and names what it left out', async () 
   writeFileSync(join(work, 'docs/long.png'), long)
   publish()
   const { id, wiki } = await addDocs('docs')
-  expect(wiki.pageCount).toBe(1999)
-  expect(wiki.leftOut).toMatchObject({ pages: 4, images: 2 })
+  expect(wiki.pageCount).toBe(2000)
+  expect(wiki.leftOut).toMatchObject({ pages: 3, oversizedPages: 1, images: 2 })
   expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/huge.md', reason: 'file-size' })
   expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/big.png', reason: 'file-size' })
   expect(wiki.leftOut?.files).toContainEqual({ path: 'docs/page.svg', reason: 'format' })
   const [listed] = await listGitWikis()
-  expect(listed).toMatchObject({ leftOutPages: 4 })
+  expect(listed).toMatchObject({ leftOutPages: 3, leftOutOversized: 1 })
   const parts: Buffer[] = []
   for (let offset = 0; offset < long.length; offset = Buffer.concat(parts).length) {
     const part = await readGitWikiImage(id, listed!.version!, 'docs/long.png', offset)
@@ -692,14 +711,86 @@ it('counts pages with the same content one by one', async () => {
   expect(many.wiki).toMatchObject({ pageCount: 2000, leftOut: { pages: 500 } })
 
   publishWiki(Object.fromEntries([...Array(30).keys()].map((at) => [`${at}.md`, same])))
-  await expect(
-    addGitSource(runtime, {
-      url: `${server.url}/team/agents`,
-      ref: '',
-      parts: { skills: false, mcp: false, wiki: true }
-    })
-  ).rejects.toMatchObject({ code: 'too-large' })
+  expect((await addWiki()).wiki).toMatchObject({ pageCount: 20, leftOut: { pages: 10 } })
 })
+
+const addWiki = (): Promise<GitSourceView> =>
+  addGitSource(runtime, {
+    url: `${server.url}/team/agents`,
+    ref: '',
+    parts: { skills: false, mcp: false, wiki: true }
+  })
+
+const keptTitles = async (): Promise<string[]> =>
+  (await listGitWikis())[0]!.pages.map(({ title }) => title)
+
+// 2,000 files through a real Git server four times are slow on Windows CI.
+it('keeps Home and the same pages of a wiki with too many, and says what is missing', async () => {
+  const many: Record<string, string> = {}
+  for (let at = 1000; at < 3100; at += 1) {
+    many[`A/${at}.md`] = `쪽 ${at}`
+  }
+  // Home comes after 2,000 others by name and is past the size one page may have.
+  const wiki = {
+    ...many,
+    'Home.md': `# 처음\n${'x'.repeat(1024 * 1024)}`,
+    'Zebra.md': '# 얼룩말',
+    'Huge.md': 'y'.repeat(1024 * 1024 + 1)
+  }
+  publishWiki(wiki)
+  const added = await addWiki()
+  expect(added.wiki).toMatchObject({
+    pageCount: 2000,
+    leftOut: { pages: 103, oversizedPages: 1, images: 0 }
+  })
+  expect(added.wiki.error).toBeUndefined()
+  const kept = await keptTitles()
+  expect(kept).toEqual(expect.arrayContaining(['Home', 'Zebra', 'A/1000', 'A/2997']))
+  expect(kept).not.toContain('A/2998')
+
+  const leftOut = { name: 'team/agents', pages: 103, oversized: 1 }
+  expect((await searchGitWikis('얼룩말')).leftOut).toEqual([leftOut])
+  expect(await readGitWikiPage('Zebra', 0)).toMatchObject({ text: '# 얼룩말', leftOut })
+  await expect(readGitWikiPage('A/3099', 0)).rejects.toThrow(/103 pages were past the download/)
+
+  // 250 new pages take the room of as many others, which are still in the wiki.
+  const news = Object.fromEntries([...Array(250).keys()].map((at) => [`New${at}.md`, 'new']))
+  publishWiki({ ...wiki, ...news })
+  const refreshed = await refreshGitSource(runtime, added.id)
+  expect(refreshed.wiki.changes).toMatchObject({
+    added: { count: 250 },
+    changed: { count: 0 },
+    removed: { count: 0 }
+  })
+  const before = await keptTitles()
+  expect(before).toContain('Home')
+  await refreshGitSource(runtime, added.id)
+  expect(await keptTitles()).toEqual(before)
+
+  rmSync(join(base, 'served', 'team', 'agents.wiki.git'), { recursive: true })
+  const failed = await refreshGitSource(runtime, added.id)
+  expect(failed.wiki).toMatchObject({ pageCount: 2000, error: { code: 'access' } })
+  expect(await keptTitles()).toEqual(before)
+}, 60_000)
+
+// Tens of megabytes through a real Git server are slow on Windows CI.
+it('keeps what fits of a wiki whose pages together pass the size of one download', async () => {
+  // Random bytes, so that neither Git nor the connection makes them any smaller.
+  const small = [...Array(40).keys()].map((at) => [
+    `P${10 + at}.md`,
+    randomBytes(675_000).toString('base64')
+  ])
+  const large = [...Array(2).keys()].map((at) => [`Z${at}.md`, randomBytes(6_000_000)])
+  publishWiki({ ...Object.fromEntries([...small, ...large]), 'Home.md': '# 처음' })
+  download.maxBytes = 32_000_000
+  const { wiki } = await addWiki()
+  expect(wiki.leftOut).toMatchObject({ pages: wiki.leftOut!.files.length, oversizedPages: 0 })
+  expect(wiki.pageCount + wiki.leftOut!.pages).toBe(43)
+  const kept = await keptTitles()
+  expect(kept[0]).toBe('Home')
+  expect(kept.slice(1)).toEqual([...Array(kept.length - 1).keys()].map((at) => `P${10 + at}`))
+  expect(kept).toHaveLength(24)
+}, 60_000)
 
 it('reads the page an agent names among names that differ by case', async () => {
   // Straight into the index: Mac and Windows folders can't hold both.

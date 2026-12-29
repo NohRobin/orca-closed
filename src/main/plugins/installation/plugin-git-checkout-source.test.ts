@@ -19,9 +19,14 @@ describe('checkoutPluginGitSource', () => {
   })
 
   it.each([
-    ['a nested plugin over HTTPS', 'plugins/panel', 'https://example.test/repo.git', true],
-    ['a nested plugin rewritten to SSH', 'plugins/panel', 'ssh://example.test/repo.git', false],
-    ['a root plugin', undefined, 'https://example.test/repo.git', false]
+    ['a nested plugin over HTTPS', 'plugins/panel', 'https://git.example.internal/repo.git', true],
+    [
+      'a nested plugin rewritten to SSH',
+      'plugins/panel',
+      'ssh://git.example.internal/repo.git',
+      false
+    ],
+    ['a root plugin', undefined, 'https://git.example.internal/repo.git', false]
   ] as const)('downloads blobless only for %s', async (_name, path, resolved, blobless) => {
     vi.mocked(gitExecFileAsync).mockImplementation(async (args) => ({
       stdout: args.includes('--get-url')
@@ -37,7 +42,7 @@ describe('checkoutPluginGitSource', () => {
     root = await mkdtemp(join(tmpdir(), 'orca-plugin-checkout-test-'))
 
     await checkoutPluginGitSource({
-      url: 'https://example.test/repo.git',
+      url: 'https://git.example.internal/repo.git',
       ref: '',
       ...(path ? { path } : {}),
       destination: join(root, 'destination'),

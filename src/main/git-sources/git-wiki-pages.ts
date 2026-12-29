@@ -6,7 +6,7 @@ import type {
   GitSourceLeftOuts,
   GitSourceWikiChanges
 } from '../../shared/git-sources/git-sources'
-import type { WikiDocs } from '../../shared/git-sources/wiki-links'
+import { wikiHomeName, type WikiDocs } from '../../shared/git-sources/wiki-links'
 import { wikiPageHeading, wikiShownText } from '../../shared/git-sources/wiki-shown-text'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
 import { GitSourceError } from './git-source-error'
@@ -16,10 +16,12 @@ import type { GitSourceEntry, GitSourceFiles } from './git-source-files'
 const MAX_PAGES = 2_000
 const MAX_PAGE_BYTES = 1024 * 1024
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024
+const FEW_PAGES_AT_ONCE = 20
 const MAX_CHANGE_NAMES = 50
 const MAX_LEFT_OUT_NAMES = 200
 const LAYOUT_PAGE = /^_(?:sidebar|footer)\.md$/i
 const DASH_MARKER = '.-'
+const PAGE_OR_IMAGE = /\.(?:md|png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i
 
 export type GitWikiPage = {
   path: string
@@ -77,23 +79,18 @@ function pageText(bytes: Buffer): string {
 
 type Listed = { tree: GitSourceEntry[]; pages: GitSourceEntry[]; docs?: WikiDocs }
 
-const depthOf = ({ path }: GitSourceEntry): number => path.split('/').length
-
 async function listWiki(files: GitSourceFiles): Promise<Listed> {
-  const tree = await files.list([])
+  const tree = await files.listMatching(PAGE_OR_IMAGE, true)
   const pages = tree.filter(
     ({ path, kind }) =>
       kind === 'file' && /\.md$/i.test(path) && !LAYOUT_PAGE.test(posix.basename(path))
   )
-  if (pages.length > MAX_PAGES) {
-    throw new GitSourceError('too-large')
-  }
   return { tree, pages }
 }
 
 /** Only Markdown files and pictures of the repository, whose code may be far more than Orca lists. */
 async function listDocs(files: GitSourceFiles, folder: string): Promise<Listed> {
-  const tree = await files.listMatching(/\.(?:md|png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i)
+  const tree = await files.listMatching(PAGE_OR_IMAGE)
   const inFolder = folder ? `${folder}/` : ''
   const pages = tree.filter(
     ({ path, kind }) =>
@@ -112,51 +109,108 @@ const docsTitle = (path: string, folder: string): string =>
     .slice(folder ? folder.length + 1 : 0)
     .replace(/\.md$/i, '')
 
-function leftOuts(files: readonly GitSourceLeftOut[], pages: number): GitSourceLeftOuts | null {
-  return files.length > 0
-    ? { pages, images: files.length - pages, files: files.slice(0, MAX_LEFT_OUT_NAMES) }
+function leftOuts(
+  pages: readonly GitSourceLeftOut[],
+  images: readonly GitSourceLeftOut[]
+): GitSourceLeftOuts | null {
+  return pages.length + images.length > 0
+    ? {
+        pages: pages.length,
+        oversizedPages: pages.filter(({ reason }) => reason === 'file-size').length,
+        images: images.length,
+        files: [...pages, ...images].slice(0, MAX_LEFT_OUT_NAMES)
+      }
     : null
+}
+
+/** The page a wiki or a documents folder opens with, then the ones nearest the top, each folder by
+ *  name: which pages fit depends on the wiki alone, never on the refresh. */
+function inOrderOfNeed(
+  pages: readonly GitSourceEntry[],
+  isHome: (page: GitSourceEntry) => boolean
+): GitSourceEntry[] {
+  const place = (page: GitSourceEntry): number => (isHome(page) ? 0 : page.path.split('/').length)
+  return pages
+    .map((page) => ({ page, place: place(page) }))
+    .sort((a, b) => a.place - b.place)
+    .map(({ page }) => page)
+}
+
+/** The bytes of the pages that fit, by path, and why each other one is missing. */
+async function readPages(
+  files: GitSourceFiles,
+  wanted: readonly GitSourceEntry[],
+  isHome: (page: GitSourceEntry) => boolean,
+  atOnce: number
+): Promise<{ bytes: Map<string, Buffer>; missing: Map<string, GitSourceLeftOut['reason']> }> {
+  const bytes = new Map<string, Buffer>()
+  const missing = new Map<string, GitSourceLeftOut['reason']>()
+  let remaining = MAX_TOTAL_BYTES
+  let full = false
+  for (let at = 0; at < wanted.length && bytes.size < MAX_PAGES && !full;) {
+    const turn = wanted.slice(at, at + Math.min(atOnce, MAX_PAGES - bytes.size))
+    at += turn.length
+    const read = (pages: readonly GitSourceEntry[], maxFileBytes: number) =>
+      files.read(pages, { maxFileBytes, maxTotalBytes: remaining, allowPartial: true })
+    const blobs = await read(turn, MAX_PAGE_BYTES)
+    // Home counts toward the total only; its contents are here already.
+    const bigHomes = turn.filter(
+      (page) => isHome(page) && blobs.get(page.object)!.size > MAX_PAGE_BYTES
+    )
+    for (const [object, blob] of await read(bigHomes, MAX_TOTAL_BYTES)) {
+      blobs.set(object, blob)
+    }
+    // Git gives files with the same content once, but each is a page of its own here.
+    for (const { path, object } of turn) {
+      const blob = blobs.get(object)!
+      if (!blob.bytes && blob.size > MAX_PAGE_BYTES) {
+        missing.set(path, 'file-size')
+      } else if (blob.bytes && blob.size <= remaining) {
+        bytes.set(path, blob.bytes)
+        remaining -= blob.size
+      } else {
+        full = true
+        break
+      }
+    }
+  }
+  for (const { path } of wanted) {
+    if (!bytes.has(path) && !missing.has(path)) {
+      missing.set(path, 'limit')
+    }
+  }
+  return { bytes, missing }
 }
 
 export async function writeGitWikiSnapshot(
   files: GitSourceFiles,
   folder: string,
-  source: { url: string; docs?: { folder: string }; previousFolder?: string }
+  source: {
+    url: string
+    docs?: { folder: string }
+    previousFolder?: string
+    /** Downloads pages a few at a time and stops once no more fit, for a wiki too large to ask for whole. */
+    fewAtOnce?: boolean
+  }
 ): Promise<void> {
   const {
     tree,
     pages: listed,
     docs
   } = source.docs ? await listDocs(files, source.docs.folder) : await listWiki(files)
-  // The pages nearest the top first, so those are the ones that fit.
-  const wanted = docs ? listed.toSorted((a, b) => depthOf(a) - depthOf(b)) : listed
-  const chosen = wanted.slice(0, MAX_PAGES)
-  const blobs = await files.read(chosen, {
-    maxFileBytes: MAX_PAGE_BYTES,
-    maxTotalBytes: MAX_TOTAL_BYTES,
-    allowPartial: docs !== undefined
-  })
-  // Git gives files with the same content once, but each is a page of its own here.
-  const fitting = new Set<string>()
-  let remaining = MAX_TOTAL_BYTES
-  for (const { path, object } of chosen) {
-    const { bytes, size = 0 } = blobs.get(object) ?? {}
-    if (bytes && size <= remaining) {
-      fitting.add(path)
-      remaining -= size
-    } else if (bytes && !docs) {
-      throw new GitSourceError('too-large')
-    }
-  }
-  const missing: GitSourceLeftOut[] = []
-  const pages = listed.flatMap(({ path, object }): GitWikiPage[] => {
-    const blob = blobs.get(object)
-    if (!blob?.bytes || !fitting.has(path)) {
-      missing.push({ path, reason: blob && blob.size > MAX_PAGE_BYTES ? 'file-size' : 'limit' })
-      return []
-    }
-    const title = docs ? docsTitle(path, docs.folder) : giteaWikiTitle(path)
-    return [{ path, title, text: pageText(blob.bytes) }]
+  const titleOf = ({ path }: GitSourceEntry): string =>
+    docs ? docsTitle(path, docs.folder) : giteaWikiTitle(path)
+  const isHome = (page: GitSourceEntry): boolean =>
+    titleOf(page).toLowerCase() === wikiHomeName({ docs })
+  const { bytes, missing } = await readPages(
+    files,
+    inOrderOfNeed(listed, isHome),
+    isHome,
+    source.fewAtOnce ? FEW_PAGES_AT_ONCE : MAX_PAGES
+  )
+  const pages = listed.flatMap((page): GitWikiPage[] => {
+    const content = bytes.get(page.path)
+    return content ? [{ path: page.path, title: titleOf(page), text: pageText(content) }] : []
   })
   const origin = { url: source.url, ...(docs ? { docs } : {}) }
   const images = await writeWikiImages(
@@ -167,11 +221,17 @@ export async function writeGitWikiSnapshot(
     pages,
     tree
   ).catch(() => [])
-  const leftOut = leftOuts([...missing, ...images], missing.length)
+  const leftOut = leftOuts(
+    listed.flatMap(({ path }) => {
+      const reason = missing.get(path)
+      return reason ? [{ path, reason }] : []
+    }),
+    images
+  )
   await writeSkillStateFile(join(folder, 'wiki.json'), {
     pages,
     ...(docs ? { docs } : {}),
-    ...(leftOut ? { leftOut } : {})
+    ...(leftOut ? { leftOut, withoutRoom: [...missing.keys()] } : {})
   })
 }
 
@@ -180,6 +240,8 @@ export type GitWikiDownload = {
   /** Absent for a repository's wiki. */
   docs?: WikiDocs
   leftOut?: GitSourceLeftOuts
+  /** Every page left out; `leftOut` names only some. */
+  withoutRoom?: string[]
 }
 
 const read = new Map<string, Promise<GitWikiDownload>>()
@@ -207,9 +269,11 @@ export const readGitWikiSnapshot = async (folder: string): Promise<GitWikiPage[]
   (await readGitWikiDownload(folder)).pages
 
 export function gitWikiChanges(
-  before: readonly GitWikiPage[],
-  after: readonly GitWikiPage[]
+  { pages: before }: Pick<GitWikiDownload, 'pages'>,
+  { pages: after, withoutRoom }: Pick<GitWikiDownload, 'pages' | 'withoutRoom'>
 ): GitSourceWikiChanges {
+  // Still in the wiki, only without room here now.
+  const noRoom = new Set(withoutRoom)
   const old = new Map(before.map((page) => [page.path, wikiPageSource(page)]))
   const now = new Set(after.map(({ path }) => path))
   const named = (pages: readonly GitWikiPage[]) => ({
@@ -221,6 +285,6 @@ export function gitWikiChanges(
     changed: named(
       after.filter((page) => old.has(page.path) && old.get(page.path) !== wikiPageSource(page))
     ),
-    removed: named(before.filter(({ path }) => !now.has(path)))
+    removed: named(before.filter(({ path }) => !now.has(path) && !noRoom.has(path)))
   }
 }

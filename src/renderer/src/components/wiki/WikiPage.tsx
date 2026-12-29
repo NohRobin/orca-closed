@@ -17,6 +17,7 @@ import { WikiTree } from './list/WikiTree'
 import { useWikiSearch } from './list/use-wiki-search'
 import { useWikiFolders } from './list/use-wiki-folders'
 import { wikiTree } from './list/wiki-tree'
+import { WikiLeftOutNote } from './WikiLeftOutNote'
 import { WikiLoading, WikiToolbar } from './WikiToolbar'
 import { WikiReading } from './reading/WikiReading'
 import { useWikiVisits } from './use-wiki-visits'
@@ -66,7 +67,6 @@ function WikiHostPage({
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
   const { folders, toggle: toggleFolder } = useWikiFolders(current)
   const web = wiki ?? list[0]
-  const leftOutPages = list.reduce((sum, entry) => sum + (entry.leftOutPages ?? 0), 0)
   const pageUrl =
     web && current ? wikiPageWebAddress(web, current.path) : web ? wikiWebAddress(web) : null
 
@@ -211,7 +211,12 @@ function WikiHostPage({
           <>
             <p>
               {place
-                ? t('wiki.page.deleted', 'This page was removed from the wiki.')
+                ? wiki?.leftOutPages
+                  ? t(
+                      'wiki.page.deletedOrLeftOut',
+                      'This page was removed from the wiki, or was past the download limits. Check it in Gitea.'
+                    )
+                  : t('wiki.page.deleted', 'This page was removed from the wiki.')
                 : error
                   ? errorText
                   : !list.length
@@ -310,15 +315,7 @@ function WikiHostPage({
             onLeaveTop={() => input.current?.focus()}
           />
         </div>
-        {leftOutPages > 0 ? (
-          <p className="px-4 py-2 text-xs text-muted-foreground">
-            {t(
-              'wiki.leftOut',
-              '{{total}} pages were too many or too large to download. Settings lists them.',
-              { total: leftOutPages }
-            )}
-          </p>
-        ) : null}
+        <WikiLeftOutNote wikis={list} searching={querying} />
         {querying ? (
           <WikiSearchResults
             listRef={results}

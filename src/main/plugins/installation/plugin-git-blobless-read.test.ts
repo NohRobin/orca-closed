@@ -24,7 +24,7 @@ let root: string
 let objects: { small: string; large: string }
 const savedEnv = new Map<string, string | undefined>()
 
-/** Serves a local repository over `ssh://orca.test/catalog.git`; the variant picks the protocol. */
+/** Serves a local repository over `ssh://orca.internal/catalog.git`; the variant picks the protocol. */
 function serveOverSsh(variant: 'ssh' | 'simple'): void {
   const node = process.execPath.replaceAll('\\', '/')
   process.env.GIT_SSH_COMMAND = `"${node}" "${SHIM.replaceAll('\\', '/')}"`
@@ -34,7 +34,7 @@ function serveOverSsh(variant: 'ssh' | 'simple'): void {
 }
 
 const BLOBLESS_INPUT = {
-  url: 'ssh://git@orca.test/catalog.git',
+  url: 'ssh://git@orca.internal/catalog.git',
   ref: '',
   maxDownloadBytes: 64 * 1024 * 1024,
   blobless: true
@@ -264,12 +264,12 @@ describe('blobless plugin Git reads', () => {
   })
 
   it('reads blobless only when insteadOf leaves the URL on HTTPS', async () => {
-    const url = 'https://orca.test/catalog.git'
+    const url = 'https://orca.internal/catalog.git'
     expect(await pluginGitUrlResolvesToHttp(url)).toBe(true)
 
     process.env.GIT_CONFIG_COUNT = '1'
-    process.env.GIT_CONFIG_KEY_0 = 'url.ssh://git@orca.test/.insteadOf'
-    process.env.GIT_CONFIG_VALUE_0 = 'https://orca.test/'
+    process.env.GIT_CONFIG_KEY_0 = 'url.ssh://git@orca.internal/.insteadOf'
+    process.env.GIT_CONFIG_VALUE_0 = 'https://orca.internal/'
 
     expect(await pluginGitUrlResolvesToHttp(url)).toBe(false)
   })

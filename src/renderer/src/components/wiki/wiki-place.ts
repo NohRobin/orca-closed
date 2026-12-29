@@ -1,4 +1,5 @@
 import type { GitWikiListed, GitWikiListedPage } from '../../../../shared/git-sources/git-wiki'
+import { wikiHomeName } from '../../../../shared/git-sources/wiki-links'
 
 /** One page of one wiki: two wikis can each have a `Home.md`. */
 export type WikiPlace = { id: string; path: string }
@@ -19,10 +20,6 @@ export function findWikiPage(
   const page = wikis.find((wiki) => wiki.id === id)?.pages.find((one) => one.path === path)
   return page ? { id, ...page } : null
 }
-
-/** The name of the page a wiki or a documents folder opens with. */
-export const wikiHomeName = ({ docs }: Pick<GitWikiListed, 'docs'>): string =>
-  docs ? 'readme' : 'home'
 
 export function homeWikiPage(wikis: readonly GitWikiListed[]): WikiPageRef | null {
   for (const wiki of wikis) {
