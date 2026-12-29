@@ -234,6 +234,7 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
     expect(readFileSync(keyPath, 'utf8')).toBe(encrypted('sk-newer'))
   })
 
+  // The save gives up only after all of the lock's retries, about four seconds.
   it('does not replace a file another process holds', { timeout: 20_000 }, async () => {
     const store = createStoreInstance()
     await store.save('sk-old')

@@ -258,8 +258,9 @@ describe('the Claude connection', () => {
         return child as ReturnType<ConnectionSessionInput['spawn']>
       },
       stop: async (child) => {
+        const exited = new Promise((resolve) => child.once('close', resolve))
         child.kill('SIGKILL')
-        await new Promise((resolve) => setTimeout(resolve, 50))
+        await exited
         stopped = true
       }
     })
