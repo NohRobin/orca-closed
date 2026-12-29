@@ -31,7 +31,6 @@ import type { MineShare } from './shared-bot-pairing'
 import { SerialRerun } from '../../../shared/concurrency/serial-rerun'
 import { CloudSharesSupport, type SharedBotsCloud } from './shared-bots-cloud'
 import { SharedBotOfferWaits } from './shared-bot-offer-waits'
-import { SharedBotPhoneGrants } from './shared-bot-phone-grants'
 import { SharedBotReadPace, type SharedBotReadPaceDeps } from './shared-bot-read-pace'
 import { hasRelayCredential } from './shared-bot-host-key'
 
@@ -43,8 +42,6 @@ export type SharedBotHostsDeps = Partial<Pick<SharedBotReadPaceDeps, 'invites' |
   cloud: () => SharedBotsCloud | null
   /** The signed-in Orca account the cloud is read as; null signed out. */
   account: () => string | null
-  /** Orca Cloud's connector origin, for this computer's phones; null without a cloud. */
-  connectorOrigin?: () => string | null
   publish: (state: SharedBotHostsState) => void
   failures?: SharedBotHostFailures
   now?: () => number
@@ -63,8 +60,6 @@ export class SharedBotHosts {
   private loaded: Promise<void> | null = null
   private stopped = false
   private readonly sharing = new CloudSharesSupport(() => this.deps.account())
-  /** This computer's phones' keys to the shared agents. */
-  readonly phones: SharedBotPhoneGrants
 
   constructor(private readonly deps: SharedBotHostsDeps) {
     this.store = new SharedBotHostStore(deps.userDataPath)
@@ -77,16 +72,6 @@ export class SharedBotHosts {
         this.publish()
         void this.refresh()
       }
-    })
-    this.phones = new SharedBotPhoneGrants({
-      store: this.store,
-      listed: () => this.listed(),
-      reach: (entry) => this.reach(entry),
-      request: (entry, method, params) => this.linkFor(entry).request(method, params),
-      account: () => deps.account(),
-      origin: () => deps.connectorOrigin?.() ?? null,
-      requests: () => sharedBotRequests(this.store, this.shares),
-      answer: (shareId, accept) => (accept ? this.accept(shareId) : this.decline(shareId))
     })
     this.pace = new SharedBotReadPace({
       ...deps,
@@ -318,7 +303,6 @@ export class SharedBotHosts {
     } else if (step.kind === 'connect' && (step.credential.kind === 'invite' || share.hostOnline)) {
       const link = await this.linkFor(entry).connect()
       this.deps.failures?.linked(entry.shareId, link, share.hostOnline)
-      await this.phones.endRemoved(entry.shareId)
     }
   }
 

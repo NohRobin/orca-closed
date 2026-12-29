@@ -5,14 +5,12 @@ import {
   GitPullRequest,
   ListChecks,
   ShieldAlert,
-  Smartphone,
   type LucideIcon
 } from 'lucide-react'
 import type { EditorFileTabProps } from './editor-file-tab-props'
 
-// Why: simulator tabs reuse this chrome with a synthetic path an icon theme would map to its file icon.
 export function getEditorFileTabModeIcon(
-  file: Pick<EditorFileTabProps['file'], 'mode' | 'language'>
+  file: Pick<EditorFileTabProps['file'], 'mode'>
 ): LucideIcon | null {
   return file.mode === 'git-graph'
     ? GitGraph
@@ -26,7 +24,5 @@ export function getEditorFileTabModeIcon(
             ? GitCompareArrows
             : file.mode === 'markdown-preview'
               ? Eye
-              : file.language === 'simulator'
-                ? Smartphone
-                : null
+              : null
 }

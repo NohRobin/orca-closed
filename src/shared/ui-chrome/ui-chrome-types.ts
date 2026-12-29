@@ -114,4 +114,3 @@ export type TopLevelView =
   | 'wiki'
   | 'plugins'
   | 'artifacts'
-  | 'mobile'

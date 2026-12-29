@@ -243,8 +243,6 @@ export type RuntimeStore = {
     artifactSharingEnabled?: GlobalSettings['artifactSharingEnabled']
     terminalQuickCommands?: GlobalSettings['terminalQuickCommands']
     mobileAutoRestoreFitMs?: number | null
-    mobileEmulatorEnabled?: boolean
-    mobileEmulatorDefaultDeviceUdid?: string | null
     machineName?: GlobalSettings['machineName']
     voice?: VoiceSettings
     claudeAgentTeamsMode?: GlobalSettings['claudeAgentTeamsMode']

@@ -1,5 +1,5 @@
 import { remoteRuntimeClientCapabilities } from '../../../src/shared/remote-runtime/remote-runtime-client-capabilities'
-const MOBILE_RUNTIME_CLIENT_CAPABILITIES = remoteRuntimeClientCapabilities([])
+const OBSERVER_CLIENT_CAPABILITIES = remoteRuntimeClientCapabilities([])
 import { pairedRuntimeConnectionFromOffer } from '../../../src/shared/remote-runtime/pairing/paired-runtime-connection'
 import { decodePairingOffer } from '../../../src/shared/remote-runtime/pairing/pairing'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
@@ -25,8 +25,8 @@ import type { RuntimeDesktopPairingOffer } from './paired-electron-client'
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
-// Use phone capabilities and mobile-scope E2EE; per-request sockets reach restarted hosts, but subscriptions do not reconnect.
-export type PairedMobileClient = {
+// A second paired client that only watches the host; per-request sockets reach restarted hosts, but subscriptions do not reconnect.
+export type PairedObserverClient = {
   /** Raw response, for asserting a refusal. */
   request: <T>(
     method: string,
@@ -41,14 +41,14 @@ export type PairedMobileClient = {
     callbacks: RemoteRuntimeTransportSubscriptionCallbacks<T>,
     timeoutMs?: number
   ) => Promise<RemoteRuntimeTransportSubscription>
-  /** One persistent phone socket, as the app holds one; needed for streams and `executionHost`. */
-  openSocket: () => Promise<PairedMobileSocket>
+  /** One persistent socket; needed for streams and `executionHost`. */
+  openSocket: () => Promise<PairedObserverSocket>
   /** Closes every subscription and socket this client opened. */
   dispose: () => void
 }
 
-/** Raw frames over one authenticated phone socket, exactly as the app writes them. */
-export type PairedMobileSocket = {
+/** Raw frames over one authenticated socket. */
+export type PairedObserverSocket = {
   token: string
   frames: {
     id?: string
@@ -65,16 +65,12 @@ export type PairedMobileSocket = {
   close: () => void
 }
 
-/** `capabilities` defaults to this build's phone; a mixed-version test passes a released phone's. */
-export function pairMobileClient(
+/** `capabilities` defaults to this build's; a mixed-version test passes a released client's. */
+export function pairObserverClient(
   offer: RuntimeDesktopPairingOffer,
-  capabilities: readonly RuntimeCapability[] = MOBILE_RUNTIME_CLIENT_CAPABILITIES
-): PairedMobileClient {
+  capabilities: readonly RuntimeCapability[] = OBSERVER_CLIENT_CAPABILITIES
+): PairedObserverClient {
   const pairing = decodePairingOffer(offer.pairingUrl)
-  // Why: a runtime-scope token skips the mobile allowlist, so the oracle would not be a phone.
-  if (pairing.scope !== 'mobile') {
-    throw new Error(`Expected a mobile-scoped pairing offer, got scope ${String(pairing.scope)}`)
-  }
   const connection = pairedRuntimeConnectionFromOffer(pairing)
   const open = new Set<{ close: () => void }>()
   const request = <T>(
@@ -129,12 +125,12 @@ export function pairMobileClient(
   }
 }
 
-/** A persistent socket for `pairing` (any scope), speaking the phone's capabilities by default. */
+/** A persistent socket for `pairing` speaking this build's capabilities by default. */
 export async function openPairedSocket(
   pairing: PairingOffer,
-  capabilities: readonly RuntimeCapability[] = MOBILE_RUNTIME_CLIENT_CAPABILITIES
-): Promise<PairedMobileSocket> {
-  const frames: PairedMobileSocket['frames'] = []
+  capabilities: readonly RuntimeCapability[] = OBSERVER_CLIENT_CAPABILITIES
+): Promise<PairedObserverSocket> {
+  const frames: PairedObserverSocket['frames'] = []
   const output = new Map<number, string>()
   const screencastFrames: BrowserScreencastFrame[] = []
   const waiters = new Set<() => void>()

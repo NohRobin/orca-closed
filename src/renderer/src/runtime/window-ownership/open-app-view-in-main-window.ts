@@ -40,9 +40,6 @@ function applyMainWindowViewRequest(request: OpenInMainWindowRequest): void {
       break
     case 'artifacts':
       break
-    case 'mobile':
-      store.openMobilePage()
-      break
     case 'plugins':
       store.openPluginsPage()
       break

@@ -47,7 +47,6 @@ export const CLI_BOOLEAN_FLAGS = new Set([
   'messages',
   'me',
   'mobile',
-  'mobile-pairing',
   'new-window',
   'no-pairing',
   'no-screenshot',

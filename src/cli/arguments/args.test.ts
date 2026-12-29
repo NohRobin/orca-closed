@@ -173,15 +173,15 @@ describe('parseArgs', () => {
     const parsed = normalizeCommandPositionals(
       [
         {
-          path: ['emulator', 'permissions'],
+          path: ['browser', 'permissions'],
           summary: 'Permissions',
-          usage: 'orca emulator permissions <op> <package> [permission]',
+          usage: 'orca browser permissions <op> <package> [permission]',
           allowedFlags: ['op', 'package', 'permission'],
           positionalArgs: ['op', 'package', 'permission']
         }
       ],
       parseArgs([
-        'emulator',
+        'browser',
         'permissions',
         'grant',
         '--package',
@@ -191,7 +191,7 @@ describe('parseArgs', () => {
       ])
     )
 
-    expect(parsed.commandPath).toEqual(['emulator', 'permissions'])
+    expect(parsed.commandPath).toEqual(['browser', 'permissions'])
     expect(parsed.flags.get('op')).toBe('grant')
     expect(parsed.flags.get('package')).toBe('com.example.app')
     expect(parsed.flags.get('permission')).toBe('android.permission.CAMERA')

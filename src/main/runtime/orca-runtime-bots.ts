@@ -315,10 +315,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     this.botChangeNotices.changed(scope)
   }
 
-  /** The agents shared with this computer's account changed. Sent with no bots of its own too: a
-   *  phone listing those agents reads the notice. */
-  readonly notifySharedBotsChanged = (): void => this.emitBotsChanged({ kinds: ['bot'] })
-
   private emitBotsChanged(scope: BotChangeScope): void {
     this.notifier?.botsChanged?.(scope)
     this.emitClientEvent({ type: 'botsChanged', ...scope })

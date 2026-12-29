@@ -30,9 +30,7 @@ it('answers a call, status read or Connect to an ended share as ended, never an 
     Promise.resolve(selector === 'env-ended' ? sharedBotUnshared(method) : null)
   setSharedHostsOwner({
     ready: async () => {},
-    settled: async () => {},
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no phone asks in this test.
-    phones: null as never,
     answerHere: ended,
     endedAnswer: ended
   })

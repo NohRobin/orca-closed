@@ -120,16 +120,20 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
         {
           id: 'unpaired-device-auth-failure',
           description: translate(
-            'auto.hooks.useIpcEvents.11992d0337',
-            'If this was your phone or another Orca client, re-pair it from Settings → Mobile.'
+            'auto.hooks.useIpcEvents.unpairedClientHint',
+            'If this was another Orca client, share a new link with it from Settings → Remote Orca Servers.'
           ),
           // Why: main emits this recovery path once per session, so it must remain visible until acted on or dismissed.
           duration: Infinity,
           action: {
-            label: translate('auto.hooks.useIpcEvents.6573cfe955', 'Open Mobile Settings'),
+            label: translate('auto.hooks.useIpcEvents.openServerSettings', 'Open Server Settings'),
             onClick: () => {
               const store = useAppStore.getState()
-              store.openSettingsTarget({ pane: 'mobile', repoId: null })
+              store.openSettingsTarget({
+                pane: 'servers',
+                repoId: null,
+                sectionId: 'share-computer'
+              })
               store.openSettingsPage()
             }
           }
@@ -150,7 +154,6 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
         showDesktopPairingNotificationToast(notification, {
           openSettingsPage: store.openSettingsPage,
           openSettingsTarget: store.openSettingsTarget,
-          revokeDevice: window.api.mobile.revokeDevice,
           revokeRuntimeAccess: window.api.mobile.revokeRuntimeAccess
         })
       })

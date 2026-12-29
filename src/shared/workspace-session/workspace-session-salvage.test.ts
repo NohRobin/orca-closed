@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { parseWorkspaceSessionSalvaging } from './workspace-session-salvage'
 import { collectSalvageDrops, salvagingArray } from '../validation/zod-salvage'
+import { loadWorkspaceLayout } from '../workspace-layout/persistence/workspace-layout-load'
 
 const WT = 'repo-1::/home/user/project'
 
@@ -278,5 +279,56 @@ describe('parseWorkspaceSessionSalvaging', () => {
       expect(result.value.tabsByWorktree[WT]?.map((tab) => tab.id)).toEqual(['tab-keep'])
       expect(result.value.tabGroupLayouts).toEqual({})
     }
+  })
+
+  it('opens a session saved with emulator tabs, keeping the terminal beside them', () => {
+    const tab = (id: string, contentType: string, groupId: string): Record<string, unknown> => ({
+      id,
+      entityId: id,
+      groupId,
+      worktreeId: WT,
+      contentType,
+      label: id,
+      customLabel: null,
+      color: null,
+      sortOrder: 0,
+      createdAt: 1_700_000_000_000
+    })
+    const result = parseWorkspaceSessionSalvaging(
+      baseSession({
+        activeWorktreeId: WT,
+        activeTabId: 'sim',
+        activeTabTypeByWorktree: { [WT]: 'simulator' },
+        activeTabIdByWorktree: { [WT]: 'sim' },
+        activeGroupIdByWorktree: { [WT]: 'right' },
+        tabsByWorktree: { [WT]: [terminalTab('term')] },
+        unifiedTabs: { [WT]: [tab('term', 'terminal', 'left'), tab('sim', 'simulator', 'right')] },
+        tabGroups: {
+          [WT]: [
+            { id: 'left', worktreeId: WT, activeTabId: 'term', tabOrder: ['term'] },
+            { id: 'right', worktreeId: WT, activeTabId: 'sim', tabOrder: ['sim'] }
+          ]
+        },
+        tabGroupLayouts: {
+          [WT]: {
+            type: 'split',
+            direction: 'horizontal',
+            first: { type: 'leaf', groupId: 'left' },
+            second: { type: 'leaf', groupId: 'right' }
+          }
+        }
+      })
+    )
+    if (!result.ok) {
+      throw new Error(result.error)
+    }
+    const { layout } = loadWorkspaceLayout('local', result.value, {
+      mintId: (seed) => seed,
+      mintLeafId: (seed) => seed
+    })
+    const workspace = layout.workspaces[WT]!
+    expect(workspace.tabs.map((entry) => [entry.id, entry.kind])).toEqual([['term', 'terminal']])
+    expect(workspace.groups.map((group) => group.id)).toEqual(['left'])
+    expect(workspace.groupLayout).toEqual({ type: 'leaf', groupId: 'left' })
   })
 })

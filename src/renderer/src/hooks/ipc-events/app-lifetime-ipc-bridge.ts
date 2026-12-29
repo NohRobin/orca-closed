@@ -40,7 +40,6 @@ import {
   signalBrowserTabRequestsReadyAfterRestore
 } from './browser/browser-request-ipc-bridge'
 import { registerBrowserStateIpcBridge } from './browser/browser-state-ipc-bridge'
-import { registerContentCreationIpcBridge } from '../../lib/simulator/launch/content-creation-ipc-bridge'
 import { registerDirectSshStateIpcBridge } from './direct-ssh/direct-ssh-state-ipc-bridge'
 import { registerRuntimePortForwardsIpcBridge } from './runtime-events/runtime-port-forwards-ipc-bridge'
 import { registerEphemeralVmLifecycleIpcBridge } from '../../runtime/ephemeral-vm/ephemeral-vm-lifecycle-ipc-bridge'
@@ -270,7 +269,6 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerSessionTabIpcBridge(unsubs)
   registerMobileAndTerminalCloseIpcBridge(unsubs, backgroundWakeDispatcher.request)
   registerBrowserStateIpcBridge(unsubs, isRuntimeEnvironmentActive)
-  registerContentCreationIpcBridge(unsubs, isRuntimeEnvironmentActive)
   registerBrowserRequestIpcBridge(unsubs)
   signalBrowserTabRequestsReadyAfterRestore(unsubs)
   registerTabLifecycleIpcBridge(unsubs)

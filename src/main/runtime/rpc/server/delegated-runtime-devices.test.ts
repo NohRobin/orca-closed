@@ -8,7 +8,6 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { callerScopeOf } from './pairing/device-principal'
-import { droppedDelegatedPhones } from './pairing/delegated-mobile-devices'
 import { EPHEMERAL_DEVICE_IDLE_MS } from './pairing/ephemeral-device-rows'
 import { OrcaRuntimeRpcServer } from './runtime-rpc'
 
@@ -45,14 +44,15 @@ function wslHost() {
 describe('a relayed desktop/web client on the WSL host', () => {
   it('is a runtime child of the desktop pairing, with none of its grants', () => {
     const { registry, windows, sync } = wslHost()
+    // An older desktop still lists its phone; this version never mints one.
     const { devices } = sync(windows.deviceId, [phone, client])
-    const child = registry.getDevice(devices[1]!.deviceId)!
+    expect(devices.map((device) => device.phoneKey)).toEqual([client.phoneKey])
+    const child = registry.getDevice(devices[0]!.deviceId)!
     expect(child).toMatchObject({
       scope: 'runtime',
       parentDeviceId: windows.deviceId
     })
-    expect(registry.getDevice(devices[0]!.deviceId)?.scope).toBe('mobile')
-    expect(registry.validateToken(devices[1]!.token)?.deviceId).toBe(child.deviceId)
+    expect(registry.validateToken(devices[0]!.token)?.deviceId).toBe(child.deviceId)
     // No pairing-admin or desktop-control reaches it.
     expect(callerScopeOf(child)).toEqual({
       kind: 'runtime-paired',
@@ -88,26 +88,12 @@ describe('a relayed desktop/web client on the WSL host', () => {
     expect(registry.validateToken(child!.token)).toBeNull()
   })
 
-  it('is dropped once the desktop stops listing it, and never changes scope in place', () => {
+  it('is dropped once the desktop stops listing it', () => {
     const { registry, windows, sync } = wslHost()
     const [child] = sync(windows.deviceId, [client]).devices
     // Revoked on the Windows desktop: its next sync omits the client.
     sync(windows.deviceId, [phone])
     expect(registry.getDevice(child!.deviceId)).toBeNull()
-
-    // The same key asked as a phone is a new mobile row; the runtime one is dropped, not narrowed.
-    const [again] = sync(windows.deviceId, [client]).devices
-    const [asPhone] = sync(windows.deviceId, [
-      { phoneKey: client.phoneKey, name: client.name }
-    ]).devices
-    expect(asPhone!.deviceId).not.toBe(again!.deviceId)
-    expect(registry.getDevice(again!.deviceId)).toBeNull()
-    expect(registry.getDevice(asPhone!.deviceId)?.scope).toBe('mobile')
-    expect(
-      droppedDelegatedPhones(registry.listDevices(), windows.deviceId, [client], undefined).map(
-        (d) => d.deviceId
-      )
-    ).toEqual([asPhone!.deviceId])
   })
 
   it('is minted only by an orcad deployed in WSL; any other host drops it', () => {
@@ -115,7 +101,7 @@ describe('a relayed desktop/web client on the WSL host', () => {
     const [child] = sync(windows.deviceId, [client]).devices
     wslOrcad.is = false
     const { devices } = sync(windows.deviceId, [phone, client])
-    expect(devices.map((device) => device.phoneKey)).toEqual([phone.phoneKey])
+    expect(devices).toEqual([])
     expect(registry.getDevice(child!.deviceId)).toBeNull()
   })
 

@@ -211,13 +211,6 @@ brew install --cask stablyai/orca/orca
 yay -S stably-orca-bin
 ```
 
-### Mobil Yardımcı - iOS, Android
-
-Ajanlarınızı telefonunuzdan izlemek ve yönlendirmek için masaüstü uygulamanızla eşleştirin.
-
-- **iOS:** [App Store'dan indirin](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK'yı indirin](https://orca.dev/download/android) · [Kurulum rehberi](https://orca.dev/docs/android-apk)
-
 ---
 
 ## Topluluk ve Destek

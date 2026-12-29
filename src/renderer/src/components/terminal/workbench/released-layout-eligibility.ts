@@ -22,9 +22,6 @@ export function layoutHoldsOnlyOverlayViews(
   const tabs = state.unifiedTabsByWorktree[worktreeId] ?? []
   const tabById = new Map<string, (typeof tabs)[number]>()
   for (const tab of tabs) {
-    if (tab.contentType === 'simulator') {
-      return false
-    }
     tabById.set(tab.id, tab)
   }
   return groups.every((group) => {

@@ -56,17 +56,6 @@ const KeptStatus = lazyZodSchema(() =>
 )
 export type SharedBotKeptStatus = z.infer<typeof KeptStatus>
 
-// A phone of this computer's that the host gave a key of its own: `removed` once the phone was unpaired
-// here, until the host has ended that key.
-const SharedBotPhone = lazyZodSchema(() =>
-  z.looseObject({
-    phoneDeviceId: Text,
-    hostDeviceId: Text,
-    removed: z.literal(true).optional()
-  })
-)
-export type SharedBotPhone = z.infer<typeof SharedBotPhone>
-
 const SharedBotHostEntry = lazyZodSchema(() =>
   z.looseObject({
     shareId: BotShareIdSchema,
@@ -96,9 +85,7 @@ const SharedBotHostEntry = lazyZodSchema(() =>
     // The home an older build kept on this computer; removed at startup (shared-bot-home-cleanup.ts).
     homeWorkspaceId: Text.optional(),
     status: KeptStatus.optional(),
-    held: z.array(SharedBotHeldMessage),
-    // Absent in a store from before phones reached shared agents.
-    phones: z.array(SharedBotPhone).default([])
+    held: z.array(SharedBotHeldMessage)
   })
 )
 export type SharedBotHostEntry = z.infer<typeof SharedBotHostEntry>
@@ -121,8 +108,7 @@ export function newSharedBotHostEntry(share: {
     ownerName: share.ownerName,
     deviceKey: { publicKeyB64: b64(device.publicKey), secretKeyB64: b64(device.secretKey) },
     sealKey: { publicKeyB64: b64(seal.publicKey), secretKeyB64: b64(seal.secretKey) },
-    held: [],
-    phones: []
+    held: []
   }
 }
 

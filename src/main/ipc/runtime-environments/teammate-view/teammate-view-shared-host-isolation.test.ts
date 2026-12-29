@@ -130,8 +130,7 @@ it('never stamps sharedHost: true on published or reload-replayed snapshots for 
       hostPublicKeyB64: host.connection.hostPublicKeyB64,
       deviceId: shareDevice.deviceId
     },
-    held: [],
-    phones: []
+    held: []
   })
   setSharedHosts(
     keptSharedHostRegistry(

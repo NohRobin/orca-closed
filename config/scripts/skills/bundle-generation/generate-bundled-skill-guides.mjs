@@ -16,8 +16,6 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '../../..', '..')
 const CANONICAL_GUIDE_NAMES = [
   'orca-computer-use',
   'orca-cli',
-  'orca-emulator',
-  'orca-emulator-android',
   'orca-per-workspace-env',
   'orca-plugin-authoring',
   'orchestration'
@@ -27,8 +25,6 @@ const CANONICAL_GUIDE_NAMES = [
 const GUIDE_ALIASES = {
   'orca-computer-use': skillRenames['orca-computer-use'],
   'orca-cli': [],
-  'orca-emulator': [],
-  'orca-emulator-android': [],
   'orca-per-workspace-env': [],
   'orca-plugin-authoring': [],
   orchestration: []
@@ -39,8 +35,6 @@ const GUIDE_ALIASES = {
 const STUB_TOPICS = [
   'orca-computer-use',
   'orca-cli',
-  'orca-emulator',
-  'orca-emulator-android',
   'orca-per-workspace-env',
   'orca-plugin-authoring',
   'orchestration'

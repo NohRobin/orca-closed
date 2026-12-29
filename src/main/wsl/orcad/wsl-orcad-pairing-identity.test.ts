@@ -72,8 +72,7 @@ describe("a pinned WSL host's foreign answer after its key file changed", () => 
         endpoint: paired.endpoint,
         deviceId: 'device',
         webClientUrl: null,
-        scope: 'runtime' as const,
-        qr: null
+        scope: 'runtime' as const
       }
     }
     expect(

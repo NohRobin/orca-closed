@@ -101,11 +101,6 @@
 4 src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewController.ts
 1 src/renderer/src/components/editor/rich-markdown/review/useRichMarkdownReviewData.ts
 12 src/renderer/src/components/editor/rich-markdown/tables/RichMarkdownTableControls.tsx
-1 src/renderer/src/components/emulator-pane/agent-setup/use-mobile-emulator-agent-setup-state.ts
-3 src/renderer/src/components/emulator-pane/session/use-emulator-pane-session.ts
-1 src/renderer/src/components/emulator-pane/session/use-emulator-pane-shutdown.ts
-1 src/renderer/src/components/emulator-pane/streaming/emulator-screen-stream-content.tsx
-1 src/renderer/src/components/emulator-pane/streaming/use-emulator-video-stream.ts
 1 src/renderer/src/components/feature-tips/FeatureTipsModal.tsx
 1 src/renderer/src/components/feature-wall/FeatureWallTourSurface.tsx
 1 src/renderer/src/components/feature-wall/agents-orchestration/OrchestrationPage.tsx
@@ -265,7 +260,6 @@
 1 src/renderer/src/components/settings/developer-permissions/LocalNetworkConnectionTest.tsx
 1 src/renderer/src/components/settings/general/GlobalWorktreeVisibilitySourcesSetting.tsx
 1 src/renderer/src/components/settings/general/WorkspaceDirectorySetting.tsx
-1 src/renderer/src/components/settings/mobile/emulator/MobileEmulatorSettingsPane.tsx
 1 src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts
 1 src/renderer/src/components/settings/navigation/useSettingsNavigationMetadata.ts
 1 src/renderer/src/components/settings/notifications/NotificationSoundSection.tsx
@@ -356,7 +350,7 @@
 1 src/renderer/src/components/status-bar/usage/use-owner-usage-rate-limits.ts
 1 src/renderer/src/components/tab-bar/create-entry/tab-create-entry-network-selection.ts
 1 src/renderer/src/components/tab-bar/create-entry/use-omnibox-browser-history.ts
-2 src/renderer/src/components/tab-bar/create-entry/use-open-tab-search.ts
+1 src/renderer/src/components/tab-bar/create-entry/use-open-tab-search.ts
 2 src/renderer/src/components/tab-bar/model/use-tab-bar-item-actions.ts
 1 src/renderer/src/components/tab-bar/strip/TabStripScrollIndicator.tsx
 1 src/renderer/src/components/tab-group/drag/useTabDragSplit.ts
@@ -398,7 +392,6 @@
 1 src/renderer/src/components/worktree-jump/selection/use-worktree-jump-palette-selection-lifecycle.ts
 1 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-local-state.ts
 2 src/renderer/src/components/worktree-jump/state/use-worktree-jump-palette-store-state.ts
-1 src/renderer/src/components/worktree-jump/tabs/use-worktree-jump-palette-open-tabs.ts
 1 src/renderer/src/components/worktree-jump/workspaces/use-worktree-jump-palette-quick-actions.ts
 3 src/renderer/src/components/worktree-jump/worktree-jump-palette-surface.tsx
 1 src/renderer/src/hooks/composer-state/async-composer-state.ts

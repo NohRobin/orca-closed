@@ -26,6 +26,8 @@ export type JsonObject = Record<string, unknown>
 export const FILE_VERSION = 1
 const PLATFORM_KEYS: readonly KeybindingPlatform[] = ['darwin', 'linux', 'win32']
 const ROOT_KEYS = new Set(['$schema', 'version', 'keybindings', 'platforms', 'migrations'])
+// Removed features' ids stay quiet, so an older keybindings file still loads without warnings.
+const RETIRED_ACTION_IDS = new Set(['tab.newSimulator'])
 
 export function isJsonObject(value: unknown): value is JsonObject {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -155,6 +157,9 @@ export function parseBindingSection(
   const overrides: KeybindingOverrides = {}
   for (const [actionId, rawBinding] of Object.entries(value)) {
     if (options.skipRootKeys && ROOT_KEYS.has(actionId)) {
+      continue
+    }
+    if (RETIRED_ACTION_IDS.has(actionId)) {
       continue
     }
     if (!isKeybindingActionId(actionId)) {

@@ -1109,7 +1109,6 @@
       "browserComputerUse": "Browser und Computersteuerung",
       "skillsMcp": "Skills und MCP",
       "remoteHosts": "Remote-Hosts",
-      "mobile": "Mobilgeräte",
       "integrations": "Integrationen",
       "workspacesInput": "Arbeitsbereiche und Eingabe",
       "terminal": "Terminal",
@@ -2317,7 +2316,6 @@
         "runAfter": "Ausführen nach",
         "neverAnyTime": "Noch nicht. Der erste Lauf erfolgt nach neuen Chats."
       },
-      "notifyCouldNotFinishOnHostDescription": "Die Ausführung einer Automatisierung oder eines Workers schlägt fehl. Nur mit {{host}} gekoppelte Smartphones erhalten die Benachrichtigung.",
       "group": {
         "updateNeeded": "Aktualisiere Orca auf {{host}}, um seine Bots hier zu verwalten",
         "offline": "{{host}} nicht erreichbar",
@@ -3555,13 +3553,6 @@
         "unsupportedVersion": "Dieser Zugriffslink verwendet eine nicht unterstützte Version. Aktualisiere Orca auf beiden Geräten und erstelle einen neuen Link.",
         "incompatiblePayload": "Dieser Zugriffslink ist ungültig oder mit dieser Orca-Version nicht kompatibel. Erstelle auf dem anderen Host einen neuen Link."
       },
-      "ensure": {
-        "simulator": {
-          "tab": {
-            "372d21d428": "Mobilgeräte-Emulator"
-          }
-        }
-      },
       "fix": {
         "checks": {
           "agent": {
@@ -3641,13 +3632,6 @@
               "f8b8ca2711": "Zed",
               "d62b12e98a": "Cursor",
               "173553f73a": "VS Code"
-            }
-          }
-        },
-        "mobile": {
-          "emulator": {
-            "tab": {
-              "bf4f2a8a72": "Der Emulator konnte nicht gestartet werden. Die Einrichtung des iOS- oder Android-Emulators prüfen und es mit einem anderen Gerät erneut versuchen."
             }
           }
         }
@@ -4108,17 +4092,6 @@
         "linkedIssue": "Verknüpftes Issue",
         "listeningPort": "Lauschender Port"
       },
-      "simulator": {
-        "runtime": {
-          "emulatorRuntimeAttach": {
-            "serverAndroid": "Android-Emulatoren auf {{host}} werden noch nicht unterstützt. Wähle einen iOS-Simulator.",
-            "updateServer": "Der Simulator von {{host}} konnte hier nicht angezeigt werden. Aktualisiere Orca auf {{host}} und versuche es erneut."
-          },
-          "emulatorRuntimeTarget": {
-            "ambiguousOwner": "Orca konnte nicht feststellen, auf welchem Computer sich dieser Arbeitsbereich befindet. Öffne ihn noch einmal und versuche es erneut."
-          }
-        }
-      },
       "updateCheckClickOptions": {
         "releaseHint": "{{rcKey}}+Klick sucht nach dem neuesten Release-Kandidaten (RC). {{perfKey}}+Klick sucht nach dem neuesten Build für Leistungstests.",
         "localMacBuildHint": "⌥+Klick wählt einen lokalen macOS-Build aus."
@@ -4131,9 +4104,7 @@
         "floatingBrowserUnavailable": "Verwaltete Browser-Tabs sind im schwebenden Arbeitsbereich des Web-Clients nicht verfügbar.",
         "localBrowserUnavailable": "Verwaltete Browser-Tabs im Web-Client müssen von einer geeigneten gekoppelten Laufzeit erstellt werden.",
         "managedBrowserUnavailable": "Verwaltete Browser-Tabs sind nicht verfügbar, da die gekoppelte Laufzeit dieses Web-Clients kein Browser-Streaming unterstützt.",
-        "mobileEmulatorUnavailable": "Der mobile Emulator ist im Web-Client nicht verfügbar.",
-        "runtimeBrowserUnavailable": "Verwaltete Browser-Tabs sind nicht verfügbar, da die gekoppelte Laufzeit kein Browser-Streaming unterstützt.",
-        "sharedHostEmulatorUnavailable": "Der mobile Emulator benötigt eine neuere Orca-Version auf dem Computer dieses geteilten Arbeitsbereichs."
+        "runtimeBrowserUnavailable": "Verwaltete Browser-Tabs sind nicht verfügbar, da die gekoppelte Laufzeit kein Browser-Streaming unterstützt."
       },
       "editor": {
         "fileOperations": {
@@ -4200,10 +4171,10 @@
         "f000b2ff76": "Kein aktiver Worktree",
         "7a64b31991": "Bei aktiver entfernter Laufzeitumgebung können keine lokalen Terminals erstellt werden",
         "ef223fbb6b": "Ein Gerät hat versucht, eine Verbindung herzustellen, ist aber nicht gekoppelt",
-        "11992d0337": "Falls dies das eigene Smartphone oder ein anderer Orca-Client war, unter Einstellungen → Mobilgeräte erneut koppeln.",
-        "6573cfe955": "Mobilgeräte-Einstellungen öffnen",
         "unresolvedTerminalWorktreeOwner": "Terminals können nicht erstellt werden, da der zuständige Host für den Worktree nicht ermittelt werden konnte",
-        "unsent_notes_close_canceled": "Browser-Tab {{value0}} enthält nicht gesendete Notizen, und der Benutzer hat ihn geöffnet gelassen"
+        "unsent_notes_close_canceled": "Browser-Tab {{value0}} enthält nicht gesendete Notizen, und der Benutzer hat ihn geöffnet gelassen",
+        "unpairedClientHint": "Falls dies ein anderer Orca-Client war, teile unter Einstellungen → Entfernte Orca-Server einen neuen Link mit ihm.",
+        "openServerSettings": "Server-Einstellungen öffnen"
       },
       "useSettingsNavigationMetadata": {
         "4a728cd56b": "Neue Funktionen, die noch in Entwicklung sind. Einfach ausprobieren.",
@@ -4227,8 +4198,6 @@
         "93d88d20bf": "Darstellung",
         "2d0659f6f0": "Globale Terminal-, Browser- und Markdown-Tabs.",
         "65b19f5bde": "Schwebender Arbeitsbereich",
-        "3d65d3f1b9": "Unterstützung für Mobilgeräte-Emulatoren in Orca und für Coding-Agenten konfigurieren.",
-        "1e761cff2b": "Mobilgeräte-Emulator",
         "e815fd01bd": "Startseite, Linkweiterleitung und Sitzungs-Cookies.",
         "8c197f74a1": "Browser",
         "42ae40842f": "Gespeicherte Terminalbefehle, global oder pro Projekt.",
@@ -4502,7 +4471,6 @@
         "b781ae05e3": "Zum Suchen nach Worktrees, Einstellungen, Tabs und Aktionen Text eingeben.",
         "f60f8730be": "Keine weiteren Worktrees zum Wechseln",
         "2c38630a01": "Arbeitsbereich existiert nicht mehr",
-        "7726ce9970": "Tab des Mobilgeräte-Emulators existiert nicht mehr",
         "d7d496a451": "Browser-Seite existiert nicht mehr",
         "50a1d11d5b": "Offene Tabs",
         "088d66d980": "Aktionen & Einstellungen",
@@ -5194,8 +5162,6 @@
             "b1a132357f": "Neuen Tab erstellen",
             "4f327c8b3d": "Markdown öffnen…",
             "3d5d6c960d": "Neue Markdown-Datei erstellen",
-            "fd2b42aaa3": "Neuen Mobilgeräte-Emulator erstellen",
-            "b426bb2615": "Zum Mobilgeräte-Emulator wechseln",
             "4833fb2cbe": "Neuen Browser-Tab öffnen",
             "d364f3c8d4": "Neues Terminal öffnen",
             "7c1313d237": "Neues Terminal:",
@@ -5215,7 +5181,6 @@
             "2c38630a01": "Arbeitsbereich existiert nicht mehr",
             "4f0d9a71c2": "Tab existiert nicht mehr",
             "d7d496a451": "Browser-Seite existiert nicht mehr",
-            "7726ce9970": "Tab des Mobilgeräte-Emulators existiert nicht mehr",
             "chooseAction": "Eine Aktion auswählen.",
             "openPage": "Seite öffnen",
             "omniboxPlaceholderWithHistory": "Offene Tabs, Verlauf, Dateien, URLs und Agenten suchen…"
@@ -5273,14 +5238,7 @@
                   "6d8b6b4117": "Neue Datei erstellen",
                   "b330f72434": "mark",
                   "37ff3ddca1": "Markdown-Datei öffnen",
-                  "164c394bab": "Datei öffnen",
-                  "bbaf4f85a4": "Mobilgeräte-Emulator",
-                  "3784b83bd4": "Emulator",
-                  "a63847a742": "Simulator",
-                  "1baeb07c17": "iOS-Simulator",
-                  "8a580f88cf": "iPhone",
-                  "7ecdc5ef08": "iPad",
-                  "14965cc123": "Mobilgerät"
+                  "164c394bab": "Datei öffnen"
                 }
               }
             }
@@ -8724,41 +8682,6 @@
           "detectedServers_other": "{{detected}} erkannt · {{count}} Server",
           "283bebb198": "MCP-Konfigurationen"
         },
-        "MobileEmulatorAgentControlRow": {
-          "8af7a8bc38": "Befehle richten sich an den aktiven Emulator des aktuellen Worktrees. Koordinaten sind auf 0..1 normiert.",
-          "c7f3fe0a6e": "Häufige Emulatorbefehle",
-          "d94ca6a623": "Ermöglicht Agenten die Verwendung von Orca-CLI-Befehlen, einschließlich der Steuerung mobiler Emulatoren.",
-          "67e19ee03c": "Orca-CLI-Skill",
-          "ff4b7e65d6": "Coding-Agenten die Steuerung des aktiven mobilen Emulators über Orca-CLI-Befehle ermöglichen.",
-          "10243e70ff": "Steuerung mobiler Emulatoren durch Agenten"
-        },
-        "MobileEmulatorExamples": {
-          "edf13dd03b": "Kopieren",
-          "c12b253997": "Beispiel-Prompt kopieren",
-          "d151e25078": "„",
-          "b525ff2b12": "“",
-          "4daa95f25a": "Einen dieser Prompts in Claude Code, Codex oder einen anderen Agenten in einem Projekt einfügen, in dem der Orca-CLI-Skill installiert ist.",
-          "0820b3f84f": "Ausprobieren – Beispiel-Prompts",
-          "1f608e7d60": "Der Prompt konnte nicht kopiert werden.",
-          "2b077b5544": "Der Prompt wurde kopiert."
-        },
-        "MobileEmulatorSettingsPane": {
-          "19d39113b6": "Coding-Agenten die Steuerung des aktiven mobilen Emulators über Orca-CLI-Befehle ermöglichen.",
-          "8aec2f99a0": "Emulatorverfügbarkeit aktualisieren",
-          "ae1612c58c": "Verfügbarkeit",
-          "f9af91ea26": "„Neuer mobiler Emulator“ anzeigen und Agenten die Verbindung zum aktiven Emulator erlauben.",
-          "bc39d0f115": "Unterstützung für Mobilgeräte-Emulatoren in Orca und für Coding-Agenten konfigurieren.",
-          "a4f1c82d90": "Deaktiviert",
-          "b5e2d93e01": "Wird geprüft…",
-          "c6f3ea4f12": "Bereit",
-          "d704fb5023": "Einrichtung erforderlich",
-          "06b06429c6": "Unterstützung für Android SDK und iOS Simulator wird geprüft.",
-          "6d1483d4a0": "1 Emulatorgerät erkannt.",
-          "0a452d4d3b": "{{value0}} Emulatorgeräte erkannt.",
-          "d2d8632e0d": "Mobilgeräte-Emulator",
-          "b1e5af97e9": "Mobilen Emulator aktivieren",
-          "fd698d2d47": "Steuerung mobiler Emulatoren durch Agenten"
-        },
         "NotificationsPane": {
           "2772d2f257": "Benachrichtigungen überspringen, wenn der auslösende Worktree bereits sichtbar ist.",
           "2a42dd8d6f": "Lautstärke",
@@ -8766,7 +8689,7 @@
           "c258cb96dc": "Benachrichtigungston auswählen",
           "2a2033c388": "Den Ton auswählen, den Orca beim Zustellen einer Desktop-Benachrichtigung abspielt.",
           "b6fc369244": "Ein Terminal im Hintergrund gibt ein Signalzeichen aus.",
-          "e4b5e909ff": "Deaktivieren, um Desktop- und Smartphone-Benachrichtigungen sowie Ungelesen-Punkte für Arbeitsbereiche zu unterdrücken, die über die Ausblendschalter der Seitenleiste verborgen sind.",
+          "e4b5e909ff": "Deaktivieren, um Desktop-Benachrichtigungen und Ungelesen-Punkte für Arbeitsbereiche zu unterdrücken, die über die Ausblendschalter der Seitenleiste verborgen sind.",
           "55f901a59b": "Ein Coding-Agent schließt seine Aufgabe ab und wird inaktiv.",
           "deff6d30da": "Native Systembenachrichtigungen für Ereignisse im Hintergrund.",
           "0fadad17ce": "Benachrichtigungston konnte nicht abgespielt werden",
@@ -9228,7 +9151,6 @@
           "6d1a27e193": "Design, Zoom, Darstellung von App und Terminal, Seitenleisten und Statusleiste.",
           "2b4474780a": "Darstellung",
           "3d9adfe6a5": "Globale Terminal-, Browser- und Markdown-Tabs.",
-          "01f9d36292": "Unterstützung für Mobilgeräte-Emulatoren in Orca und für Coding-Agenten konfigurieren.",
           "ad9788036f": "Startseite, Linkweiterleitung und Sitzungs-Cookies.",
           "c46215ea03": "Browser",
           "6742c7932c": "Gespeicherte Terminalbefehle, global oder pro Projekt.",
@@ -9255,7 +9177,6 @@
           "remoteServersDescription": "Orca auf einem anderen Rechner ausführen und von hier aus damit arbeiten.",
           "noSettingsFoundForQuery": "Keine Einstellungen für „{{value0}}“ gefunden",
           "045db77e21": "SSH-Hosts",
-          "129ae9859c": "Mobilgeräte-Emulator",
           "022effa46f": "Entfernte Orca-Server",
           "d09b9d8f00": "Git & Quellcodeverwaltung",
           "3eac6fb97f": "Entwicklerwerkzeuge",
@@ -10625,46 +10546,6 @@
           }
         },
         "mobile": {
-          "emulator": {
-            "search": {
-              "2348045036": "Festlegen, welches Emulator-Gerät Orca standardmäßig öffnet.",
-              "2bb2e09225": "Skill für Mobilgeräte",
-              "bbe4267416": "Emulatortyp",
-              "64494f03c3": "Emulator verbinden",
-              "6f728f1456": "Im Emulator tippen",
-              "f8b871d655": "Agenten-CLI",
-              "2e0b45b2ba": "Mit Orca-CLI-Befehlen mobile Emulatoren auflisten, verbinden, per Antippen bedienen und Text darin eingeben.",
-              "8ef0f08d36": "Laufzeit",
-              "27397fe8e9": "Xcode-Befehlszeilenwerkzeuge",
-              "7650063d17": "simctl",
-              "3211e7acf9": "xcrun",
-              "42bfab45d8": "Verfügbarkeit",
-              "ea1f51b980": "Prüfen, ob Xcode, simctl, serve-sim und Emulator-Geräte bereit sind.",
-              "04c5f5d901": "Gerät",
-              "25d7bfbcd4": "udid",
-              "ec3c4043fd": "Standard-iPad",
-              "1dc8c52ffa": "Standard-iPhone",
-              "ab4814f3c5": "Standardsimulator",
-              "b8ddd13195": "Agenten-Emulator",
-              "1ad6fb6230": "Standardgerät",
-              "ac0a985873": "Emulator-Skill",
-              "9353854ff3": "orca emulator",
-              "d4b7833894": "Orca-CLI",
-              "84e5706975": "serve-sim",
-              "7c5a8a2bee": "xcode",
-              "bec7231663": "ipad",
-              "49727355a3": "iphone",
-              "6b6407dc1f": "Emulator",
-              "2d67f708ce": "Simulator",
-              "c5eca29310": "iOS-Simulator",
-              "25159de808": "Mobilgeräte-Emulator",
-              "9595354cff": "Unterstützung für Mobilgeräte-Emulatoren in Orca und für Coding-Agenten konfigurieren.",
-              "de556a0911": "Emulator-Verfügbarkeit",
-              "b8c9f903eb": "Standardgerät für den Emulator",
-              "0d6e7dba38": "CLI-Steuerung durch Agenten",
-              "f8468700d1": "Mobilgeräte-Emulator"
-            }
-          },
           "pane": {
             "search": {
               "5e8fda4d7f": "Gekoppelt"
@@ -11544,18 +11425,6 @@
           "wslUnavailable": "WSL ist auf diesem Computer nicht verfügbar.",
           "distroRequired": "Eine WSL-Distribution auswählen, bevor Projekte WSL übernehmen können.",
           "wslDescription": "{{value0}} in WSL verwenden, sofern ein Projekt keine andere Laufzeit festlegt."
-        },
-        "MobileEmulatorSdkStatus": {
-          "027cbf668a": "Android SDK",
-          "f6d080d128": "Konfigurierter Pfad wird verwendet",
-          "7fe4bd5907": "Gefunden unter",
-          "2784f0b22d": "Nicht gefunden. Android Studio installieren und anschließend ein Virtual Device erstellen.",
-          "18925b082d": "SDK-Ordner suchen",
-          "8c52684db8": "Leeren",
-          "76eb88b88e": "iOS Simulator (Xcode)",
-          "c6f3ea4f12": "Bereit",
-          "e4f14b50d7": "Xcode installieren und eine Laufzeitumgebung für iOS Simulator hinzufügen.",
-          "63fe73a1ea": "Der Ordner des Android SDK konnte nicht aktualisiert werden."
         },
         "AppearanceAdvancedDisclosure": {
           "advanced": "Erweitert"
@@ -14838,9 +14707,7 @@
           "revokedTitle": "Zugriff widerrufen",
           "revokedOfferBody": "Dieser Kopplungslink kann nicht mehr verwendet werden.",
           "revokedDeviceBody": "{{deviceName}} wurde getrennt und kann sich nicht mehr verbinden.",
-          "cliMobileTitle": "Mobil-Kopplungslink erstellt",
           "cliRuntimeTitle": "Remote-Zugriffslink erstellt",
-          "pairedMobileTitle": "Smartphone gekoppelt",
           "pairedRuntimeTitle": "Remote-Client gekoppelt",
           "cliBadge": "CLI",
           "localBadge": "Dieser Computer",
@@ -15320,90 +15187,6 @@
             "34a189ae0f": "Der Rest der App läuft weiter. Diese Ansicht erneut laden oder zu einer anderen Ansicht wechseln und zurückkehren.",
             "ab855c11f4": "In diesem Teil von Orca ist ein Fehler aufgetreten."
           }
-        }
-      },
-      "emulator": {
-        "pane": {
-          "EmulatorPane": {
-            "59b08fa031": "Kein Emulator verbunden"
-          },
-          "emulator": {
-            "device": {
-              "frame": {
-                "9406c15775": "Emulator-Bildschirm",
-                "8f25ffaf8a": "Emulator-Bildschirm, Tastatureingaben werden erfasst. Zum Freigeben Escape drücken."
-              }
-            },
-            "pane": {
-              "toolbar": {
-                "06e10d7356": "Emulator herunterfahren",
-                "e7a0d1897e": "Startbildschirm",
-                "6bd8dff42a": "Drehen",
-                "81b3571a07": "Verbinden",
-                "868c0f2938": "In Bearbeitung…",
-                "statusConnected": "Verbunden",
-                "statusNotConnected": "Nicht verbunden"
-              }
-            },
-            "screen": {
-              "stream": {
-                "content": {
-                  "8b1a0d8694": "Emulator-Vorschau",
-                  "36841af608": "Übertragung unterbrochen",
-                  "5f818f12ab": "Emulator wird verbunden…",
-                  "5ee64cd44e": "Emulator-Bildschirm"
-                }
-              }
-            }
-          },
-          "use": {
-            "emulator": {
-              "frame": {
-                "stream": {
-                  "f1c0179002": "Die Übertragung liefert keine Bilder."
-                }
-              }
-            },
-            "mobile": {
-              "emulator": {
-                "agent": {
-                  "setup": {
-                    "state": {
-                      "35dea1ae12": "Die Agentensteuerung ist bereit.",
-                      "skillNotInstalled": "Der Skill für die Orca CLI ist noch nicht installiert.",
-                      "c94ff11e91": "Einrichtungsstatus konnte nicht erneut geprüft werden."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "MobileEmulatorAgentSetupGuide": {
-            "2fda9ff015": "Agentensteuerung einrichten",
-            "0ac0fef514": "Die Agentensteuerung ist bereit.",
-            "2bdfff8763": "Agentensteuerung (optional).",
-            "d10ae98046": "Abschließen",
-            "3756cbeca7": "Jetzt nicht",
-            "6d950431d2": "Ausblenden",
-            "ebceac65a4": "Einrichten",
-            "installSkillPrompt": "Den Skill für die Orca CLI installieren, damit Agenten diesen Simulator steuern können.",
-            "3f003507f4": "Einrichtung öffnen"
-          },
-          "MobileEmulatorAgentSetupGuideSteps": {
-            "21f5687c07": "Orca-CLI-Skill",
-            "64fb057667": "Vermittelt Agenten die Befehle von orca emulator für diesen Worktree."
-          },
-          "MobileEmulatorTabIntroCallout": {
-            "1924982130": "Ausblenden",
-            "5789936d9a": "iOS-Simulatoren in der Vorschau anzeigen, während Agenten den Bildschirm steuern.",
-            "8014b4b80b": "Beibehalten",
-            "6e051a40b7": "Ausblenden"
-          },
-          "useEmulatorScreenKeyboard": {
-            "pasteTooLarge": "Der einzufügende Text ist für die Tastatureingabe des Emulators zu groß.",
-            "pasteTargetUnavailable": "Das Einfügen über die Emulator-Tastatur ist fehlgeschlagen, weil das Gerät nicht bereit ist."
-          },
-          "manualLaunchFailed": "Emulator konnte nicht gestartet werden."
         }
       },
       "editor": {
@@ -21329,7 +21112,7 @@
           "fallbackHost": "dieser Server",
           "updateFailed": "Die Benachrichtigungen auf {{host}} konnten nicht aktualisiert werden.",
           "unsupported": "Aktualisiere Orca auf {{host}}, um dessen Benachrichtigungen hier zu ändern.",
-          "enabledDescription": "Hinweise, die {{host}} für seine Agenten und Terminals sendet, einschließlich Push-Nachrichten an deine Smartphones.",
+          "enabledDescription": "Hinweise, die {{host}} für seine Agenten und Terminals sendet.",
           "sectionDescription": "Hinweise, die {{host}} für seine Agenten und Terminals sendet.",
           "loadFailed": "Die Benachrichtigungen von {{host}} konnten nicht geladen werden.",
           "retry": "Erneut versuchen"
@@ -21350,7 +21133,7 @@
         "boldBrightDescription": "Hellere Varianten der acht ANSI-Grundfarben für fetten Text verwenden."
       },
       "terminalThemes": {
-        "serverDescription": "Terminal-Designs, die {{host}} für Smartphones und Headless-Terminals verwendet.",
+        "serverDescription": "Terminal-Designs, die {{host}} für Headless-Terminals verwendet.",
         "serverLoadFailed": "Terminal-Designs konnten nicht von {{host}} geladen werden.",
         "retry": "Erneut versuchen"
       },
@@ -21539,7 +21322,6 @@
         "closePane": "Bereich schließen",
         "files": "Dateien",
         "markdown": "Markdown",
-        "mobileEmulator": "Mobilgeräte-Emulator",
         "new": "Neu",
         "newNamedAgent": "Neuer {{agent}}-Agent",
         "noMatches": "Keine Treffer",
@@ -21747,11 +21529,6 @@
     "integrations": {
       "statusUnavailable": "Nicht verfügbar",
       "hostUnreachable": "{{host}} ist nicht erreichbar."
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "Um ein Smartphone mit diesem Server zu koppeln, öffne ein Terminal und führe `orca pair --mobile` aus."
-      }
     }
   },
   "dashboardPopout": {
@@ -23928,7 +23705,6 @@
       "tabNewTerminal": "Neuen Terminal-Tab öffnen",
       "tabNewAgent": "Neuen Agenten-Tab öffnen (Standardagent)",
       "tabNewBrowser": "Neuen Browser-Tab öffnen",
-      "tabNewSimulator": "Neuen Tab für den mobilen Emulator öffnen",
       "tabNewMarkdown": "Neuen Markdown-Tab öffnen",
       "tabOpenMarkdown": "Markdown-Tab öffnen",
       "tabClose": "Aktiven Tab schließen",
@@ -24692,80 +24468,6 @@
   "setupScriptPrompt": {
     "candidateLabels": {
       "packageManager": "Paketverwaltung"
-    }
-  },
-  "emulator": {
-    "errors": {
-      "disabled": "Der Mobilgeräte-Emulator ist in den Einstellungen deaktiviert.",
-      "notAvailable": "Der Mobilgeräte-Emulator ist nicht verfügbar.",
-      "noSession": "Keine Emulator-Sitzung aktiv",
-      "noDeviceSpecified": "Kein Emulator-Gerät angegeben. Unter Einstellungen > Mobilgeräte-Emulator ein Standardgerät auswählen oder ein Gerät übergeben.",
-      "workspaceChanged": "Der Arbeitsbereich hat sich beim Start des Emulators geändert. Den Emulator erneut verbinden.",
-      "noIosSimulators": "Keine iOS-Simulatoren gefunden. Einen unter Xcode Settings > Platforms hinzufügen.",
-      "simctlUnavailable": "xcrun simctl ist nicht verfügbar.",
-      "simulatorToolsUnavailable": "Die Tools für Xcode Simulator sind nicht verfügbar. Die Vollversion von Xcode installieren, einmal öffnen und dann mit `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer` auswählen.",
-      "requiresMacosXcode": "iOS Simulator erfordert macOS mit den Xcode Command Line Tools.",
-      "simulatorNotFound": "Simulator {{udid}} nicht gefunden. Einen über Xcode > Window > Devices and Simulators erstellen.",
-      "serveSimUnavailable": "serve-sim ist nicht verfügbar.",
-      "serveSimNoEndpoints": "serve-sim hat keine Stream-Endpunkte zurückgegeben.",
-      "serveSimEndpointUnreachable": "serve-sim wurde gestartet, aber der Stream-Endpunkt ist nicht erreichbar.",
-      "deviceHubInputBlocked": "Device Hub von Xcode hat die Eingabe für diesen Simulator übernommen, daher kommen Tippen und Texteingabe nicht an. Beende Device Hub und verbinde den Simulator erneut.",
-      "androidSdkMissing": "Android SDK nicht gefunden. Android Studio installieren und ANDROID_HOME setzen.",
-      "adbUnavailable": "adb ist nicht verfügbar.",
-      "noAndroidDevices": "Keine Android-Geräte oder AVDs gefunden. Eines in Android Studio erstellen.",
-      "androidDeviceNotRunning": "Android-Gerät „{{device}}“ läuft nicht. Zuerst starten.",
-      "unknownDeviceOrAvd": "„{{device}}“ ist weder ein laufendes Gerät noch ein bekanntes AVD.",
-      "avdBootTimeout": "AVD „{{avdName}}“ wurde nicht rechtzeitig vollständig gestartet.",
-      "avdExitedBeforeBoot": "AVD „{{avdName}}“ wurde beendet, bevor der Start abgeschlossen war: {{detail}}",
-      "scrcpyDownloadFailed": "scrcpy-Server konnte nicht heruntergeladen werden: {{detail}}",
-      "scrcpyServerInvalid": "Der heruntergeladene scrcpy-Server war ungültig oder unvollständig."
-    },
-    "pane": {
-      "listDevicesFailed": "Emulator-Geräte konnten nicht aufgelistet werden.",
-      "noDevices": "Keine Emulator-Geräte gefunden. In Xcode einen iOS Simulator oder in Android Studio ein Android Virtual Device hinzufügen.",
-      "startFailed": "Emulator konnte nicht gestartet werden. Sicherstellen, dass Xcode (iOS) oder Android Studio (Android) eingerichtet ist, dann ein anderes Gerät ausprobieren.",
-      "shutdownFailed": "Emulator konnte nicht heruntergefahren werden. Erneut versuchen oder im Emulator-Manager stoppen."
-    },
-    "settings": {
-      "availabilityCheckFailed": "Emulator-Verfügbarkeit konnte nicht geprüft werden."
-    },
-    "opening": {
-      "when": "Beim Öffnen",
-      "description": "Nur neue Emulator-Tabs auf diesem Computer verwenden diese Einstellung.",
-      "lastUsed": "Zuletzt verwendet",
-      "ask": "Jedes Mal fragen",
-      "specific": "Bestimmtes Gerät",
-      "fixed": "Standardgerät",
-      "fixedDescription": "Wähle ein Gerät. Falls es nicht verfügbar ist, bittet Orca dich, ein anderes zu wählen.",
-      "choose": "Gerät auswählen",
-      "notFound": "Nicht gefunden",
-      "missing": "Das gespeicherte Gerät befindet sich nicht mehr auf diesem Computer. Wähle ein anderes Gerät.",
-      "unavailable": "Die Laufzeit des gespeicherten Geräts ist nicht verfügbar. Wähle ein anderes Gerät oder installiere dessen Laufzeit.",
-      "askPrompt": "Wähle ein Gerät zum Öffnen.",
-      "firstUse": "Wähle dein erstes Gerät. Orca merkt sich erfolgreiche Auswahlen auf diesem Computer.",
-      "missingOnServer": "Das gespeicherte Gerät ist auf {{host}} nicht mehr vorhanden. Wähle ein anderes Gerät aus.",
-      "firstUseOnServer": "Wähle dein erstes Gerät aus. Orca merkt sich erfolgreiche Auswahlen auf {{host}}."
-    },
-    "picker": {
-      "choose": "Emulator auswählen",
-      "search": "Geräte suchen…",
-      "empty": "Keine passenden Geräte",
-      "used": "Verwendete Geräte",
-      "other": "Andere Geräte auf diesem Computer",
-      "unavailable": "Nicht verfügbare Laufzeiten",
-      "runtimeUnavailable": "Laufzeit nicht verfügbar",
-      "running": "Läuft",
-      "starting": "Wird gestartet",
-      "stopped": "Gestoppt",
-      "otherOnServer": "Andere Geräte auf {{host}}"
-    },
-    "clipboard": {
-      "description": "Kopierten Android-Text für neu geöffnete Geräte mit diesem Computer synchronisieren. Android zeigt bei jedem Kopieren einen Hinweis.",
-      "label": "Von Android auf diesen Computer kopieren",
-      "searchDescription": "Auf Android kopierten Text in die Zwischenablage dieses Computers übernehmen.",
-      "keywordClipboard": "Zwischenablage",
-      "keywordCopy": "Kopieren",
-      "keywordAndroid": "Android"
     }
   },
   "ephemeralVm": {
@@ -26896,20 +26598,10 @@
       "hide": "Ausblenden",
       "show": "Anzeigen",
       "customize": "Anpassen",
-      "featureOff": "Aus",
-      "turnOn": "Deaktiviert. Blende es ein, um es wieder zu aktivieren.",
       "moreOptions": "Weitere Optionen"
     },
     "createEntry": {
       "outsideGit": "Außerhalb von Git erstellen"
-    }
-  },
-  "emulatorPane": {
-    "tabIntro": {
-      "hiddenFromMenu": "Mobilgeräte-Emulator aus dem Menü + entfernt",
-      "hiddenFromMenuHint": "Hol ihn über das Zahnrad am Ende der Symbolzeile zurück.",
-      "undoHide": "Rückgängig",
-      "saveFailed": "Das Menü + konnte nicht aktualisiert werden."
     }
   },
   "languages": {

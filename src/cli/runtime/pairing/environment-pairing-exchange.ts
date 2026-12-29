@@ -27,7 +27,7 @@ export async function exchangeCliPairingCode(
     // The store reports the invalid code.
     return pairingCode
   }
-  // A phone's pairing is the phone app's alone; the host takes its calls as the person's.
+  // Older servers still make phone-only links; a desktop cannot use one.
   if (offer.scope === 'mobile') {
     throw new RuntimeClientError(
       'invalid_argument',

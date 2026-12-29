@@ -49,8 +49,7 @@ Every change must consider these areas:
    - Guard platform-specific behavior at runtime; use platform-aware shortcuts, paths, and existing process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
 2. Remote hosts
    - Features should work locally and on remote hosts
-3. Mobile
-4. Folder Workspaces
+3. Folder Workspaces
    - Don't assume every workspace is a git worktree.
 
 # Footguns

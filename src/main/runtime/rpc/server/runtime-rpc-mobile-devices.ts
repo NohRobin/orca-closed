@@ -26,7 +26,6 @@ import { RuntimeRpcRequestAdmission } from './runtime-rpc-request-admission'
 import { droppedDelegatedPhones, mayMintDelegatedDevices } from './pairing/delegated-mobile-devices'
 import { hostsRuntimeChildren } from './pairing/wsl-orcad-runtime-children'
 import { settleRemovedPairedClient } from '../../orchestration/federation/client-asks/client-ask-queue'
-import { sharedHostPhoneGrants } from '../../../ipc/runtime-environments/requests/runtime-environment-shared-hosts'
 import { forgetPairedDeviceBrowserTabs } from '../../browser/client-pages/client-hosted-browser-tab-records'
 
 // Why: below dispatch so a caller-bound RPC context can revoke and mint mobile devices.
@@ -72,11 +71,6 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
 
   protected revokeDeviceEntry(device: DeviceEntry): boolean {
     return this.revokeDevicesNow([device])
-  }
-
-  async revokeMobileDevice(deviceId: string): Promise<boolean> {
-    const device = this.deviceRegistry?.getDevice(deviceId)
-    return device?.scope === 'mobile' && this.revokeDevicesNow([device])
   }
 
   /** Every removal counts, a cascade or a disk edit too, so relayed servers drop that phone. */
@@ -162,11 +156,6 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
       // Any device Relay admits (a phone, or a computer paired over Relay) loses its credential there.
       if (device.relayBinding && !this.queueRelayDeviceRevoke(device.relayBinding)) {
         return false
-      }
-      if (device.scope === 'mobile') {
-        const { deviceId } = device
-        // Its keys to agents shared with this computer's account end on their hosts too.
-        void sharedHostPhoneGrants().then((phones) => phones?.forgetPhone(deviceId))
       }
     }
     registry.removeDevices(revokedIds)
@@ -260,8 +249,8 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     if (!registry || !parent || !mayMintDelegatedDevices(parent)) {
       throw new Error('delegated_device_parent_unavailable')
     }
-    // Runtime children only on a desktop's own WSL orcad; elsewhere they are dropped, never minted.
-    const wanted = hostsRuntimeChildren() ? phones : phones.filter((p) => p.scope !== 'runtime')
+    // Runtime children only on a desktop's own WSL orcad; phones an older desktop relays are never minted.
+    const wanted = hostsRuntimeChildren() ? phones.filter((p) => p.scope === 'runtime') : []
     const dropped = droppedDelegatedPhones(
       registry.listDevices(),
       parentDeviceId,

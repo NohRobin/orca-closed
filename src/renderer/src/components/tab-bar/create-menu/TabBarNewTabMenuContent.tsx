@@ -49,11 +49,7 @@ type TabBarNewTabMenuBodyProps = {
   queueNewActiveTerminalFocusAfterNewTabMenuClose: () => void
   queueTerminalTabFocusAfterNewTabMenuClose: (tabId: string) => void
   queueFocusAfterNewTabMenuClose: (focus: () => void, synchronous?: true) => void
-  mobileEmulatorEnabled: boolean
   managedBrowserCreationEnabled: boolean
-  mobileEmulatorCreationEnabled: boolean
-  workspaceHasSimulatorTab: boolean
-  showMobileEmulatorIntroCallout: boolean
   showWindowsShellMenu: boolean
   projectRuntimeShellMenuMode: TabBarRuntimeModel['projectRuntimeShellMenuMode']
   defaultWindowsShell: string
@@ -63,7 +59,6 @@ type TabBarNewTabMenuBodyProps = {
   onNewTerminalTab: TabBarStaticCreateMenuActions['onNewTerminalTab']
   onNewTerminalWithShell: TabBarStaticCreateMenuActions['onNewTerminalWithShell']
   onNewBrowserTab: TabBarStaticCreateMenuActions['onNewBrowserTab']
-  onNewSimulatorTab: TabBarStaticCreateMenuActions['onNewSimulatorTab']
   onNewFileTab: TabBarStaticCreateMenuActions['onNewFileTab']
   onOpenFileTab: TabBarStaticCreateMenuActions['onOpenFileTab']
   onOpenEntry: TabBarProps['onOpenEntry']
@@ -86,11 +81,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
   queueNewActiveTerminalFocusAfterNewTabMenuClose,
   queueTerminalTabFocusAfterNewTabMenuClose,
   queueFocusAfterNewTabMenuClose,
-  mobileEmulatorEnabled,
   managedBrowserCreationEnabled,
-  mobileEmulatorCreationEnabled,
-  workspaceHasSimulatorTab,
-  showMobileEmulatorIntroCallout,
   showWindowsShellMenu,
   projectRuntimeShellMenuMode,
   defaultWindowsShell,
@@ -100,7 +91,6 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
   onNewTerminalTab,
   onNewTerminalWithShell,
   onNewBrowserTab,
-  onNewSimulatorTab,
   onNewFileTab,
   onOpenFileTab,
   onOpenEntry,
@@ -114,10 +104,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
     newTabMenuOpen,
     terminalOnly,
     showAgentLaunchItems,
-    mobileEmulatorEnabled,
     managedBrowserCreationEnabled,
-    mobileEmulatorCreationEnabled,
-    workspaceHasSimulatorTab,
     showWindowsShellMenu,
     projectRuntimeShellMenuMode,
     defaultWindowsShell,
@@ -128,7 +115,6 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
     onNewTerminalTab,
     onNewTerminalWithShell,
     onNewBrowserTab,
-    onNewSimulatorTab,
     onNewFileTab,
     onOpenFileTab,
     queueNewActiveTerminalFocusAfterNewTabMenuClose,
@@ -153,7 +139,6 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
     onNewTerminalTab,
     onNewTerminalWithShell,
     onNewBrowserTab,
-    onNewSimulatorTab,
     onNewFileTab,
     onOpenFileTab
   }
@@ -217,11 +202,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
           props={staticCreateMenuActions}
           groupId={resolvedGroupId}
           terminalOnly={terminalOnly}
-          mobileEmulatorEnabled={mobileEmulatorEnabled}
           managedBrowserCreationEnabled={managedBrowserCreationEnabled}
-          mobileEmulatorCreationEnabled={mobileEmulatorCreationEnabled}
-          workspaceHasSimulatorTab={workspaceHasSimulatorTab}
-          showMobileEmulatorIntroCallout={showMobileEmulatorIntroCallout}
           windowsShellEntries={windowsShellEntries}
           shellLaunchTarget={shellLaunchTarget}
           queueNewActiveTerminalFocusAfterNewTabMenuClose={
@@ -313,11 +294,7 @@ export function TabBarNewTabMenuContent({
           createMenu.queueTerminalTabFocusAfterNewTabMenuClose
         }
         queueFocusAfterNewTabMenuClose={createMenu.queueFocusAfterNewTabMenuClose}
-        mobileEmulatorEnabled={runtime.mobileEmulatorEnabled}
         managedBrowserCreationEnabled={runtime.managedBrowserCreationEnabled}
-        mobileEmulatorCreationEnabled={runtime.mobileEmulatorCreationEnabled}
-        workspaceHasSimulatorTab={runtime.workspaceHasSimulatorTab}
-        showMobileEmulatorIntroCallout={runtime.showMobileEmulatorIntroCallout}
         showWindowsShellMenu={runtime.showWindowsShellMenu}
         projectRuntimeShellMenuMode={runtime.projectRuntimeShellMenuMode}
         defaultWindowsShell={runtime.defaultWindowsShell}
@@ -327,7 +304,6 @@ export function TabBarNewTabMenuContent({
         onNewTerminalTab={props.onNewTerminalTab}
         onNewTerminalWithShell={props.onNewTerminalWithShell}
         onNewBrowserTab={props.onNewBrowserTab}
-        onNewSimulatorTab={props.onNewSimulatorTab}
         onNewFileTab={props.onNewFileTab}
         onOpenFileTab={
           floatingPanel

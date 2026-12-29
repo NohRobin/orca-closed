@@ -13,7 +13,6 @@ export function createUiTaskActions(set: UISliceSet, _get: UISliceGet): Partial<
     previousViewBeforeWiki: 'terminal',
     pendingSkillShareId: null,
     pendingSkillsSharedView: false,
-    previousViewBeforeMobile: 'terminal',
     previousViewBeforePlugins: 'terminal',
     previousViewBeforeArtifacts: 'terminal',
     setActiveView: (view) => set({ activeView: view === 'tasks' ? 'terminal' : view }),

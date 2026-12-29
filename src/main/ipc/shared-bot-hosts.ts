@@ -1,6 +1,5 @@
 // Window-only: this desktop's view of the agents shared with its Orca account. Their hosts are reached
-// as paired servers through runtimeEnvironments (shared-host-keys.ts); this computer's own phones only
-// ask for keys of their own (bots-share-phone.ts).
+// as paired servers through runtimeEnvironments (shared-host-keys.ts).
 import { BrowserWindow, ipcMain } from 'electron'
 import { z } from 'zod'
 import { BotShareIdSchema } from '../../shared/bots/bot-team-shares'
@@ -32,12 +31,9 @@ export function registerSharedBotHostsHandlers(args: {
   cloud?: () => null
   isFenced: () => boolean
   homes: Pick<SharedBotHomeCleanupDeps, 'folderWorkspaceIds' | 'deleteFolderWorkspace'>
-  /** The list this computer's phones read (sharedBots.phone.list) changed. */
-  phoneSharesChanged: () => void
 }): SharedBotHosts {
   const failures = new SharedBotHostFailures()
   const send = (state: SharedBotHostsState): void => {
-    hosts.phones.noteListed(args.phoneSharesChanged)
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.isDestroyed()) {
         window.webContents.send('sharedBotHosts:changed', state)
@@ -51,7 +47,6 @@ export function registerSharedBotHostsHandlers(args: {
       failures,
       invites: null,
       account: () => null,
-      connectorOrigin: () => null,
       publish: send
     },
     teamSharingOn

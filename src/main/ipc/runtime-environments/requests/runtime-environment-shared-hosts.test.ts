@@ -162,8 +162,7 @@ it(
         deviceId: shareDevice.deviceId,
         botId: 'bot-1'
       },
-      held: [],
-      phones: []
+      held: []
     })
     setSharedHosts(
       keptSharedHostRegistry(

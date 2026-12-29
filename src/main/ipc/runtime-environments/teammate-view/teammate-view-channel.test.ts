@@ -2,7 +2,7 @@
 // environment channel: the real IPC handlers and preload protocol, dispatcher, runtime, chat host and
 // store. Its acts land in their list as the owner's; viewing alone changes nothing anyone reads.
 import { EventEmitter } from 'node:events'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -63,10 +63,6 @@ import {
   markItemsSeen,
   ownerActor
 } from '../../../runtime/rpc/methods/bots-items-owner-person'
-import {
-  BOT_SHARE_PROVISION_PHONE_METHOD,
-  BOT_SHARE_REVOKE_PHONE_METHOD
-} from '../../../../shared/bots/bot-share-phone'
 import { BOT_ITEM_OWNER_VIEWER } from '../../../bots/bot-item-author'
 import type { RpcContext } from '../../../runtime/rpc/core'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -741,51 +737,6 @@ it('treats the owner’s view as the owner for dispatch starters, items actor/se
   await markItemsSeen(mateCtx, TEAMMATE.botId, 5)
   expect(agentRow().itemsSeen).toBe(9)
   expect(agentRow().itemsSeenBy?.[TEAMMATE.accountId]).toBe(5)
-
-  // Phone provisioning and revocation are refused over a view even when share devices are installed.
-  const provisioned: string[] = []
-  const revoked: string[] = []
-  vi.spyOn(r.runtime.botShareDevices!, 'provisionBotSharePhone').mockImplementation(
-    async (parentDeviceId: string) => {
-      provisioned.push(parentDeviceId)
-      return { deviceId: 'phone-1', sealedOffer: 'sealed' }
-    }
-  )
-  vi.spyOn(r.runtime.botShareDevices!, 'revokeBotSharePhone').mockImplementation(
-    async (parentDeviceId: string, deviceId: string) => {
-      revoked.push(`${parentDeviceId}:${deviceId}`)
-      return true
-    }
-  )
-  const phoneParams = {
-    devicePublicKey: randomBytes(32).toString('base64'),
-    sealKey: randomBytes(32).toString('base64'),
-    credentialHash: randomBytes(32).toString('base64url')
-  }
-  const view = openView(r)
-  expect(await view.call(BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams)).toMatchObject({
-    ok: false,
-    error: { message: 'share_phone_refused' }
-  })
-  expect(await view.call(BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' })).toMatchObject({
-    ok: false,
-    error: { message: 'share_phone_refused' }
-  })
-  expect(provisioned).toEqual([])
-  expect(revoked).toEqual([])
-
-  // The teammate's own computer still provisions and revokes its phone.
-  await expect(r.call('mate-desk', BOT_SHARE_PROVISION_PHONE_METHOD, phoneParams)).resolves.toEqual(
-    {
-      deviceId: 'phone-1',
-      sealedOffer: 'sealed'
-    }
-  )
-  await expect(
-    r.call('mate-desk', BOT_SHARE_REVOKE_PHONE_METHOD, { deviceId: 'phone-1' })
-  ).resolves.toEqual({ revoked: true })
-  expect(provisioned).toEqual(['mate-desk'])
-  expect(revoked).toEqual(['mate-desk:phone-1'])
 })
 
 it('reads a diff in their workspace over the view, as their devices read the Home’s', async () => {

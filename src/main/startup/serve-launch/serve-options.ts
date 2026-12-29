@@ -11,7 +11,6 @@ export type ServeOptions = {
   bind?: string
   pairingAddress: string | null
   noPairing: boolean
-  mobilePairing: boolean
   grantDesktopControl: boolean
   allowPublic: boolean
   refusePublic: boolean
@@ -127,7 +126,6 @@ export function getServeOptions(argv: readonly string[]): ServeOptions {
       '--serve-pairing-address'
     ),
     noPairing: lastBooleanValue(optionsArgv, ['--serve-no-pairing', '--no-pairing']),
-    mobilePairing: lastBooleanValue(optionsArgv, ['--serve-mobile-pairing', '--mobile-pairing']),
     grantDesktopControl: lastBooleanValue(optionsArgv, [
       '--serve-grant-desktop-control',
       '--grant-desktop-control'

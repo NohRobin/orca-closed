@@ -129,7 +129,6 @@ async function sweepOrphanedAgentBrowserSessionsIfPresent(
 }
 
 function startBrowserAutomation(
-  core: DesktopCore,
   runtime: OrcaRuntimeService,
   native: DesktopCoreNative,
   userDataPath: string
@@ -194,13 +193,6 @@ function startBrowserAutomation(
     }
     return response.result
   })
-  // Only Orca-managed emulator helpers belong to workspaces; external serve-sim stays independent. macOS capability gates live in CLI/runtime.
-  runtime.setEmulatorBridgeLoader(async () => {
-    const { EmulatorBridge } = await import('../emulator/emulator-bridge')
-    const bridge = new EmulatorBridge()
-    core.emulatorBridge = bridge
-    return bridge
-  })
 }
 
 /** Composes the desktop application core into `core`, in startup order, over the opened profile Store. */
@@ -263,7 +255,7 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await setupMainProcessPlugins(core, store)
-  startBrowserAutomation(core, runtime, native, paths.userData)
+  startBrowserAutomation(runtime, native, paths.userData)
   let releaseProviderMaintenance: () => void = () => {}
   const providerMaintenanceReady = new Promise<void>((resolve) => {
     releaseProviderMaintenance = resolve

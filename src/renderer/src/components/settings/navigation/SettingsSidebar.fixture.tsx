@@ -16,7 +16,6 @@ import {
   Settings,
   Share2,
   Shield,
-  Smartphone,
   Sparkles,
   Terminal,
   Wrench
@@ -60,7 +59,6 @@ const MOCK_GROUPS = [
     title: 'Connections',
     sections: [
       { id: 'servers', title: 'Remote hosts', icon: Server },
-      { id: 'mobile', title: 'Mobile', icon: Smartphone },
       { id: 'integrations', title: 'Integrations', icon: Plug },
       { id: 'artifacts', title: 'Sharing', icon: Share2 }
     ]

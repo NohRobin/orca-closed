@@ -34,7 +34,6 @@ const SETUP_WORKFLOW_SECTIONS = new Set([
   'setup-guide',
   'general',
   'integrations',
-  'mobile',
   'automations',
   'session-history',
   'workspace-cleanup'
@@ -46,7 +45,6 @@ const INTERFACE_PRIMARY_SECTIONS = new Set([
   'terminal',
   'quick-commands',
   'browser',
-  'mobile-emulator',
   'floating-workspace'
 ])
 
@@ -110,7 +108,6 @@ const LazyInterfacePrimaryGroup = lazyWithPreload(() =>
           {m.renderTerminalSettingsSection(context, t)}
           {m.renderQuickCommandsSettingsSection(context, t)}
           {m.renderBrowserSettingsSection(context, t)}
-          {m.renderMobileEmulatorSettingsSection(context, t)}
           {m.renderFloatingWorkspaceSettingsSection(context, t)}
         </>
       )

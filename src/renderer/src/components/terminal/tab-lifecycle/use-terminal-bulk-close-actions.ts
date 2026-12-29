@@ -79,8 +79,6 @@ export function useTerminalBulkCloseActions(
         ) {
           closeWorkspaceBrowserTab(activeWorktreeId, id)
           continue
-        } else if (unifiedTab?.contentType === 'simulator') {
-          state.closeUnifiedTab(unifiedTab.id)
         }
       }
       state.closeUnifiedTabs(closingEditorIds)

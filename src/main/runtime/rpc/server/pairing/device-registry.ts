@@ -177,6 +177,12 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     return true
   }
 
+  /** Phones an older version paired: this version has no phone client, so none may sign in. */
+  removePairedPhones(): boolean {
+    const phones = this.devices.filter((device) => device.scope === 'mobile')
+    return this.removeDevices(new Set(phones.map((device) => device.deviceId)))
+  }
+
   /** The offer re-advertisement under `offerTtlMs` would reuse (only when its token is still in memory). */
   getPendingDevice(
     scope: DeviceScope = 'mobile',
@@ -224,13 +230,6 @@ export class DeviceRegistry extends DeviceRegistrySightings {
 
   setOriginClientInstance(deviceId: string, originClientInstanceId: string): boolean {
     return this.replaceRow(deviceId, (device) => ({ ...device, originClientInstanceId }))
-  }
-
-  setMobilePairingConnectionMode(deviceId: string, mode: MobilePairingConnectionMode): boolean {
-    return (
-      this.getDevice(deviceId)?.scope === 'mobile' &&
-      this.replaceRow(deviceId, (device) => ({ ...device, mobilePairingConnectionMode: mode }))
-    )
   }
 
   getMobilePairingConnectionMode(deviceId: string): MobilePairingConnectionMode | null {
