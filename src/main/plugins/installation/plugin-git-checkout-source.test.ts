@@ -47,12 +47,11 @@ describe('checkoutPluginGitSource', () => {
       url: 'https://git.example.internal/repo.git',
       ref: '',
       ...(path ? { path } : {}),
-      destination: join(root, 'destination'),
-      workingDirectory: root
+      destination: join(root, 'destination')
     })
 
-    const clone = vi.mocked(gitExecFileAsync).mock.calls.find(([args]) => args.includes('clone'))
-    expect(clone?.[0].includes('--filter=blob:none')).toBe(blobless)
+    const fetch = vi.mocked(gitExecFileAsync).mock.calls.find(([args]) => args.includes('fetch'))
+    expect(fetch?.[0].includes('--filter=blob:none')).toBe(blobless)
     const treeReads = vi
       .mocked(gitExecFileAsyncBuffer)
       .mock.calls.filter(([args]) => args.includes('ls-tree'))

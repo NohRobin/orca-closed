@@ -1,11 +1,12 @@
 // Reads chosen files of one commit without a checkout, so no hook, filter or attribute runs. Unlike a
 // plugin's all-or-nothing read, a link or an oversized file here spoils only the item holding it.
-import { tmpdir } from 'node:os'
 import { pluginGitTreeArgs } from '../../shared/plugins/installation/plugin-git-arguments'
-import { PLUGIN_COMMIT_PATTERN } from '../../shared/plugins/installation/plugin-install-lockfile'
 import type { WikiDocs } from '../../shared/git-sources/wiki-links'
 import { gitProcessBytes } from '../plugins/installation/plugin-git-process'
-import { readPluginGitCommit } from '../plugins/installation/plugin-git-repository'
+import {
+  readPluginGitCommit,
+  type PluginGitDownloaded
+} from '../plugins/installation/plugin-git-repository'
 import { readPluginGitBatchBlobs } from '../plugins/installation/plugin-git-tree'
 import { resolveInternalGitAddress } from './git-source-address'
 import { GitSourceError } from './git-source-error'
@@ -78,7 +79,7 @@ export function parseGitSourceTree(
 function filesOf(
   repository: string,
   commit: string,
-  ref: string,
+  downloaded: PluginGitDownloaded,
   fetchObjects: ((objects: readonly string[]) => Promise<unknown>) | undefined
 ): GitSourceFiles {
   const git = (args: string[], maxBytes: number, stdin?: string): Promise<Buffer> =>
@@ -101,19 +102,12 @@ function filesOf(
       ),
     onDemand: fetchObjects !== undefined,
     revision: async () => {
-      if (PLUGIN_COMMIT_PATTERN.test(ref)) {
-        return { kind: 'commit', name: ref }
-      }
-      const [, kind, name] = /^refs\/(heads|tags)\/(.+)$/.exec(ref) ?? []
+      const [, kind, name] = /^refs\/(heads|tags)\/(.+)$/.exec(downloaded.revision) ?? []
       if (name) {
         return { kind: kind === 'heads' ? 'branch' : 'tag', name }
       }
-      // A clone stands on the branch it is of, the default one included, but on no branch for a tag.
-      const branch = await git(['symbolic-ref', '--quiet', '--short', 'HEAD'], 4096).then(
-        (bytes) => bytes.toString('utf8').trim(),
-        () => ''
-      )
-      return branch ? { kind: 'branch', name: branch } : { kind: 'tag', name: ref }
+      const branch = downloaded.revision === 'HEAD' ? await downloaded.defaultBranch() : null
+      return branch ? { kind: 'branch', name: branch } : { kind: 'commit', name: commit }
     },
     read: async (entries, { maxFileBytes, maxTotalBytes, allowPartial }) => {
       const objects = [...new Set(entries.map((entry) => entry.object))]
@@ -191,14 +185,13 @@ export async function readGitSourceCommit<T>(
     return await readPluginGitCommit(
       {
         ...source,
-        workingDirectory: tmpdir(),
         maxDownloadBytes: DOWNLOAD_LIMIT_BYTES,
         // A second SSH connection would ask for credentials again.
         blobless: protocol === 'https:' || protocol === 'http:',
         checkedHost: { allowHttp: protocol === 'http:' || source.url.startsWith('http:'), url }
       },
-      (repository, commit, blobFetcher) =>
-        read(filesOf(repository, commit, source.ref, blobFetcher?.fetchObjects))
+      (repository, commit, blobFetcher, downloaded) =>
+        read(filesOf(repository, commit, downloaded, blobFetcher?.fetchObjects))
     )
   } catch (error) {
     throw gitSourceErrorOf(error)

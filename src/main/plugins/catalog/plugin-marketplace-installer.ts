@@ -84,8 +84,7 @@ export class PluginMarketplaceInstaller {
         // Why: a pinned release names its commit; the listed ref is only what the author calls it.
         ref: listing.release?.commit ?? listing.source.ref,
         ...(listing.source.path ? { path: listing.source.path } : {}),
-        destination: stagingDirectory,
-        workingDirectory: tmpdir()
+        destination: stagingDirectory
       })
       const inspection = await inspectPluginInstallTree({
         rootDir: stagingDirectory,

@@ -126,8 +126,7 @@ export async function installPluginFromGit(input: {
       const resolvedCommit = await checkoutPluginGitSource({
         url: input.url,
         ref,
-        destination: stagingDir,
-        workingDirectory: tmpdir()
+        destination: stagingDir
       })
       if (input.expectedCommit && resolvedCommit !== input.expectedCommit) {
         return { ok: false, error: 'plugin Git ref moved after it was checked; try again' }
@@ -223,8 +222,7 @@ export async function installPluginFromMarketplace(input: {
         url: input.plugin.url,
         ref: input.release?.commit ?? input.plugin.ref,
         ...(input.plugin.path ? { path: input.plugin.path } : {}),
-        destination: stagingDir,
-        workingDirectory: tmpdir()
+        destination: stagingDir
       })
       if (resolvedCommit !== input.expectedResolvedCommit) {
         return { ok: false, error: 'plugin source changed after preview; review the update again' }

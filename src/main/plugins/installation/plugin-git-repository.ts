@@ -6,11 +6,11 @@ import {
   PLUGIN_COMMIT_PATTERN
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import {
-  checkedHostGitConfigArgs,
-  pluginGitCloneArgs,
   pluginGitConfigArgs,
+  pluginGitDefaultBranchArgs,
   pluginGitFetchBlobsUpToArgs,
   pluginGitFetchRevisionArgs,
+  pluginGitInitArgs,
   PLUGIN_GIT_FETCH_OBJECTS_ARGS,
   pluginGitResolveUrlArgs,
   pluginGitSupportsBlobFetch
@@ -18,14 +18,12 @@ import {
 import { isSafePluginGitRef } from '../../../shared/plugins/installation/plugin-git-install-input'
 import { removeTree } from '../../../shared/file-write/windows-transient-lock-removal'
 import { readGitCommandFailureText } from '../../../shared/git/commands/git-command-failure-text'
+import { isMissingRemoteRefGitError } from '../../../shared/git/refs/git-missing-remote-ref'
 import { MAX_PLUGIN_TOTAL_BYTES } from '../artifacts/plugin-content-hash'
 import { materializePluginGitTree, type PluginGitObjectFetcher } from './plugin-git-tree'
 import { gitProcessBytes, runPluginGit } from './plugin-git-process'
-import {
-  assertGitUsesCheckedHost,
-  checkPluginGitHost,
-  type CheckedPluginGitHost
-} from './plugin-git-host'
+import { runPluginGitDownload, type PluginGitServer } from './plugin-git-download'
+import { checkPluginGitHost, type CheckedPluginGitHost } from './plugin-git-host'
 import { directoryBytes } from './plugin-git-directory-bytes'
 import { PLUGIN_GIT_CLONE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -39,13 +37,12 @@ export const PLUGIN_GIT_DOWNLOAD_TOO_LARGE = 'plugin repository exceeds the down
 /** Git has no client-side fetch size limit, so poll the pack landing on disk and stop it.
  *  The cap is approximate: a fast link can overshoot by one poll interval of transfer. */
 async function runBoundedDownload(
-  args: string[],
-  cwd: string,
-  repository: string,
+  server: PluginGitServer,
+  args: readonly string[],
   maxBytes: number,
-  stdin?: string,
-  allowHttp = false
+  stdin?: string
 ): Promise<void> {
+  const repository = server.cwd
   const controller = new AbortController()
   let exceeded = false
   let measuring = false
@@ -66,7 +63,7 @@ async function runBoundedDownload(
       })
   }, DOWNLOAD_POLL_MS)
   try {
-    await runPluginGit(args, cwd, controller.signal, stdin, allowHttp)
+    await runPluginGitDownload(server, args, { signal: controller.signal, stdin })
   } catch (error) {
     if (exceeded) {
       throw new Error(PLUGIN_GIT_DOWNLOAD_TOO_LARGE)
@@ -102,10 +99,18 @@ export class PluginGitFullDownloadRequired extends Error {
   }
 }
 
+export type PluginGitDownloaded = {
+  /** What was fetched: a commit, a full ref, or HEAD for the default branch. */
+  revision: string
+  /** The server's name for its default branch; null when it names none. */
+  defaultBranch(): Promise<string | null>
+}
+
 type PluginGitCommitReader<T> = (
   repository: string,
   commit: string,
-  blobFetcher: PluginGitObjectFetcher | undefined
+  blobFetcher: PluginGitObjectFetcher | undefined,
+  downloaded: PluginGitDownloaded
 ) => Promise<T>
 
 /** Downloads one ref without a checkout, hands the exact commit to `read`, then deletes it.
@@ -115,7 +120,6 @@ export async function readPluginGitCommit<T>(
   input: {
     url: string
     ref: string
-    workingDirectory: string
     maxDownloadBytes: number
     blobless?: boolean
     /** Set once the caller has checked the host the address resolves to; it is checked here otherwise. */
@@ -153,7 +157,6 @@ async function readPluginGitCommitOnce<T>(
   input: {
     url: string
     ref: string
-    workingDirectory: string
     maxDownloadBytes: number
     checkedHost: CheckedPluginGitHost
   },
@@ -162,31 +165,24 @@ async function readPluginGitCommitOnce<T>(
 ): Promise<{ commit: string; value: T }> {
   const { ref } = input
   const exactCommit = PLUGIN_COMMIT_PATTERN.test(ref)
-  // Why fetch a full ref: `clone --branch` takes only a short branch or tag name.
-  const fetchesRevision = exactCommit || ref.startsWith('refs/')
   const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_CLONE_TEMP_PREFIX))
   const repository = join(temporaryRoot, 'repository')
   const hooks = join(temporaryRoot, 'no-hooks')
-  const config = [
-    ...pluginGitConfigArgs(hooks),
-    ...checkedHostGitConfigArgs(input.checkedHost.allowHttp, input.checkedHost.url)
-  ]
+  const server: PluginGitServer = {
+    checkedHost: input.checkedHost,
+    remote: 'origin',
+    cwd: repository,
+    emptyHooksPath: hooks
+  }
   // Every download has the first one's cap: the poller measures the whole repository, so it bounds the total.
-  const download = (args: readonly string[], cwd = repository, stdin?: string): Promise<void> =>
-    runBoundedDownload(
-      [...config, ...args],
-      cwd,
-      repository,
-      input.maxDownloadBytes,
-      stdin,
-      input.checkedHost.allowHttp
-    )
+  const download = (args: readonly string[], stdin?: string): Promise<void> =>
+    runBoundedDownload(server, args, input.maxDownloadBytes, stdin)
   // Why only refusals a full download avoids: a transport, auth, timeout or size failure would fail
   // a full download too, and retrying it would repeat credential prompts and timeouts.
   const downloadOrRequireFull =
     (refusal: RegExp) =>
-    (args: readonly string[], cwd = repository, stdin?: string): Promise<void> =>
-      download(args, cwd, stdin).catch((error: unknown) => {
+    (args: readonly string[], stdin?: string): Promise<void> =>
+      download(args, stdin).catch((error: unknown) => {
         throw refusal.test(readGitCommandFailureText(error))
           ? new PluginGitFullDownloadRequired({ cause: error })
           : error
@@ -198,24 +194,16 @@ async function readPluginGitCommitOnce<T>(
   try {
     await mkdir(hooks)
     await mkdir(repository)
-    await runPluginGit([...config, 'init', '--quiet', '--template=', repository], temporaryRoot)
-    await runPluginGit([...config, 'remote', 'add', 'origin', input.url], repository)
-    // Why inside the repository: a user's `includeIf` settings can depend on its folder.
-    await assertGitUsesCheckedHost('origin', input.checkedHost, config, repository)
-    if (fetchesRevision) {
-      await firstDownload(pluginGitFetchRevisionArgs(ref, blobless))
-    } else {
-      await removeTree(repository)
-      await mkdir(repository)
-      await firstDownload(
-        pluginGitCloneArgs(input.url, ref, repository, blobless),
-        input.workingDirectory
-      )
-    }
-    const commit = await runPluginGit(
-      ['rev-parse', '--verify', `${fetchesRevision ? 'FETCH_HEAD' : 'HEAD'}^{commit}`],
-      repository
+    // Why its own branch name: settings can depend on the branch HEAD names, so it stays put.
+    await runPluginGit(
+      [...pluginGitConfigArgs(hooks), ...pluginGitInitArgs(repository, 'orca-download')],
+      temporaryRoot
     )
+    await runPluginGit(['remote', 'add', 'origin', input.url.trim()], repository)
+    const revision = await fetchFirstRevision(ref, (one) =>
+      firstDownload(pluginGitFetchRevisionArgs(one, blobless))
+    )
+    const commit = await runPluginGit(['rev-parse', '--verify', 'FETCH_HEAD^{commit}'], repository)
     if (!SHA1_COMMIT_PATTERN.test(commit)) {
       throw new Error(
         PLUGIN_COMMIT_PATTERN.test(commit)
@@ -227,11 +215,42 @@ async function readPluginGitCommitOnce<T>(
       throw new Error('Git fetched a different commit than requested')
     }
     const blobFetcher = blobless ? createBlobFetcher(repository, commit, downloadBlobs) : undefined
-    const value = await read(repository, commit, blobFetcher)
+    const value = await read(repository, commit, blobFetcher, {
+      revision,
+      defaultBranch: async () =>
+        /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(
+          await runPluginGitDownload(server, pluginGitDefaultBranchArgs())
+        )?.[1] ?? null
+    })
     return { commit, value }
   } finally {
     await removeTree(temporaryRoot)
   }
+}
+
+/** Fetches the default branch, a commit, a full ref, or a short name: a branch before a tag, as
+ *  `clone --branch` takes it. Returns which one it was. */
+async function fetchFirstRevision(
+  ref: string,
+  fetchRevision: (revision: string) => Promise<void>
+): Promise<string> {
+  if (!ref || ref.startsWith('refs/') || PLUGIN_COMMIT_PATTERN.test(ref)) {
+    const revision = ref || 'HEAD'
+    await fetchRevision(revision)
+    return revision
+  }
+  const branch = `refs/heads/${ref}`
+  try {
+    await fetchRevision(branch)
+    return branch
+  } catch (error) {
+    if (!isMissingRemoteRefGitError(readGitCommandFailureText(error))) {
+      throw error
+    }
+  }
+  const tag = `refs/tags/${ref}`
+  await fetchRevision(tag)
+  return tag
 }
 
 /** A server refusing a partial-clone filter; Git's English wording, like Orca's other Git classifiers. */
@@ -247,7 +266,7 @@ const LIST_LOCAL_OBJECTS_ARGS = ['cat-file', '--batch-check=%(objectname)', '--b
 function createBlobFetcher(
   repository: string,
   commit: string,
-  download: (args: readonly string[], cwd?: string, stdin?: string) => Promise<void>
+  download: (args: readonly string[], stdin?: string) => Promise<void>
 ): PluginGitObjectFetcher {
   // Listed from local packs, which never lazily fetches; a server that ignored the filter sent every blob.
   const listLocal = async (): Promise<Set<string>> =>
@@ -266,7 +285,7 @@ function createBlobFetcher(
     fetchObjects: async (objects) => {
       const { present, missing } = await readMissing(objects)
       if (missing.length > 0) {
-        await download(PLUGIN_GIT_FETCH_OBJECTS_ARGS, repository, `${missing.join('\n')}\n`)
+        await download(PLUGIN_GIT_FETCH_OBJECTS_ARGS, `${missing.join('\n')}\n`)
         for (const object of missing) {
           present.add(object)
         }
@@ -293,7 +312,6 @@ export async function checkoutPluginGitSource(input: {
   /** Plugin directory inside the repository; absent means the repository root. */
   path?: string
   destination: string
-  workingDirectory: string
   maxDownloadBytes?: number
 }): Promise<string> {
   await mkdir(input.destination, { recursive: true })

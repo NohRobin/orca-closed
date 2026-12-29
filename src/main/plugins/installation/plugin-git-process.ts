@@ -33,31 +33,28 @@ export function pluginGitAllowedProtocols(
 
 const pluginGitShutdown = new AbortController()
 
+/** What every plugin Git process runs under, on this computer or against a server. */
+export function pluginGitProcessLimits(signal?: AbortSignal) {
+  return {
+    timeout: PLUGIN_GIT_TIMEOUT_MS,
+    signal: signal ? AbortSignal.any([signal, pluginGitShutdown.signal]) : pluginGitShutdown.signal,
+    // Why: abort must stop remote-https and index-pack too, and settle only once they exit.
+    terminationBarrier: true
+  }
+}
+
 /** Stops every running and later plugin Git call so no clone outlives the app. */
 export function abortPluginGitForShutdown(): void {
   pluginGitShutdown.abort()
 }
 
-/** Runs system Git with argv-only invocation so credential helpers and SSH
- * remotes work without exposing an executable remote-helper surface. */
-export async function runPluginGit(
-  args: string[],
-  cwd: string,
-  signal?: AbortSignal,
-  stdin?: string,
-  allowHttp = false
-): Promise<string> {
+/** Runs system Git on what is already here: offline, so nothing it does can reach a server, a lazy
+ *  fetch included. Downloads go through `runPluginGitDownload`. */
+export async function runPluginGit(args: string[], cwd: string): Promise<string> {
   const { stdout } = await gitExecFileAsync(args, {
     cwd,
-    ...(stdin !== undefined ? { stdin } : {}),
-    env: {
-      ...process.env,
-      GIT_ALLOW_PROTOCOL: pluginGitAllowedProtocols(undefined, allowHttp)
-    },
-    timeout: PLUGIN_GIT_TIMEOUT_MS,
-    signal: signal ? AbortSignal.any([signal, pluginGitShutdown.signal]) : pluginGitShutdown.signal,
-    // Why: abort must stop remote-https and index-pack too, and settle only once they exit.
-    terminationBarrier: true
+    env: offlineGitEnv(),
+    ...pluginGitProcessLimits()
   })
   return stdout.trim()
 }

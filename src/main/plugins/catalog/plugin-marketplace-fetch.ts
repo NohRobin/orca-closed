@@ -1,4 +1,3 @@
-import { tmpdir } from 'node:os'
 import {
   PLUGIN_MARKETPLACE_FILENAME,
   pluginMarketplaceSchema,
@@ -95,7 +94,6 @@ export async function fetchPluginMarketplace(
     {
       url,
       ref: source.source.ref,
-      workingDirectory: tmpdir(),
       maxDownloadBytes: MARKETPLACE_DOWNLOAD_MAX_BYTES,
       // Why: preview assets dominate catalog repositories; only the blobs extraction reads are fetched.
       // SSH, also when an insteadOf rewrite leads there, keeps one download: each blob round opens a

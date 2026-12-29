@@ -7,7 +7,8 @@ import { GitSourceError } from './git-source-error'
 const DETAIL_LIMIT = 300
 // Gitea answers this, not "not found", to someone who could create the wiki's first page.
 const NO_WIKI = /wiki doesn't exist/i
-const NO_REF = /remote branch .* not found|couldn't find remote ref/i
+// Without a HEAD the repository is empty; no name was given that could be wrong.
+const NO_REF = /remote branch .* not found|couldn't find remote ref (?!HEAD\b)/i
 const NETWORK_FAILURE =
   /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|operation (?:timed out|too slow)|network is unreachable|no route to host|could not connect|timed out|early eof|transfer closed|unexpected disconnect|empty reply from server|ssl|certificate/i
 

@@ -11,8 +11,6 @@ import {
   PLUGIN_COMMIT_PATTERN
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import {
-  checkedHostGitConfigArgs,
-  pluginGitConfigArgs,
   pluginGitListRefsArgs,
   pluginGitRemoteHeadArgs,
   pluginGitResolveRefArgs
@@ -21,12 +19,8 @@ import type {
   PluginGitResolution,
   PluginGitSourceResolution
 } from '../../../shared/plugins/installation/plugin-git-resolution'
-import {
-  assertGitUsesCheckedHost,
-  checkPluginGitHost,
-  ExternalPluginGitHostError
-} from './plugin-git-host'
-import { runPluginGit } from './plugin-git-process'
+import { runPluginGitDownload } from './plugin-git-download'
+import { checkPluginGitHost, ExternalPluginGitHostError } from './plugin-git-host'
 import { PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
 const SHA1_COMMIT_PATTERN = /^[0-9a-f]{40}$/
@@ -134,21 +128,23 @@ export function parsePluginGitSingleRefCommit(output: string, ref: string): stri
   return branch ?? tag ?? null
 }
 
-/** Runs `ls-remote` under the download's `-c` policy, since it follows insteadOf rewrites too. */
 async function readRemote<T>(
   url: string,
   read: (list: (args: string[]) => Promise<string>) => Promise<T>
 ): Promise<T> {
   const checkedHost = await checkPluginGitHost(url)
   const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX))
-  const config = [
-    ...pluginGitConfigArgs(join(temporaryRoot, 'no-hooks')),
-    ...checkedHostGitConfigArgs(checkedHost.allowHttp, checkedHost.url)
-  ]
   try {
-    await assertGitUsesCheckedHost(url.trim(), checkedHost, config, temporaryRoot)
     return await read((args) =>
-      runPluginGit([...config, ...args], temporaryRoot, undefined, undefined, checkedHost.allowHttp)
+      runPluginGitDownload(
+        {
+          checkedHost,
+          remote: url,
+          cwd: temporaryRoot,
+          emptyHooksPath: join(temporaryRoot, 'no-hooks')
+        },
+        args
+      )
     )
   } finally {
     await rm(temporaryRoot, { recursive: true, force: true })
@@ -161,6 +157,7 @@ export async function resolvePluginGitRefCommit(input: {
   ref: string
 }): Promise<string | null> {
   const ref = input.ref.trim()
+  const url = input.url.trim()
   if (!isAllowedPluginGitUrl(input.url)) {
     return null
   }
@@ -170,8 +167,8 @@ export async function resolvePluginGitRefCommit(input: {
   if (PLUGIN_COMMIT_PATTERN.test(ref)) {
     return null
   }
-  return readRemote(input.url, async (list) =>
-    parsePluginGitSingleRefCommit(await list(pluginGitResolveRefArgs(input.url, ref)), ref)
+  return readRemote(url, async (list) =>
+    parsePluginGitSingleRefCommit(await list(pluginGitResolveRefArgs(url, ref)), ref)
   ).catch(() => null)
 }
 
@@ -184,14 +181,15 @@ export async function resolvePluginGitSource(input: {
   ref: string
 }): Promise<PluginGitSourceResolution> {
   const ref = input.ref.trim()
+  const url = input.url.trim()
   if (!isAllowedPluginGitUrl(input.url) || (ref && !isSafePluginGitRef(ref))) {
     return { ok: false, reason: 'unreachable', error: 'invalid plugin Git source' }
   }
   if (SHA1_COMMIT_PATTERN.test(ref)) {
     return { ok: true, url: input.url, kind: 'commit', ref, commit: ref }
   }
-  return readRemote(input.url, async (listRemote): Promise<PluginGitSourceResolution> => {
-    const refs = parsePluginGitRemoteRefs(await listRemote(pluginGitListRefsArgs(input.url)))
+  return readRemote(url, async (listRemote): Promise<PluginGitSourceResolution> => {
+    const refs = parsePluginGitRemoteRefs(await listRemote(pluginGitListRefsArgs(url)))
     const resolved = resolvePluginGitRefFromRemote(refs, ref)
     if (resolved) {
       return { ok: true, url: input.url, ...resolved }
@@ -199,7 +197,7 @@ export async function resolvePluginGitSource(input: {
     if (ref) {
       return { ok: false, reason: 'ref-not-found', ref }
     }
-    const head = (await listRemote(pluginGitRemoteHeadArgs(input.url))).split('\t')[0]?.trim() ?? ''
+    const head = (await listRemote(pluginGitRemoteHeadArgs(url))).split('\t')[0]?.trim() ?? ''
     if (!SHA1_COMMIT_PATTERN.test(head)) {
       return { ok: false, reason: 'unreachable', error: 'repository has no commits' }
     }

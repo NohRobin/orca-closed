@@ -63,44 +63,38 @@ function isLocal(repository: string, object: string): Promise<boolean> {
 }
 
 function readSmallBlob(reads: boolean[], locals: number[] = []) {
-  return readPluginGitCommit(
-    { ...BLOBLESS_INPUT, workingDirectory: root },
-    async (repository, _commit, blobFetcher) => {
-      reads.push(blobFetcher !== undefined)
-      // Why recorded: none of a blobless clone's blobs are local before a fetch.
-      locals.push((await blobFetcher?.fetchObjects([objects.small])) ?? -1)
-      const largeIsLocal = await isLocal(repository, objects.large)
-      const small = await gitExecFileAsyncBuffer(['cat-file', 'blob', objects.small], {
-        cwd: repository,
-        env: offlineGitEnv()
-      })
-      return { small: small.stdout.toString('utf8'), largeIsLocal }
-    }
-  )
+  return readPluginGitCommit({ ...BLOBLESS_INPUT }, async (repository, _commit, blobFetcher) => {
+    reads.push(blobFetcher !== undefined)
+    // Why recorded: none of a blobless clone's blobs are local before a fetch.
+    locals.push((await blobFetcher?.fetchObjects([objects.small])) ?? -1)
+    const largeIsLocal = await isLocal(repository, objects.large)
+    const small = await gitExecFileAsyncBuffer(['cat-file', 'blob', objects.small], {
+      cwd: repository,
+      env: offlineGitEnv()
+    })
+    return { small: small.stdout.toString('utf8'), largeIsLocal }
+  })
 }
 
 /** Installs the nested plugin as a catalog source does, over the SSH shim since HTTPS cannot be served locally. */
 async function installNestedPlugin(reads: boolean[]) {
   const destination = join(root, 'installed')
   await mkdir(destination)
-  return readPluginGitCommit(
-    { ...BLOBLESS_INPUT, workingDirectory: root },
-    async (repository, commit, blobFetcher) => {
-      reads.push(blobFetcher !== undefined)
-      await materializePluginGitTree({
-        repository,
-        commit,
-        destination,
-        path: PLUGIN_PATH,
-        git: offlineGitBytes,
-        ...(blobFetcher ? { blobFetcher } : {})
-      })
-      return {
-        plugin: await readFile(join(destination, 'panel.json'), 'utf8'),
-        largeIsLocal: await isLocal(repository, objects.large)
-      }
+  return readPluginGitCommit({ ...BLOBLESS_INPUT }, async (repository, commit, blobFetcher) => {
+    reads.push(blobFetcher !== undefined)
+    await materializePluginGitTree({
+      repository,
+      commit,
+      destination,
+      path: PLUGIN_PATH,
+      git: offlineGitBytes,
+      ...(blobFetcher ? { blobFetcher } : {})
+    })
+    return {
+      plugin: await readFile(join(destination, 'panel.json'), 'utf8'),
+      largeIsLocal: await isLocal(repository, objects.large)
     }
-  )
+  })
 }
 
 describe('blobless plugin Git reads', () => {
@@ -201,12 +195,9 @@ describe('blobless plugin Git reads', () => {
     execFileSync('git', ['-C', join(root, 'server'), 'config', 'uploadpack.allowFilter', 'false'])
     const local: number[] = []
 
-    await readPluginGitCommit(
-      { ...BLOBLESS_INPUT, workingDirectory: root },
-      async (_repository, _commit, blobFetcher) => {
-        local.push((await blobFetcher?.fetchObjects([objects.small, objects.small])) ?? -1)
-      }
-    )
+    await readPluginGitCommit({ ...BLOBLESS_INPUT }, async (_repository, _commit, blobFetcher) => {
+      local.push((await blobFetcher?.fetchObjects([objects.small, objects.small])) ?? -1)
+    })
 
     expect(local).toEqual([1])
   })
@@ -226,7 +217,7 @@ describe('blobless plugin Git reads', () => {
     serveOverSsh('ssh')
 
     const { value } = await readPluginGitCommit(
-      { ...BLOBLESS_INPUT, workingDirectory: root },
+      { ...BLOBLESS_INPUT },
       async (_repository, _commit, blobFetcher) => [
         ...((await blobFetcher?.fetchBlobsUpTo([objects.small, objects.large], 'small'.length)) ??
           [])
@@ -286,9 +277,7 @@ describe('blobless plugin Git reads', () => {
     // Why: an auto variant probes the command with `-G` first, which would count as a connection.
     process.env.GIT_SSH_VARIANT = 'ssh'
 
-    await expect(
-      readPluginGitCommit({ ...BLOBLESS_INPUT, workingDirectory: root }, async () => null)
-    ).rejects.toThrow()
+    await expect(readPluginGitCommit({ ...BLOBLESS_INPUT }, async () => null)).rejects.toThrow()
 
     expect(await readFile(log, 'utf8')).toBe('x')
   })
@@ -315,10 +304,7 @@ describe('blobless plugin Git reads', () => {
 
     // Why: protocol v0 refuses a want for a non-tip commit, which a full download would repeat.
     await expect(
-      readPluginGitCommit(
-        { ...BLOBLESS_INPUT, ref: pinned.trim(), workingDirectory: root },
-        async () => null
-      )
+      readPluginGitCommit({ ...BLOBLESS_INPUT, ref: pinned.trim() }, async () => null)
     ).rejects.toThrow(/unadvertised object|not our ref/)
 
     expect(await readFile(log, 'utf8')).toBe('x')

@@ -69,8 +69,7 @@ export async function stagePluginGitInstall(input: {
     const resolvedCommit = await checkoutPluginGitSource({
       url: input.url,
       ref: input.commit,
-      destination: stagingDir,
-      workingDirectory: tmpdir()
+      destination: stagingDir
     })
     // Why the same order as installPluginFromGit: a reinstall keeps the key its data is stored under.
     const publisher =

@@ -59,6 +59,8 @@ async function loadTwice(): Promise<(CheckedPluginImage | null)[]> {
   return [first, second]
 }
 
+const downloaded = { revision: COMMIT, defaultBranch: async () => null }
+
 describe('on-demand catalog reads from a host sending every blob', () => {
   beforeEach(() => {
     catalogsWithoutSingleImages.clear()
@@ -74,7 +76,7 @@ describe('on-demand catalog reads from a host sending every blob', () => {
     }
     vi.mocked(readPluginGitCommit).mockImplementation(async (_input, read) => ({
       commit: COMMIT,
-      value: await read('/repo', COMMIT, fetcher)
+      value: await read('/repo', COMMIT, fetcher, downloaded)
     }))
 
     expect(await loadTwice()).toEqual([null, null])
@@ -97,7 +99,7 @@ describe('on-demand catalog reads from a host sending every blob', () => {
     }
     vi.mocked(readPluginGitCommit).mockImplementation(async (_input, read) => ({
       commit: COMMIT,
-      value: await read('/repo', COMMIT, fetcher)
+      value: await read('/repo', COMMIT, fetcher, downloaded)
     }))
 
     const loads = await loadTwice()

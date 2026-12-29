@@ -1,4 +1,3 @@
-import { tmpdir } from 'node:os'
 import type { PluginMarketplace } from '../../../shared/plugins/catalog/plugin-marketplace'
 import { PLUGIN_IMAGE_MIME } from '../../../shared/plugins/images/plugin-image-format'
 import {
@@ -225,7 +224,7 @@ async function readCatalogCommitBlobs(
     maxDownloadBytes += limit
   }
   const read = readPluginGitCommit(
-    { url, ref: commit, workingDirectory: tmpdir(), maxDownloadBytes, blobless: true },
+    { url, ref: commit, maxDownloadBytes, blobless: true },
     async (repository, resolved, blobFetcher) => {
       // Why none, not a fallback: a host refusing the filter or blob fetches, or ignoring the filter,
       // keeps doing so, and one image never justifies downloading the whole catalog, again after each eviction.

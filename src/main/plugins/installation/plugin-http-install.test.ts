@@ -10,6 +10,7 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
+import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -266,10 +267,12 @@ it.each([
       server.redirect = null
       await expect(
         readPluginGitCommit(
-          { url, ref: 'main', workingDirectory: base, maxDownloadBytes: 1e6, blobless: true },
-          async (repository, _commit, blobFetcher) => {
+          { url, ref: 'main', maxDownloadBytes: 1e6, blobless: true },
+          async (repository, main, blobFetcher) => {
             server.redirect = other.url
-            await blobFetcher!.fetchObjects([git(repository, 'rev-parse', 'HEAD:orca-plugin.json')])
+            await blobFetcher!.fetchObjects([
+              git(repository, 'rev-parse', `${main}:orca-plugin.json`)
+            ])
           }
         )
       ).rejects.toThrow()
@@ -304,6 +307,107 @@ it('does not download when the download folder gets another address', async () =
     expect(other.requests).toBe(0)
   } finally {
     await other.close()
+  }
+})
+
+it.each([
+  ['the default branch’s name', 'main', true],
+  ['any branch name', '**', false]
+])(
+  'contacts no other address when a setting for %s changes the server',
+  async (_name, branch, installs) => {
+    const commit = publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') }, 'v1.0.0')
+    publish('team/nested', { 'plugins/notes/orca-plugin.json': manifest('1.0.0') })
+    const url = `${server.url}/team/notes`
+    const other = await startGitHttpTestServer(served)
+    try {
+      writeFileSync(
+        join(home, 'more.gitconfig'),
+        `[url "${other.url}/"]\n\tinsteadOf = ${server.url}/\n`
+      )
+      writeFileSync(
+        join(home, '.gitconfig'),
+        `[init]\n\tdefaultBranch = develop\n[includeIf "onbranch:${branch}"]\n\tpath = ~/more.gitconfig\n`
+      )
+      for (const ref of ['', 'main', 'refs/heads/main', 'v1.0.0', commit]) {
+        expect(await installPluginFromGit({ pluginsDir, url, ref, hostVersion })).toMatchObject({
+          ok: installs
+        })
+      }
+      expect(other.requests).toBe(0)
+      // Files are asked for one by one, after the commit.
+      const partial = readPluginGitCommit(
+        { url: `${server.url}/team/nested`, ref: '', maxDownloadBytes: 1e6, blobless: true },
+        async (repository, nested, blobFetcher, downloaded) => {
+          const file = git(repository, 'rev-parse', `${nested}:plugins/notes/orca-plugin.json`)
+          await blobFetcher!.fetchObjects([file])
+          expect(JSON.parse(git(repository, 'cat-file', 'blob', file))).toMatchObject({
+            id: 'notes'
+          })
+          return downloaded.defaultBranch()
+        }
+      )
+      await (installs
+        ? expect(partial).resolves.toMatchObject({ value: 'main' })
+        : expect(partial).rejects.toThrow('another address'))
+      expect(other.requests).toBe(0)
+    } finally {
+      await other.close()
+    }
+  }
+)
+
+it.each([
+  ['a bundle', (url: string) => `[fetch]\n\tbundleURI = ${url}/team/notes\n`, true],
+  [
+    'the remote’s own name',
+    (url: string) => `[remote "origin"]\n\turl = ${url}/team/notes\n`,
+    false
+  ]
+])('contacts no other address when Git is told another for %s', async (_name, config, installs) => {
+  const commit = publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') })
+  const other = await startGitHttpTestServer(served)
+  try {
+    writeFileSync(join(home, '.gitconfig'), config(other.url))
+    const url = `${server.url}/team/notes`
+    for (const ref of ['', commit]) {
+      expect(await installPluginFromGit({ pluginsDir, url, ref, hostVersion })).toMatchObject({
+        ok: installs
+      })
+    }
+    expect(other.requests).toBe(0)
+  } finally {
+    await other.close()
+  }
+})
+
+it('downloads through the proxy Git is set to use', async () => {
+  publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') }, 'v1.0.0')
+  const asked: string[] = []
+  const proxy = createServer((request, response) => {
+    asked.push(request.url ?? '')
+    const { method, headers } = request
+    const forwarded = httpRequest(request.url ?? '', { method, headers }, (answer) => {
+      response.writeHead(answer.statusCode ?? 502, answer.headers)
+      answer.pipe(response)
+    })
+    forwarded.on('error', () => response.destroy())
+    request.pipe(forwarded)
+  })
+  await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = proxy.address()
+    const port = typeof address === 'object' ? address?.port : 0
+    writeFileSync(join(home, '.gitconfig'), `[http]\n\tproxy = http://127.0.0.1:${port}\n`)
+    const url = `${server.url}/team/notes`
+    expect(await installPluginFromGit({ pluginsDir, url, ref: '', hostVersion })).toMatchObject({
+      ok: true
+    })
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.every((one) => one.startsWith(url))).toBe(true)
+  } finally {
+    proxy.closeAllConnections()
+    await new Promise((resolve) => proxy.close(resolve))
   }
 })
 

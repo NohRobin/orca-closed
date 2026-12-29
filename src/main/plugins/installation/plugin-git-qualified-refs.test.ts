@@ -55,8 +55,7 @@ describe('fully qualified plugin Git refs', () => {
     const commit = await checkoutPluginGitSource({
       url: REPOSITORY_URL,
       ref,
-      destination,
-      workingDirectory: root
+      destination
     })
 
     expect(commit).toBe(commits[kind])

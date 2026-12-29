@@ -16,7 +16,10 @@ const PLUGIN_GIT_SETTINGS = [
   'fetch.unpackLimit=0',
   // A server that accepts and then says nothing; one still at work sends keepalives every 5 s.
   'http.lowSpeedLimit=1',
-  'http.lowSpeedTime=30'
+  'http.lowSpeedTime=30',
+  // Both download from addresses besides the remote's own.
+  'fetch.bundleURI=',
+  'fetch.uriProtocols='
 ]
 
 /** An empty hooksPath and template stop user or global hooks (e.g. reference-transaction);
@@ -51,26 +54,10 @@ export function checkedHostGitConfigArgs(allowHttp: boolean, url: string): strin
 // Commit and trees only; blobs are fetched on demand.
 const BLOBLESS_FILTER = '--filter=blob:none'
 
-export function pluginGitCloneArgs(
-  url: string,
-  ref: string,
-  repository: string,
-  blobless = false
-): string[] {
-  return [
-    'clone',
-    '--quiet',
-    '--no-checkout',
-    '--no-local',
-    '--template=',
-    '--depth',
-    '1',
-    ...(blobless ? [BLOBLESS_FILTER] : []),
-    ...(ref.length > 0 ? ['--branch', ref] : []),
-    '--',
-    url,
-    repository
-  ]
+/** `branch` only names this repository's own HEAD, which nothing it downloads may move. */
+export function pluginGitInitArgs(repository: string, branch: string): string[] {
+  // Why a setting: Git before 2.28 lacks `--initial-branch`, and ignores this.
+  return ['-c', `init.defaultBranch=${branch}`, 'init', '--quiet', '--template=', repository]
 }
 
 /** Branches and tags (with peeled `^{}` lines) without downloading objects. */
@@ -80,6 +67,11 @@ export function pluginGitListRefsArgs(url: string): string[] {
 
 export function pluginGitRemoteHeadArgs(url: string): string[] {
   return ['ls-remote', '--', url, 'HEAD']
+}
+
+/** Prints `ref: refs/heads/<branch>\tHEAD` for the default branch. */
+export function pluginGitDefaultBranchArgs(): string[] {
+  return ['ls-remote', '--symref', 'origin', 'HEAD']
 }
 
 /** Resolves one branch, tag, full ref, or HEAD without downloading objects. */
@@ -103,7 +95,7 @@ export function pluginGitFollowsRedirectsArgs(url: string): string[] {
   return ['config', '--bool', '--get-urlmatch', 'http.followRedirects', url]
 }
 
-/** `revision` is an exact commit or a full ref; FETCH_HEAD then names what it fetched. */
+/** `revision` is an exact commit, a full ref or HEAD; FETCH_HEAD then names what it fetched. */
 export function pluginGitFetchRevisionArgs(revision: string, blobless = false): string[] {
   return [
     'fetch',
