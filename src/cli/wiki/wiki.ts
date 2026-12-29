@@ -59,7 +59,9 @@ function searchText(result: GitWikiSearchResult): string {
     ...leftOutLines(result.leftOut),
     ...(hits.length > 0
       ? [MATERIAL, ...hits.map(hitText)]
-      : [`No page matches. Try other words from these page titles: ${titles.join(', ')}`])
+      : titles.length > 0
+        ? [`No page matches. Try other words from these page titles: ${titles.join(', ')}`]
+        : ['No page of the registered wikis is downloaded, so there is nothing to search.'])
   ].join('\n')
 }
 

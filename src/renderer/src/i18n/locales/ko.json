@@ -27520,6 +27520,7 @@
     "folderLinkUpdateRequired": "폴더 프로젝트를 연결하려면 이 호스트의 Orca를 업데이트하세요."
   },
   "wiki": {
+    "allLeftOut": "이 위키의 문서를 하나도 받지 못했습니다. Gitea에서 열어 확인하세요.",
     "addSource": "저장소 추가",
     "backToPage": "본문으로 돌아가기",
     "choose": "왼쪽에서 읽을 문서를 고르세요.",

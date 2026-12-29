@@ -20,5 +20,7 @@ function Save-PreviousRelease([string]$repo, [string]$release, [string]$folder) 
   if (-not $previousTag) { throw 'No earlier release to upgrade from' }
   gh release download $previousTag --repo $repo --pattern orca-windows-setup.exe --dir $folder --clobber
   if ($LASTEXITCODE -ne 0) { throw "Could not download $previousTag" }
+  # Nothing after the download needs it: not the installers, nor the apps and agents they start.
+  Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
   $previousTag
 }

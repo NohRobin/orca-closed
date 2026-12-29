@@ -64,6 +64,7 @@ function WikiHostPage({
   const querying = Boolean(query.trim())
   const hasPages = nodes.some(({ children, page }) => children.length || page)
   const openSettings = (): void => openMcpServersSettings(target)
+  const allLeftOut = !hasPages && list.some(({ leftOutPages }) => leftOutPages)
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
   const { folders, toggle: toggleFolder } = useWikiFolders(current)
   const web = wiki ?? list[0]
@@ -225,12 +226,18 @@ function WikiHostPage({
                         'Add a team repository with a wiki or a folder of Markdown files.'
                       )
                     : !hasPages
-                      ? t(
-                          'wiki.noWiki',
-                          'The wiki is empty or you don’t have permission to read it.'
-                        )
+                      ? allLeftOut
+                        ? t(
+                            'wiki.allLeftOut',
+                            'Orca couldn’t download any page of this wiki. Open it in Gitea to read it.'
+                          )
+                        : t(
+                            'wiki.noWiki',
+                            'The wiki is empty or you don’t have permission to read it.'
+                          )
                       : t('wiki.choose', 'Choose a page to read.')}
             </p>
+            {allLeftOut ? <WikiLeftOutNote wikis={list} searching={false} /> : null}
             {!wikis && error ? (
               <Button size="sm" variant="outline" onClick={onRefresh}>
                 {t('wiki.retry', 'Try again')}

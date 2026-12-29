@@ -359,8 +359,18 @@ it.runIf(process.platform === 'win32' && process.env.GITHUB_ACTIONS === 'true')(
 
 it('never follows a redirect', async () => {
   const other = await startGitHttpTestServer(join(base, 'served'))
+  // Kept from a server move, say: it outranks a general setting.
+  const config = `[http "${server.url}/team"]\n\tfollowRedirects = true\n`
+  writeFileSync(join(home, '.gitconfig'), config)
+  publishWiki({ 'Home.md': '# 홈' })
   server.redirect = other.url
   await expect(add()).rejects.toMatchObject({ code: expect.stringMatching(/access|failed/) })
+  server.redirect = null
+  const { id } = await addWiki()
+  server.redirect = other.url
+  const refreshed = await refreshGitSource(runtime, id)
+  expect(refreshed.wiki).toMatchObject({ pageCount: 1, error: { code: expect.any(String) } })
+  expect(other.requests).toBe(0)
   await other.close()
 })
 
@@ -723,6 +733,15 @@ const addWiki = (): Promise<GitSourceView> =>
 
 const keptTitles = async (): Promise<string[]> =>
   (await listGitWikis())[0]!.pages.map(({ title }) => title)
+
+it('says why nothing can be searched when every page of a wiki is too large', async () => {
+  publishWiki({ 'Huge.md': 'y'.repeat(1024 * 1024 + 1) })
+  expect((await addWiki()).wiki).toMatchObject({ pageCount: 0, leftOut: { pages: 1 } })
+  expect(await searchGitWikis('휴가')).toMatchObject({
+    hits: [],
+    leftOut: [{ name: 'team/agents', pages: 1, oversized: 1 }]
+  })
+})
 
 // 2,000 files through a real Git server four times are slow on Windows CI.
 it('keeps Home and the same pages of a wiki with too many, and says what is missing', async () => {

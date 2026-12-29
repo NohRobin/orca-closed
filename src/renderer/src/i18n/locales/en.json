@@ -27605,6 +27605,7 @@
     "folderLinkUpdateRequired": "Update Orca on this host to link folder projects."
   },
   "wiki": {
+    "allLeftOut": "Orca couldn’t download any page of this wiki. Open it in Gitea to read it.",
     "addSource": "Add repository",
     "backToPage": "Back to page",
     "choose": "Choose a page to read.",

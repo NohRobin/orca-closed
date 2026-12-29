@@ -105,6 +105,10 @@ jobs:
           src/main/host/pinned-address-fetch
           src/main/ipc/pty/spawn/spawn-options-opencode-mcp.test.ts
           src/main/credentials/encrypted-api-key-file-store
+          src/main/speech/openai-api-key-store.test.ts
+          src/main/filesystem/internal-path-check.test.ts
+          src/main/claude/configuration/claude-managed-settings-external-share.test.ts
+          config/scripts/desktop-distribution/windows/installed-orca-token.test.mjs
           src/main/gitea
           src/renderer/src/store/slices/hosted-review/refresh/gitea-visible-review-targets.test.ts
 

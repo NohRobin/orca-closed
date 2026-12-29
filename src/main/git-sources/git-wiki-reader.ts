@@ -84,11 +84,14 @@ function withPlaces(
 export async function searchGitWikis(query: string, places = false): Promise<GitWikiSearchResult> {
   const wikis = await allWikis()
   const pages = searchable(wikis)
-  if (pages.length === 0) {
-    throw new GitSourceError('not-registered', 'No team wiki is downloaded on this Orca host.')
-  }
   const leftOut = wikis.flatMap((wiki) => wiki.leftOut ?? [])
   const incomplete = leftOut.length > 0 ? { leftOut } : {}
+  if (pages.length === 0) {
+    if (leftOut.length > 0) {
+      return { method: 'keyword', hits: [], titles: [], ...incomplete }
+    }
+    throw new GitSourceError('not-registered', 'No team wiki is downloaded on this Orca host.')
+  }
   const placed = (hits: GitWikiHit[]): GitWikiHit[] =>
     places ? withPlaces(hits, wikis, query) : hits
   const found = await searchWikisByMeaning(
