@@ -3312,6 +3312,7 @@
       "sessionOnlyNotice": "OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart."
     },
     "credentials": {
+      "notDeleted": "The saved value could not be deleted and is still there. Check that the .orca folder in the home folder can be opened, then try again.",
       "savedCopyKeptNotice": "OS encryption is unavailable, so the new value was not saved to disk. It is used only while Orca stays open; after a restart, Orca goes back to the previously saved settings.",
       "savedCopyRemovedNotice": "OS encryption is unavailable, so nothing was saved to disk, and the old unencrypted file was deleted. The address, model and API key must be entered again after a restart.",
       "sessionOnlyNotice": "OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart."
@@ -9949,7 +9950,6 @@
           "6fa734ed95": "Delete {{value0}}",
           "68de13f72c": "Failed to delete model.",
           "cfde55c7b0": "Failed to download model.",
-          "62d2a84d31": "Failed to clear OpenAI API key",
           "37aba8bb63": "OpenAI API key cleared",
           "8572bbb537": "Failed to save OpenAI API key",
           "506df81ba6": "OpenAI API key saved",

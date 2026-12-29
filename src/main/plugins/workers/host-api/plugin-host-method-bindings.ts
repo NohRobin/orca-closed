@@ -108,7 +108,7 @@ export type PluginHostServices = {
       key: string
     ): { ok: true; value: string | null } | { ok: false; error: string }
     set(pluginId: string, key: string, value: string): { ok: true } | { ok: false; error: string }
-    delete(pluginId: string, key: string): void
+    delete(pluginId: string, key: string): { ok: true } | { ok: false; error: string }
     protection(): 'os-keyring' | 'unavailable'
   }
   desktop?: PluginDesktopFrameServices | null
@@ -243,10 +243,9 @@ const HANDLERS: Record<PluginHostMethodName, BoundPluginHostMethod> = {
   'secrets.set': bind(api['secrets.set'], async ({ key, value }, { pluginId, services }) =>
     okOrThrow(services.secrets.set(pluginId, key, value))
   ),
-  'secrets.delete': bind(api['secrets.delete'], async ({ key }, { pluginId, services }) => {
-    services.secrets.delete(pluginId, key)
-    return OK
-  }),
+  'secrets.delete': bind(api['secrets.delete'], async ({ key }, { pluginId, services }) =>
+    okOrThrow(services.secrets.delete(pluginId, key))
+  ),
   'secrets.protection': bind(api['secrets.protection'], async (_params, { services }) => ({
     status: services.secrets.protection()
   })),

@@ -46,9 +46,14 @@ export function createSessionOnlyCredential(
   }
 }
 
-/** Deletes a credential file without interrupting another process that is replacing it. */
+/** Deletes a credential file without interrupting another process that is replacing it. Returns only
+ *  once the file is known to be gone. */
 export async function removeCredentialFile(path: string): Promise<void> {
+  if (!(await credentialFileExists(path))) {
+    return
+  }
+  await withFileTransactionLock(path, () => rm(path, { force: true }))
   if (await credentialFileExists(path)) {
-    await withFileTransactionLock(path, () => rm(path, { force: true }))
+    throw new Error('The saved credential could not be deleted')
   }
 }

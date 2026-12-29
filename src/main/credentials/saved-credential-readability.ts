@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { meansNoCredentialFile } from './credential-file-io'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 
 export type SavedCredentialUnreadable =
@@ -33,10 +34,7 @@ export async function savedCredentialUnreadable(
   try {
     text = await readFile(file.path, 'utf8')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return undefined
-    }
-    return 'unreadable'
+    return (await meansNoCredentialFile(file.path, error)) ? undefined : 'unreadable'
   }
   if (!text.startsWith(file.envelopePrefix)) {
     return file.legacyRaw ? undefined : 'unreadable'

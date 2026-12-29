@@ -33,7 +33,7 @@ import {
   suggestSpeechModel
 } from '../../../../../shared/speech/models/speech-model-suggestion'
 import { appStoreActions } from '@/store/actions'
-import { sessionOnlyNotice } from '../session-only-notice'
+import { credentialNotDeletedNotice, sessionOnlyNotice } from '../session-only-notice'
 
 type VoicePaneProps = {
   settings: GlobalSettings
@@ -179,14 +179,8 @@ export function VoicePane({
         updateVoiceSettings({ sttModel: '' })
       }
       refreshModelStates()
-    } catch (err) {
-      toast.error(
-        readIpcErrorMessage(err) ??
-          t(
-            'components.settings.voice.openAiCompatible.updateFailed',
-            'Could not update the provider'
-          )
-      )
+    } catch {
+      toast.error(credentialNotDeletedNotice(t))
     }
   }
 
@@ -232,11 +226,8 @@ export function VoicePane({
       setOpenAiApiKeyDraft('')
       setPendingCloudModelId(null)
       toast.success(t('auto.components.settings.VoicePane.37aba8bb63', 'OpenAI API key cleared'))
-    } catch (err) {
-      toast.error(
-        readIpcErrorMessage(err) ??
-          t('auto.components.settings.VoicePane.62d2a84d31', 'Failed to clear OpenAI API key')
-      )
+    } catch {
+      toast.error(credentialNotDeletedNotice(t))
     } finally {
       if (mountedRef.current) {
         setOpenAiKeyPending(false)

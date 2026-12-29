@@ -2027,6 +2027,7 @@
       "sessionOnlyNotice": "操作系统加密不可用，因此设置和 API 密钥未保存到磁盘。它们仅在 Orca 运行期间有效，重启后需要重新输入。"
     },
     "credentials": {
+      "notDeleted": "无法删除已保存的值，它仍然存在。请确认可以打开主文件夹中的 .orca 文件夹，然后重试。",
       "savedCopyKeptNotice": "操作系统加密不可用，因此新值未保存到磁盘。它仅在 Orca 运行期间使用，重启后将恢复为之前保存的设置。",
       "savedCopyRemovedNotice": "操作系统加密不可用，因此未保存到磁盘，并且已删除未加密的旧设置文件。重启后需要重新输入地址、模型和 API 密钥。",
       "sessionOnlyNotice": "操作系统加密不可用，因此该 API 密钥未保存到磁盘。它仅在 Orca 运行期间有效，重启后需要重新输入。"
@@ -8542,7 +8543,6 @@
           "68de13f72c": "删除模型失败",
           "cfde55c7b0": "下载模型失败",
           "ba4a900d1d": "听写模式",
-          "62d2a84d31": "无法清除 OpenAI API 密钥",
           "37aba8bb63": "OpenAI API 密钥已清除",
           "8572bbb537": "无法保存 OpenAI API 密钥",
           "506df81ba6": "OpenAI API 密钥已保存",

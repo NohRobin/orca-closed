@@ -2080,6 +2080,7 @@
       "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que la configuración y la clave API no se guardaron en el disco. Solo permanecen activas mientras Orca esté abierto y deberás ingresarlas de nuevo al reiniciar."
     },
     "credentials": {
+      "notDeleted": "No se pudo eliminar el valor guardado y sigue ahí. Comprueba que se pueda abrir la carpeta .orca de la carpeta de inicio y vuelve a intentarlo.",
       "savedCopyKeptNotice": "El cifrado del sistema operativo no está disponible, por lo que el nuevo valor no se guardó en el disco. Solo se usa mientras Orca esté abierto; al reiniciar, Orca volverá a la configuración guardada anteriormente.",
       "savedCopyRemovedNotice": "El cifrado del sistema operativo no está disponible, por lo que no se guardó nada en el disco y se eliminó el archivo antiguo sin cifrar. Deberás ingresar de nuevo la dirección, el modelo y la clave API al reiniciar.",
       "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que esta clave API no se guardó en el disco. Solo permanece activa mientras Orca esté abierto y deberás ingresarla de nuevo al reiniciar."
@@ -8744,7 +8745,6 @@
         "VoicePane": {
           "68de13f72c": "No se pudo eliminar el modelo.",
           "cfde55c7b0": "No se pudo descargar el modelo.",
-          "62d2a84d31": "No se pudo borrar la clave API de OpenAI",
           "37aba8bb63": "Clave API de OpenAI borrada",
           "8572bbb537": "No se pudo guardar la clave API de OpenAI",
           "506df81ba6": "Clave API de OpenAI guardada",

@@ -29,3 +29,11 @@ export function sessionOnlyNotice(
         'OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart.'
       )
 }
+
+/** Said when deleting a saved value failed, so nobody believes it is gone. */
+export function credentialNotDeletedNotice(t: Translate): string {
+  return t(
+    'settings.credentials.notDeleted',
+    'The saved value could not be deleted and is still there. Check that the .orca folder in the home folder can be opened, then try again.'
+  )
+}

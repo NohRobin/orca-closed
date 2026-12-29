@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import type * as FsPromises from 'node:fs/promises'
 import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,8 +24,35 @@ vi.mock('node:os', async (importOriginal) => {
   }
 })
 
+/** Paths that exist but answer with `code`, as behind a permission or a lost share. */
+const unreachable = vi.hoisted(() => Object.assign(new Set<string>(), { code: 'EACCES' }))
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>()
+  const refuse = (path: unknown): void => {
+    if (unreachable.has(String(path))) {
+      throw Object.assign(new Error(unreachable.code), { code: unreachable.code })
+    }
+  }
+  const guarded = {
+    stat: async (path: string, options: { bigint: true }) => {
+      refuse(path)
+      return actual.stat(path, options)
+    },
+    readFile: async (path: string, options?: BufferEncoding) => {
+      refuse(path)
+      return actual.readFile(path, options ?? null)
+    },
+    rm: async (path: string, options?: object) => {
+      refuse(path)
+      return actual.rm(path, options)
+    }
+  }
+  return { ...actual, ...guarded, default: { ...actual, ...guarded } }
+})
+
 import { withFileTransactionLock } from '../filesystem/file-transaction-lock'
 import { createEncryptedApiKeyFileStore } from './encrypted-api-key-file-store'
+import { savedCredentialUnreadable } from './saved-credential-readability'
 
 function createStoreInstance() {
   return createEncryptedApiKeyFileStore({
@@ -244,5 +280,63 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
     expect(await store.read()).toBe('sk-old')
     await store.save('sk-new')
     expect(await store.read()).toBe('sk-new')
+  })
+
+  it.each(['EACCES', 'EPERM', 'ENETUNREACH', 'UNKNOWN', 'home folder gone'])(
+    'keeps the key and says so when its file cannot be reached to delete it (%s)',
+    async (failure) => {
+      const store = createStoreInstance()
+      await store.save('sk-kept-001')
+      const path = store.envelopeFile().path
+      if (failure === 'home folder gone') {
+        // Windows answers ENOENT for everything on a mapped home folder whose share dropped off.
+        renameSync(homeState.dir, `${homeState.dir}-away`)
+      } else {
+        unreachable.add(path)
+        unreachable.code = failure
+      }
+      try {
+        await expect(store.clear()).rejects.toThrow()
+        await expect(store.has()).rejects.toThrow()
+        await expect(store.protection()).rejects.toThrow()
+        await expect(store.read()).rejects.toThrow()
+        expect(await savedCredentialUnreadable(store.envelopeFile())).toBe('unreadable')
+      } finally {
+        unreachable.clear()
+        if (failure === 'home folder gone') {
+          renameSync(`${homeState.dir}-away`, homeState.dir)
+        }
+      }
+      expect(await store.read()).toBe('sk-kept-001')
+      await store.clear()
+      expect(existsSync(path)).toBe(false)
+      // Already deleted is no failure.
+      await store.clear()
+      expect(await store.has()).toBe(false)
+    }
+  )
+
+  it('keeps using a value typed for this run until its saved file is really deleted', async () => {
+    const store = createStoreInstance()
+    await store.save('sk-saved-001')
+    setSecretStore({
+      isEncryptionAvailable: () => false,
+      encryptString: () => Buffer.alloc(0),
+      decryptString: () => '',
+      describeProtectionGap: () => 'no OS keyring'
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await store.save('sk-typed-001')
+    const path = store.envelopeFile().path
+    unreachable.add(path)
+    unreachable.code = 'EACCES'
+    await expect(store.clear()).rejects.toThrow()
+    expect(await store.read()).toBe('sk-typed-001')
+    // An unencrypted old file must not be reported as gone either.
+    await expect(store.save('sk-typed-002')).rejects.toThrow()
+    unreachable.clear()
+    await store.clear()
+    expect(await store.has()).toBe(false)
+    expect(existsSync(path)).toBe(false)
   })
 })

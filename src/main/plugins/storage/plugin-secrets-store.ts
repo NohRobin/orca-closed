@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { guardedSafeStorage as safeStorage } from '../../host/safe-storage-availability'
 import {
   assessSecretProtection,
   type SecretProtectionAssessment
 } from '../../host/electron-secret-store'
-import { isUnreadableError, writeSecureFile } from '../../../shared/secure-storage/secure-file'
+import { writeSecureFile } from '../../../shared/secure-storage/secure-file'
 import {
   PLUGIN_STORAGE_KEY_LIMIT,
   PLUGIN_STORAGE_TOTAL_MAX_BYTES
@@ -44,9 +44,6 @@ export class PluginSecretsStore {
       ciphertexts: {}
     }
     try {
-      if (!existsSync(this.filePath)) {
-        return empty
-      }
       if (statSync(this.filePath).size > PLUGIN_STORAGE_TOTAL_MAX_BYTES) {
         return empty
       }
@@ -62,8 +59,9 @@ export class PluginSecretsStore {
         return parsed
       }
     } catch (error) {
-      // Read denial cannot prove emptiness; replacing the vault would silently drop every other secret.
-      if (isUnreadableError(error)) {
+      // Only a missing file proves emptiness; replacing a vault that is merely out of reach would
+      // silently drop every other secret.
+      if (error instanceof Error && 'code' in error && error.code !== 'ENOENT') {
         return null
       }
       // Corrupt vaults read as empty; set() rewrites a valid file.
@@ -121,15 +119,16 @@ export class PluginSecretsStore {
     return { ok: true, value: true }
   }
 
-  delete(key: string): void {
+  delete(key: string): PluginSecretsResult<true> {
     const file = this.read()
     if (!file) {
       // Rewriting what we could not read would drop every other secret in the vault.
-      return
+      return { ok: false, error: UNREADABLE_VAULT_ERROR }
     }
     if (Object.hasOwn(file.ciphertexts, key)) {
       delete file.ciphertexts[key]
       writeSecureFile(this.filePath, JSON.stringify(file, null, 2))
     }
+    return { ok: true, value: true }
   }
 }

@@ -1,5 +1,5 @@
 // Seal legacy integration credentials after key loading; gh/glab own their tokens separately.
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { SecretStore } from '../../../shared/secure-storage/secret-store'
@@ -9,6 +9,7 @@ import {
   writeSecureFile
 } from '../../../shared/secure-storage/secure-file'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
+import { credentialFileExists } from '../../credentials/credential-file-io'
 import { writeCredentialFileAtomic } from '../../credentials/integration-credential-file'
 import { getOpenAiKeyPath } from '../../speech/openai-api-key-store'
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
@@ -92,10 +93,10 @@ export async function migratePlaintextCredentials(
 ): Promise<PlaintextCredentialMigrationResult> {
   const result: PlaintextCredentialMigrationResult = { sealed: 0, failed: 0 }
   for (const target of targets) {
-    if (!existsSync(target.path)) {
-      continue
-    }
     try {
+      if (!(await credentialFileExists(target.path))) {
+        continue
+      }
       if (await sealTarget(store, target)) {
         result.sealed += 1
       }

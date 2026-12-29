@@ -2704,6 +2704,7 @@
       "sessionOnlyNotice": "Le chiffrement du système est indisponible : les paramètres et la clé API n’ont pas été enregistrés sur le disque. Ils ne restent actifs que tant qu’Orca est ouvert et devront être saisis à nouveau après un redémarrage."
     },
     "credentials": {
+      "notDeleted": "La valeur enregistrée n'a pas pu être supprimée et est toujours là. Vérifiez que le dossier .orca du dossier personnel peut être ouvert, puis réessayez.",
       "savedCopyKeptNotice": "Le chiffrement du système est indisponible : la nouvelle valeur n’a pas été enregistrée sur le disque. Elle n’est utilisée que tant qu’Orca est ouvert ; après un redémarrage, Orca reprend les paramètres enregistrés précédemment.",
       "savedCopyRemovedNotice": "Le chiffrement du système est indisponible : rien n’a été enregistré sur le disque et l’ancien fichier non chiffré a été supprimé. L’adresse, le modèle et la clé API devront être saisis à nouveau après un redémarrage.",
       "sessionOnlyNotice": "Le chiffrement du système est indisponible : cette clé API n’a pas été enregistrée sur le disque. Elle ne reste active que tant qu’Orca est ouvert et devra être saisie à nouveau après un redémarrage."
@@ -9417,7 +9418,6 @@
           "6fa734ed95": "Supprimer {{value0}}",
           "68de13f72c": "Échec de la suppression du modèle.",
           "cfde55c7b0": "Échec du téléchargement du modèle.",
-          "62d2a84d31": "Échec de l'effacement de la clé API OpenAI",
           "37aba8bb63": "Clé API OpenAI effacée",
           "8572bbb537": "Échec de l'enregistrement de la clé API OpenAI",
           "506df81ba6": "Clé API OpenAI enregistrée",

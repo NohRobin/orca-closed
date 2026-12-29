@@ -3075,6 +3075,7 @@
       "sessionOnlyNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurden Einstellungen und API-Schlüssel nicht auf der Festplatte gespeichert. Sie gelten nur, solange Orca geöffnet ist, und müssen nach einem Neustart erneut eingegeben werden."
     },
     "credentials": {
+      "notDeleted": "Der gespeicherte Wert konnte nicht gelöscht werden und ist noch vorhanden. Prüfen Sie, ob sich der Ordner .orca im Benutzerordner öffnen lässt, und versuchen Sie es erneut.",
       "savedCopyKeptNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurde der neue Wert nicht auf der Festplatte gespeichert. Er gilt nur, solange Orca geöffnet ist; nach einem Neustart verwendet Orca wieder die zuvor gespeicherten Einstellungen.",
       "savedCopyRemovedNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurde nichts auf der Festplatte gespeichert und die alte unverschlüsselte Datei gelöscht. Adresse, Modell und API-Schlüssel müssen nach einem Neustart erneut eingegeben werden.",
       "sessionOnlyNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurde dieser API-Schlüssel nicht auf der Festplatte gespeichert. Er gilt nur, solange Orca geöffnet ist, und muss nach einem Neustart erneut eingegeben werden."
@@ -9666,7 +9667,6 @@
           "6fa734ed95": "{{value0}} löschen",
           "68de13f72c": "Modell konnte nicht gelöscht werden.",
           "cfde55c7b0": "Modell konnte nicht heruntergeladen werden.",
-          "62d2a84d31": "OpenAI-API-Schlüssel konnte nicht entfernt werden",
           "37aba8bb63": "OpenAI-API-Schlüssel entfernt",
           "8572bbb537": "OpenAI-API-Schlüssel konnte nicht gespeichert werden",
           "506df81ba6": "OpenAI-API-Schlüssel gespeichert",

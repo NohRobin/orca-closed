@@ -103,8 +103,13 @@ export class ModelManager extends SpeechModelDownloadTransport {
     }
 
     if (manifest.provider !== 'local') {
-      const ready = await this.hasCloudCredentials(manifest.provider)
-      return { id: modelId, status: ready ? 'ready' : 'not-downloaded' }
+      try {
+        const ready = await this.hasCloudCredentials(manifest.provider)
+        return { id: modelId, status: ready ? 'ready' : 'not-downloaded' }
+      } catch {
+        // One unreadable file must not hide the models on this computer.
+        return { id: modelId, status: 'error', error: 'The saved settings could not be read' }
+      }
     }
 
     const modelDir = this.getModelDir(modelId)

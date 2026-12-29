@@ -5,6 +5,7 @@ import {
   credentialFileExists,
   hardenCredentialFile,
   inCredentialFileOrder,
+  meansNoCredentialFile,
   stageCredentialFile
 } from './credential-file-io'
 import { homedir } from 'node:os'
@@ -79,8 +80,7 @@ export function createEncryptedApiKeyFileStore({
       const stats = await stat(keyPath, { bigint: true })
       return { exists: true, signature: keyFileSignature(stats) }
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-      if (code === 'ENOENT' || code === 'ENOTDIR') {
+      if (await meansNoCredentialFile(keyPath, error)) {
         return { exists: false }
       }
       cachedApiKey = null
@@ -158,8 +158,9 @@ export function createEncryptedApiKeyFileStore({
       cachedApiKey = null
       return null
     }
+    const raw = await readFile(path)
     try {
-      const envelope = decodeApiKeyEnvelope(await readFile(path))
+      const envelope = decodeApiKeyEnvelope(raw)
       return envelope.kind === 'plaintext' ? 'plaintext' : 'sealed'
     } catch {
       return null
@@ -263,8 +264,7 @@ export function createEncryptedApiKeyFileStore({
         envelope = decodeApiKeyEnvelope(raw)
         value = readEnvelope(envelope)
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
-        if (raw === null && (code === 'ENOENT' || code === 'ENOTDIR')) {
+        if (raw === null && (await meansNoCredentialFile(keyPath, error))) {
           return null
         }
         if (raw === null && isUnreadableError(error)) {
@@ -309,9 +309,9 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function clear(): Promise<void> {
+    await removeCredentialFile(getApiKeyPath())
     session.forget()
     cachedApiKey = null
-    await removeCredentialFile(getApiKeyPath())
   }
 
   return {

@@ -3071,6 +3071,7 @@
       "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için ayarlar ve API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
     },
     "credentials": {
+      "notDeleted": "Kaydedilen değer silinemedi ve hâlâ duruyor. Ana klasördeki .orca klasörünün açılabildiğini kontrol edip yeniden deneyin.",
       "savedCopyKeptNotice": "İşletim sistemi şifrelemesi kullanılamadığı için yeni değer diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece kullanılır; yeniden başlatmadan sonra Orca daha önce kaydedilen ayarlara döner.",
       "savedCopyRemovedNotice": "İşletim sistemi şifrelemesi kullanılamadığı için diske hiçbir şey kaydedilmedi ve şifrelenmemiş eski dosya silindi. Yeniden başlatmadan sonra adres, model ve API anahtarı tekrar girilmelidir.",
       "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için bu API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
@@ -9668,7 +9669,6 @@
           "6fa734ed95": "{{value0}} silinsin mi",
           "68de13f72c": "Model silinemedi.",
           "cfde55c7b0": "Model indirilemedi.",
-          "62d2a84d31": "OpenAI API anahtarı temizlenemedi",
           "37aba8bb63": "OpenAI API anahtarı temizlendi",
           "8572bbb537": "OpenAI API anahtarı kaydedilemedi",
           "506df81ba6": "OpenAI API anahtarı kaydedildi",

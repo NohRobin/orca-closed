@@ -1,4 +1,12 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -115,4 +123,29 @@ describe('migratePlaintextCredentials', () => {
     expect(readFileSync(path, 'utf8')).toBe('jira-plaintext')
     expect(logs.join('\n')).not.toContain('jira-plaintext')
   })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'reports a file behind a permission instead of passing over it',
+    async () => {
+      const folder = join(dir, 'closed')
+      mkdirSync(folder)
+      const path = join(folder, 'linear-token.enc')
+      writeFileSync(path, 'lin_api_plaintext')
+      chmodSync(folder, 0)
+      try {
+        expect(
+          await migratePlaintextCredentials(
+            store,
+            [
+              { path, raw: true },
+              { path: join(dir, 'none.enc'), raw: true }
+            ],
+            log
+          )
+        ).toEqual({ sealed: 0, failed: 1 })
+      } finally {
+        chmodSync(folder, 0o700)
+      }
+    }
+  )
 })

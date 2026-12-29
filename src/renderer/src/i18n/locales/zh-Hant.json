@@ -3075,6 +3075,7 @@
       "sessionOnlyNotice": "作業系統加密無法使用，因此設定與 API 金鑰未儲存到磁碟。它們僅在 Orca 開啟期間有效，重新啟動後須重新輸入。"
     },
     "credentials": {
+      "notDeleted": "無法刪除已儲存的值，它仍然存在。請確認可以開啟主資料夾中的 .orca 資料夾，然後再試一次。",
       "savedCopyKeptNotice": "作業系統加密無法使用，因此新值未儲存到磁碟。它僅在 Orca 開啟期間使用，重新啟動後會恢復為先前儲存的設定。",
       "savedCopyRemovedNotice": "作業系統加密無法使用，因此未儲存到磁碟，且已刪除未加密的舊設定檔。重新啟動後須重新輸入位址、模型與 API 金鑰。",
       "sessionOnlyNotice": "作業系統加密無法使用，因此此 API 金鑰未儲存到磁碟。它僅在 Orca 開啟期間有效，重新啟動後須重新輸入。"
@@ -9669,7 +9670,6 @@
           "6fa734ed95": "刪除 {{value0}}",
           "68de13f72c": "刪除模型失敗。",
           "cfde55c7b0": "下載模型失敗。",
-          "62d2a84d31": "無法清除 OpenAI API 金鑰",
           "37aba8bb63": "OpenAI API 金鑰已清除",
           "8572bbb537": "無法儲存 OpenAI API 金鑰",
           "506df81ba6": "OpenAI API 金鑰已儲存",

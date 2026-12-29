@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -138,5 +146,24 @@ describe('openai-api-key-store no-plaintext policy', () => {
     writeFileSync(getOpenAiKeyPath(), 'sk-legacy')
     expect(await readOpenAiSpeechApiKey()).toBe('A')
     expect(readFileSync(getOpenAiKeyPath()).equals(newer)).toBe(true)
+  })
+
+  it('keeps the key and says so when its file cannot be reached to delete it', async () => {
+    const path = getOpenAiKeyPath()
+    mkdirSync(join(homeState.dir, '.orca'))
+    writeFileSync(path, 'sk-speech-kept')
+    // The file behind a lost share: every look at it fails, and it is still there.
+    const away = `${homeState.dir}-away`
+    renameSync(homeState.dir, away)
+    try {
+      await expect(clearOpenAiSpeechApiKey()).rejects.toThrow()
+      await expect(hasOpenAiSpeechApiKey()).rejects.toThrow()
+      await expect(getOpenAiSpeechApiKeyStatus()).rejects.toThrow()
+    } finally {
+      renameSync(away, homeState.dir)
+    }
+    expect(await hasOpenAiSpeechApiKey()).toBe(true)
+    await clearOpenAiSpeechApiKey()
+    expect(existsSync(path)).toBe(false)
   })
 })

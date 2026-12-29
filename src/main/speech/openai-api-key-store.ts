@@ -4,7 +4,6 @@ import {
   stageCredentialFile
 } from '../credentials/credential-file-io'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
-import { readCredentialFileProtection } from '../credentials/credential-file-protection'
 import {
   classifyUnenvelopedCredential,
   type SecretAtRestProtection
@@ -92,12 +91,15 @@ export async function getOpenAiSpeechApiKeyProtection(): Promise<SecretAtRestPro
     return null
   }
   return inCredentialFileOrder(`${getOpenAiKeyPath()}.mutation`, async () => {
+    if (!(await credentialFileExists(getOpenAiKeyPath()))) {
+      return null
+    }
+    const raw = await readFile(getOpenAiKeyPath())
     // The legacy JSON wrapper only ever held base64 ciphertext, so it is sealed by shape.
-    const raw = await readFile(getOpenAiKeyPath()).catch(() => null)
-    if (raw && sealedKeyOfLegacyJson(raw) !== null) {
+    if (sealedKeyOfLegacyJson(raw) !== null) {
       return 'sealed'
     }
-    return readCredentialFileProtection(getOpenAiKeyPath())
+    return raw.length === 0 ? null : classifyUnenvelopedCredential(raw)
   })
 }
 
@@ -208,8 +210,8 @@ function decryptOrLegacyPlaintext(raw: Buffer): { value: string; wasPlaintext: b
 
 export async function clearOpenAiSpeechApiKey(): Promise<void> {
   return inCredentialFileOrder(`${getOpenAiKeyPath()}.mutation`, async () => {
+    await removeCredentialFile(getOpenAiKeyPath())
     session.forget()
     cachedOpenAiSpeechApiKey = null
-    await removeCredentialFile(getOpenAiKeyPath())
   })
 }

@@ -7,7 +7,7 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { getAccountsOpencodeSearchEntries } from '../accounts-search'
-import { sessionOnlyNotice } from '../../session-only-notice'
+import { credentialNotDeletedNotice, sessionOnlyNotice } from '../../session-only-notice'
 
 import type { SessionOnlyCredentialStatus } from '../../../../../../shared/secure-storage/session-only-credential'
 
@@ -60,7 +60,11 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
       setDraft('')
       onSaved()
     } catch {
-      toast.error(t('sessionHistory.settings.saveError', 'Could not save. Try again.'))
+      toast.error(
+        clear
+          ? credentialNotDeletedNotice(t)
+          : t('sessionHistory.settings.saveError', 'Could not save. Try again.')
+      )
     } finally {
       setBusy(false)
     }

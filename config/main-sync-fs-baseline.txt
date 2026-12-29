@@ -193,7 +193,7 @@
 2 src/main/orcad/artifact-slots/orcad-artifact-materializer.ts
 2 src/main/orcad/artifact-slots/orcad-daemon-slot-pins.ts
 2 src/main/orcad/browser-providers/orcad-agent-browser-binary.ts
-3 src/main/orcad/credentials/orcad-plaintext-credential-migration.ts
+2 src/main/orcad/credentials/orcad-plaintext-credential-migration.ts
 11 src/main/orcad/credentials/orcad-secret-key-record.ts
 2 src/main/orcad/host-lifecycle/idle-exit/orcad-idle-stop-record.ts
 1 src/main/orcad/host-lifecycle/managed-stop/orcad-completed-stop-receipt.ts
@@ -268,7 +268,7 @@
 2 src/main/plugins/installation/plugin-install-staging.ts
 1 src/main/plugins/installation/plugin-install.ts
 1 src/main/plugins/panels/plugin-source-transpile-client.ts
-3 src/main/plugins/storage/plugin-secrets-store.ts
+2 src/main/plugins/storage/plugin-secrets-store.ts
 3 src/main/plugins/storage/plugin-storage-store.ts
 1 src/main/plugins/testing/plugin-editor-static-check.ts
 1 src/main/plugins/workers/parent-process/plugin-host-process.ts

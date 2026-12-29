@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,4 +68,26 @@ describe('PluginSecretsStore', () => {
       code: 'ENOENT'
     })
   })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'refuses to change a vault it cannot reach, and keeps what is in it',
+    async () => {
+      const root = await tempRoot()
+      storageMocks.available = true
+      const store = new PluginSecretsStore(root, 'acme.demo')
+      expect(store.set('first', 'one')).toMatchObject({ ok: true })
+      const folder = join(root, 'acme.demo')
+      await chmod(folder, 0)
+      try {
+        expect(store.set('second', 'two')).toMatchObject({ ok: false })
+        expect(store.delete('first')).toMatchObject({ ok: false })
+        expect(store.get('first')).toMatchObject({ ok: false })
+      } finally {
+        await chmod(folder, 0o700)
+      }
+      expect(store.get('first')).toEqual({ ok: true, value: 'one' })
+      expect(store.delete('first')).toMatchObject({ ok: true })
+      expect(store.get('first')).toEqual({ ok: true, value: null })
+    }
+  )
 })

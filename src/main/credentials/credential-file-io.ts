@@ -34,12 +34,28 @@ export function inCredentialFileOrder<T>(path: string, run: () => Promise<T>): P
   return next
 }
 
+/** Whether `error` says there is no such file. A home folder on a share that dropped off answers
+ *  "not found" for everything in it, so the folder above Orca's own has to be there. */
+export async function meansNoCredentialFile(path: string, error: unknown): Promise<boolean> {
+  if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+    return false
+  }
+  return stat(dirname(dirname(path))).then(
+    () => true,
+    () => false
+  )
+}
+
+/** Throws when that can't be told: a file behind a permission or a lost share still holds its key. */
 export async function credentialFileExists(path: string): Promise<boolean> {
   try {
     await stat(path)
     return true
-  } catch {
-    return false
+  } catch (error) {
+    if (await meansNoCredentialFile(path, error)) {
+      return false
+    }
+    throw error
   }
 }
 

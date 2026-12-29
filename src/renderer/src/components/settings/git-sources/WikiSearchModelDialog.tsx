@@ -35,7 +35,7 @@ import {
 } from '../../../../../shared/git-sources/wiki-search-model'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { wikiModelFailureText } from './wiki-search-words'
-import { sessionOnlyNotice } from '../session-only-notice'
+import { credentialNotDeletedNotice, sessionOnlyNotice } from '../session-only-notice'
 
 type Outcome = { ok: boolean; text: string }
 
@@ -117,7 +117,11 @@ export function WikiSearchModelDialog({
     })
   const turnOff = (): Promise<void> =>
     run('save', async () => {
-      await clearWikiModel(target)
+      try {
+        await clearWikiModel(target)
+      } catch {
+        return { ok: false, text: credentialNotDeletedNotice(t) }
+      }
       onChanged()
       return null
     })

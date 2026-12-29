@@ -4105,6 +4105,7 @@
       "sessionOnlyNotice": "A criptografia do sistema operacional não está disponível; portanto, as configurações e a chave de API não foram salvas no disco. Elas permanecem ativas apenas enquanto o Orca estiver aberto e precisam ser inseridas novamente após reiniciar."
     },
     "credentials": {
+      "notDeleted": "Não foi possível excluir o valor salvo e ele continua lá. Verifique se a pasta .orca na pasta pessoal pode ser aberta e tente novamente.",
       "savedCopyKeptNotice": "A criptografia do sistema operacional não está disponível; portanto, o novo valor não foi salvo no disco. Ele é usado apenas enquanto o Orca estiver aberto; após reiniciar, o Orca volta às configurações salvas anteriormente.",
       "savedCopyRemovedNotice": "A criptografia do sistema operacional não está disponível; portanto, nada foi salvo no disco e o arquivo antigo sem criptografia foi excluído. O endereço, o modelo e a chave de API precisam ser inseridos novamente após reiniciar.",
       "sessionOnlyNotice": "A criptografia do sistema operacional não está disponível; portanto, esta chave de API não foi salva no disco. Ela permanece ativa apenas enquanto o Orca estiver aberto e precisa ser inserida novamente após reiniciar."
@@ -8360,7 +8361,6 @@
           "6fa734ed95": "Excluir {{value0}}",
           "68de13f72c": "Falha ao excluir o modelo.",
           "cfde55c7b0": "Falha ao baixar o modelo.",
-          "62d2a84d31": "Falha ao limpar a chave de API da OpenAI",
           "37aba8bb63": "Chave de API da OpenAI removida",
           "8572bbb537": "Falha ao salvar a chave de API da OpenAI",
           "506df81ba6": "Chave de API da OpenAI salva",
