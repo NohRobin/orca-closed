@@ -21590,6 +21590,7 @@
       "heroBodyNoSize": "One-time download. It's shared by {{agent}} chats on the computer running this chat.",
       "stripSize": "{{size}} MB download on the computer running this chat",
       "settingsHint": "Also in Settings › Agents",
+      "installGuide": "Install guide",
       "installShort": "Install",
       "tryAgain": "Try again",
       "cancelShort": "Cancel",

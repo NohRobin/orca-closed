@@ -47,7 +47,7 @@ import {
   type AcpReadSessionModelsResult
 } from './acp-listing-session-models'
 import { AcpAgentExitedError } from '../transport/acp-errors'
-import { signedOutAsUnavailable } from './acp-listing-signed-out'
+import { withListingUnavailability } from './acp-listing-signed-out'
 import { cleanupAcpListingSession } from './acp-listing-session-discard'
 import { sealSharedToolProcessChild } from '../../runtime/agent-session/environment/structured-session-child-env'
 import { usesModelSpecificAcpEfforts } from '../../../shared/agent-session/options/model-catalog/agent-model-catalog-ownership'
@@ -291,20 +291,14 @@ export function createAcpModelCatalogProbe(
       }
     }
   }
-  const probe: AgentModelCatalogProbe = (home, options) =>
-    resolve(home, options?.workspacePath ?? '', 'recover', options?.operation).then((resolved) =>
-      resolved
-        .run(options?.signal, options?.operation, options?.selectedModels, options?.publish)
-        .catch(signedOutAsUnavailable(agentSpec.dialect, resolved.answerSignIn))
+  const resolveListing = async (...args: Parameters<typeof resolve>) =>
+    withListingUnavailability(agentSpec.dialect, await resolve(...args))
+  const probe: AgentModelCatalogProbe = async (home, options) =>
+    (await resolveListing(home, options?.workspacePath ?? '', 'recover', options?.operation)).run(
+      options?.signal,
+      options?.operation,
+      options?.selectedModels,
+      options?.publish
     )
-  return Object.assign(probe, {
-    resolve: async (...args: Parameters<typeof resolve>) => {
-      const { answerSignIn, ...resolved } = await resolve(...args)
-      return {
-        ...resolved,
-        run: (...runArgs: Parameters<typeof resolved.run>) =>
-          resolved.run(...runArgs).catch(signedOutAsUnavailable(agentSpec.dialect, answerSignIn))
-      }
-    }
-  })
+  return Object.assign(probe, { resolve: resolveListing })
 }

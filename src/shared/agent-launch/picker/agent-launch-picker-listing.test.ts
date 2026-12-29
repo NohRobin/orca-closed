@@ -87,8 +87,8 @@ it('detects 0-ready settled menus and filters disabled install offer candidates'
       rows: [{ kind: 'cli', agent: 'opencode' }]
     })
   ).toBe(false)
-  expect(agentInstallOfferCandidates(undefined)).toEqual(['claude'])
-  expect(agentInstallOfferCandidates(['claude'])).toEqual([])
+  expect(agentInstallOfferCandidates(undefined)).toEqual(['claude', 'opencode'])
+  expect(agentInstallOfferCandidates(['claude'])).toEqual(['opencode'])
 })
 
 it('omits setup-only chats unsearched and agrees agent-for-agent with listAgentPickerEntries', () => {

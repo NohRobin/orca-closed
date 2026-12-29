@@ -22522,6 +22522,7 @@
       "heroBodyNoSize": "Download único. Ele é compartilhado pelos chats do {{agent}} no computador que executa este chat.",
       "stripSize": "Download de {{size}} MB no computador que executa este chat",
       "settingsHint": "Também em Configurações › Agentes",
+      "installGuide": "Guia de instalação",
       "installShort": "Instalar",
       "tryAgain": "Tentar novamente",
       "cancelShort": "Cancelar",

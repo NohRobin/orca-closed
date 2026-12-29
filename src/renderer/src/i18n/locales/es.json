@@ -20615,6 +20615,7 @@
       "heroBodyNoSize": "Descarga única. La comparten los chats de {{agent}} en el equipo que ejecuta este chat.",
       "stripSize": "Descarga de {{size}} MB en el equipo que ejecuta este chat",
       "settingsHint": "También en Ajustes › Agentes",
+      "installGuide": "Guía de instalación",
       "installShort": "Instalar",
       "tryAgain": "Reintentar",
       "cancelShort": "Cancelar",

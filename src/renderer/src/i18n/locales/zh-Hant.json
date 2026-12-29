@@ -21274,6 +21274,7 @@
       "heroBodyNoSize": "只需下載一次。執行此聊天的電腦上，所有 {{agent}} 聊天皆可共用。",
       "stripSize": "在執行此聊天的電腦上下載 {{size}} MB",
       "settingsHint": "也可在「設定 › 代理程式」中找到",
+      "installGuide": "安裝說明",
       "installShort": "安裝",
       "tryAgain": "再試一次",
       "cancelShort": "取消",

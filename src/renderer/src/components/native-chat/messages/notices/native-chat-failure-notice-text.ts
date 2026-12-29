@@ -11,6 +11,9 @@ import { agentSessionRestartNoteText } from './agent-session-restart-note-text'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 
 const REWORDABLE_FAILURE_KINDS: ReadonlySet<AgentSessionFailureFact['kind']> = new Set([
+  'cliMissing',
+  'claudeInternalModelRequired',
+  'openCodeInternalModelRequired',
   'notSignedIn',
   'autoPermissionUnavailable',
   'savedConversationMissing',
@@ -48,7 +51,10 @@ export function nativeChatFailureNoticeText({
 }): string {
   if (failure) {
     // Reword only text fully described by its fact; other host text may carry command advice.
-    if (REWORDABLE_FAILURE_KINDS.has(failure.kind)) {
+    if (
+      REWORDABLE_FAILURE_KINDS.has(failure.kind) &&
+      !(failure.kind === 'cliMissing' && wslDistro)
+    ) {
       const factWordsName =
         failure.kind === 'sessionRestoredWithHistory' ? (hostAgentName ?? agentName) : agentName
       const factSurface = FAILURE_SURFACES.find(

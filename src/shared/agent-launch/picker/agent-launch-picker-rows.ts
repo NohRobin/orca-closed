@@ -8,7 +8,7 @@ import type { ExecutionHostId } from '../../execution-host/execution-host'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { filterEnabledTuiAgents, TUI_AGENT_AUTO_PICK_ORDER } from '../catalog/tui-agent-selection'
 import type { AgentSessionChatProgram } from '../../agent-session/agent-discovery/agent-session-agent-availability'
-import { agentSessionInstallCommand } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
+import { agentSessionSupportsInstallGuide } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
 
 export type HostChatAnswer =
   | 'yes'
@@ -110,7 +110,7 @@ export function buildNewTabAgentMenuRows(args: {
   // Only uninstalled programs: an unreadable one stays a failed check, never an install prompt.
   const needsSetup = (agent: TuiAgent): boolean =>
     args.offerAgentSetup === true &&
-    agentSessionInstallCommand(agent, args.hostPlatform) !== null &&
+    agentSessionSupportsInstallGuide(agent) &&
     args.detectedOnHost !== null &&
     !installed.includes(agent) &&
     ['missing', 'installable'].includes(args.chatProgram(agent))

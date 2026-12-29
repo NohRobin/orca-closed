@@ -23,7 +23,7 @@ const close = (options: Parameters<typeof closeClaudeEndpoint>[1]['options']) =>
       CLAUDE_CODE_MANAGED_SETTINGS_PATH: join(root, 'managed'),
       ANTHROPIC_BASE_URL: 'http://localhost:4000'
     },
-    { cwd: root, options }
+    { cwd: root, options, pathToClaudeCodeExecutable: join(root, 'claude') }
   )
 
 it('turns the outside check off for a chat, however it is given its settings', async () => {

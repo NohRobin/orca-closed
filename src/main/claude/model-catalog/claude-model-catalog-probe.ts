@@ -81,6 +81,7 @@ export async function runClaudeListing(
       )
     : []
   const guardedEnv = await guardClaudeListing(env, {
+    command,
     cwd: request.cwd ?? process.cwd(),
     args: [...prefixArgs, ...discoveryArgs],
     signal: request.signal
@@ -206,6 +207,7 @@ export function createClaudeModelCatalogProbe(
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
         const guardedEnv = await guardClaudeListing(env, {
+          command,
           cwd: listIn ?? process.cwd(),
           args: [...prefixArgs, ...userArgs],
           signal

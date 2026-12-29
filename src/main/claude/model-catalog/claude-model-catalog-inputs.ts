@@ -2,13 +2,15 @@ import { join } from 'node:path'
 import { guardClaudeEndpoint } from '../provider-guard/claude-endpoint-guard'
 import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
 import { AgentModelCatalogListingStoppedError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
+import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
+import { structuredAgentProgramMissing } from '../../native-chat/agent-launch/structured-agent-command-resolution'
 import { agentModelCatalogInputStamp } from '../../native-chat/agent-model-catalog/agent-model-catalog-input-stamp'
 
 /** The environment for a background Claude listing; stops it without an internal model address or
  *  while login renewal is due. */
 export async function guardClaudeListing(
   env: Record<string, string>,
-  listing: { cwd: string; args: readonly string[]; signal?: AbortSignal }
+  listing: { command: string; cwd: string; args: readonly string[]; signal?: AbortSignal }
 ): Promise<Record<string, string>> {
   const { signal } = listing
   const guarded = await guardClaudeEndpoint({
@@ -17,6 +19,9 @@ export async function guardClaudeListing(
     args: listing.args
   })
   if (!guarded) {
+    if (structuredAgentProgramMissing(listing.command)) {
+      throw new AgentModelCatalogUnavailableError({ reason: 'cliMissing' })
+    }
     throw new AgentModelCatalogListingStoppedError(
       'Claude catalog probe skipped without an internal ANTHROPIC_BASE_URL'
     )

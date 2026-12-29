@@ -20215,6 +20215,7 @@
       "heroBodyNoSize": "一度きりのダウンロードです。このチャットを実行するコンピューター上の {{agent}} チャットで共有されます。",
       "stripSize": "このチャットを実行するコンピューターに {{size}} MB をダウンロード",
       "settingsHint": "設定 › Agent からも行えます",
+      "installGuide": "インストール方法",
       "installShort": "インストール",
       "tryAgain": "再試行",
       "cancelShort": "キャンセル",

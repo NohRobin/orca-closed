@@ -1,6 +1,7 @@
 import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
 import { CLAUDE_INTERNAL_MODEL_REFUSAL } from '../../../shared/agent-launch/environment/claude-model-endpoint-env'
 import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
+import { structuredAgentProgramMissing } from '../../native-chat/agent-launch/structured-agent-command-resolution'
 import type { ClaudeStreamJsonLaunch } from '../claude-stream-json-connection'
 import {
   createClaudeControlSurface,
@@ -26,7 +27,10 @@ export type ClosedClaudeEndpoint = {
  *  turns WebFetch's outside check off however the launch gives its settings. */
 export async function closeClaudeEndpoint(
   env: Record<string, string>,
-  launch: Pick<ClaudeStreamJsonLaunch, 'cwd' | 'options' | 'prefixArgs'>
+  launch: Pick<
+    ClaudeStreamJsonLaunch,
+    'cwd' | 'options' | 'pathToClaudeCodeExecutable' | 'prefixArgs'
+  >
 ): Promise<ClosedClaudeEndpoint> {
   const { settings, extraArgs } = launch.options
   const guarded = await guardClaudeEndpoint({
@@ -41,6 +45,11 @@ export async function closeClaudeEndpoint(
     ]
   })
   if (!guarded) {
+    if (structuredAgentProgramMissing(launch.pathToClaudeCodeExecutable)) {
+      throw new AgentSessionPreSpawnError(`${launch.pathToClaudeCodeExecutable} was not found`, {
+        reason: 'cliMissing'
+      })
+    }
     throw new AgentSessionPreSpawnError(new Error(CLAUDE_INTERNAL_MODEL_REFUSAL), {
       reason: 'claudeInternalModelRequired'
     })

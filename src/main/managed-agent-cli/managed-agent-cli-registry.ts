@@ -4,8 +4,7 @@ import { basename, delimiter, dirname } from 'node:path'
 import type { ManagedAgentCli } from '../node-runtime/managed-runtime-release'
 import {
   CLAUDE_MANAGED_RUNTIME,
-  claudeManagedExecutable,
-  claudeManagedPlatform
+  claudeManagedExecutable
 } from '../claude/managed-runtime/claude-managed-runtime'
 import { acpRegistryManagedRuntime } from '../acp/registry/acp-registry-managed-runtime'
 import {
@@ -27,7 +26,8 @@ const openCodeBinary = (platform: NodeJS.Platform): string =>
 const MANAGED_AGENT_CLIS: Record<ManagedAgentCliId, ManagedAgentCli> = {
   claude: {
     runtime: CLAUDE_MANAGED_RUNTIME,
-    available: () => claudeManagedPlatform() !== null,
+    // Closed-network builds download nothing, so only a copy already on disk is Orca's to manage.
+    available: () => installedFolders.has('claude'),
     executable: claudeManagedExecutable
   },
   opencode: acpRegistryManagedRuntime({

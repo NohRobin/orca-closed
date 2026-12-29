@@ -21245,6 +21245,7 @@
       "heroBodyNoSize": "Bir defaya mahsus indirilir. Bu sohbeti çalıştıran bilgisayardaki {{agent}} sohbetleri tarafından ortak kullanılır.",
       "stripSize": "Bu sohbeti çalıştıran bilgisayara {{size}} MB indirilir",
       "settingsHint": "Ayarlar › Ajanlar bölümünden de erişilebilir",
+      "installGuide": "Yükleme kılavuzu",
       "installShort": "Yükle",
       "tryAgain": "Yeniden dene",
       "cancelShort": "İptal",

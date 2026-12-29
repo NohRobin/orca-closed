@@ -20217,6 +20217,7 @@
       "heroBodyNoSize": "一次性下载，由运行此聊天的电脑上的 {{agent}} 聊天共用",
       "stripSize": "在运行此聊天的电脑上下载 {{size}} MB",
       "settingsHint": "也可在 设置 › 智能体 中安装",
+      "installGuide": "安装说明",
       "installShort": "安装",
       "tryAgain": "重试",
       "cancelShort": "取消",

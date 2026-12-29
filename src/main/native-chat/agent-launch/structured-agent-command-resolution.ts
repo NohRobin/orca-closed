@@ -164,6 +164,10 @@ function finalizeOverride(
   }
 }
 
+/** The stock lookup answers a bare name when it found no program. Refusals about model settings check
+ *  this first, since installing the CLI comes before configuring it. */
+export const structuredAgentProgramMissing = (command: string): boolean => !isAbsolute(command)
+
 function finalizeStockCommand(
   agent: TuiAgent,
   command: string,

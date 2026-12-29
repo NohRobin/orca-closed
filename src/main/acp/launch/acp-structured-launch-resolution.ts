@@ -12,6 +12,7 @@ import {
 import {
   assertStructuredAgentResolutionCurrent,
   resolveAgainAfterRefreshOnMissingProgram,
+  structuredAgentProgramMissing,
   type StructuredAgentCommand
 } from '../../native-chat/agent-launch/structured-agent-command-resolution'
 // Launch from durable record values for the working directory, pinned account and resume session.
@@ -26,6 +27,7 @@ import { homeBeforeFirstTurn } from './acp-launch-home-before-first-turn'
 import { resolveAcpLaunchResume } from '../session/start/acp-session-reopen-failure'
 import * as skillRoots from './acp-structured-launch-skill-roots'
 import { linkedSkillsSection } from '../../native-chat/native-chat-skill-roots'
+import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import { noteManagedServerUse } from '../../node-runtime/managed-runtime-release'
 import {
   acpInstructionsWithVisuals,
@@ -95,12 +97,26 @@ async function readAcpLaunchInvocation(
     acpSpecRelays(spec) &&
     keptRunningProviderRelayPid(deps.chat) !== null
   const inherited = deps.inheritedEnv ?? process.env
-  const guard = await spec.guardEnvironment?.({
-    env: skillRoots.childEnvironmentView(scrubbedLaunch.env, inherited, scrubbedLaunch.envToDelete),
-    directory: deps.guardDirectory ?? (await deps.resolveWorkingDirectory?.()) ?? homedir(),
-    homePath: deps.homePath,
-    requireModel: deps.chat !== undefined && !kept
-  })
+  const guard = await spec
+    .guardEnvironment?.({
+      env: skillRoots.childEnvironmentView(
+        scrubbedLaunch.env,
+        inherited,
+        scrubbedLaunch.envToDelete
+      ),
+      directory: deps.guardDirectory ?? (await deps.resolveWorkingDirectory?.()) ?? homedir(),
+      homePath: deps.homePath,
+      requireModel: deps.chat !== undefined && !kept
+    })
+    .catch((error: unknown) => {
+      const { command } = resolveAcpLaunchCommand(spec, scrubbedLaunch.env, {
+        ...deps,
+        commandSettings
+      })
+      throw structuredAgentProgramMissing(command)
+        ? new AgentSessionPreSpawnError(error, { reason: 'cliMissing' })
+        : error
+    })
   assertStructuredAgentResolutionCurrent(deps.operation)
   const resolved = overlayLaunchEnvironment(scrubbedLaunch, process.platform, guard)
   let invocation: StructuredAgentCommand & { version?: string; kept?: contract.AcpKeptLaunch }

@@ -25,8 +25,8 @@ import type { NewTabAgentMenuModel } from './launch-menu/new-tab-agent-menu-mode
 
 const LOCAL_TARGET: RuntimeClientTarget = { kind: 'local' }
 
-/** Zero-installed fallback shared by + menus, bot + menus, and launch pickers: offers Claude and
- *  Codex with host-aware one-click Install, omitting any disabled or non-installable agent. */
+/** Zero-installed fallback shared by + menus, bot + menus, and launch pickers: opens a
+ *  Claude or OpenCode chat whose setup shows the company installer; an existing Orca copy keeps its row. */
 export function AgentInstallOffers({
   model,
   entries,
@@ -96,7 +96,7 @@ export function AgentInstallOffers({
       target,
       'claude',
       hostTarget !== null && candidates.includes('claude')
-    ),
+    )
   }
   const setupRowFor = (agent: TuiAgent): NewTabAgentMenuRow | undefined =>
     (model?.state === 'settled'
@@ -109,10 +109,7 @@ export function AgentInstallOffers({
   const offers = candidates
     .map((agent) => {
       const label = getAgentLabel(agent)
-      const obs =
-        hostTarget !== null && (agent === 'claude')
-          ? observations[agent]
-          : null
+      const obs = hostTarget !== null && agent === 'claude' ? observations[agent] : null
       if (obs?.kind === 'active') {
         return (
           <ManagedRuntimeInstallRow key={agent} observation={obs} agentLabel={label} menu={false}>
@@ -179,7 +176,7 @@ export function AgentInstallOffers({
             <AgentIcon agent={agent} size={14} />
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <span className="text-xs text-muted-foreground">
-              {t('components.managed-runtime.installShort', 'Install')}
+              {t('components.managed-runtime.installGuide', 'Install guide')}
             </span>
           </DropdownMenuItem>
         )

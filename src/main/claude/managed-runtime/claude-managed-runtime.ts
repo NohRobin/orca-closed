@@ -9,23 +9,7 @@ import { withoutByteOrderMark } from '../../../shared/text/byte-order-mark'
 import type { ManagedRuntime, ManagedRuntimePin } from '../../node-runtime/managed-runtime-release'
 import { followLatestRelease } from '../../node-runtime/managed-runtime-latest-release'
 import { requireRuntimeAnswersVersion } from '../../node-runtime/managed-runtime-version-check'
-import { isMuslHost } from '../../node-runtime/linux-libc-probe'
 import { claudeManagedSettingsFile } from '../configuration/claude-managed-settings-file'
-
-/** The release folder name this host downloads; null where Claude ships no native build. */
-export function claudeManagedPlatform(
-  platform: NodeJS.Platform = process.platform,
-  arch: string = process.arch,
-  musl: boolean = isMuslHost()
-): string | null {
-  if (arch !== 'x64' && arch !== 'arm64') {
-    return null
-  }
-  if (platform === 'darwin' || platform === 'win32') {
-    return `${platform}-${arch}`
-  }
-  return platform === 'linux' ? `linux-${arch}${musl ? '-musl' : ''}` : null
-}
 
 const channelSettingsSchema = lazyZodSchema(() =>
   z.object({
