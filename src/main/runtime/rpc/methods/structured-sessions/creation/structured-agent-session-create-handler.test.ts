@@ -53,7 +53,7 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
     const reply = await handleStructuredAgentSessionCreateSupport(
       {
         worktree: 'id:wt-1',
-        agent: 'copilot',
+        agent: 'opencode2',
         resumeFrom: { providerSessionId: 'session-1' }
       },
       ctx
@@ -61,11 +61,11 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
     expect(reply).toEqual({ supported: true })
     expect(ctx.runtime.getStructuredAgentSessionCreateSupport).toHaveBeenCalledWith(
       'id:wt-1',
-      'copilot',
+      'opencode2',
       { resumesConversation: true }
     )
-    expect(assertWriters).toHaveBeenCalledWith('copilot', 'session-1', undefined)
-    expect(assertFolder).toHaveBeenCalledWith('id:wt-1', 'copilot', 'session-1')
+    expect(assertWriters).toHaveBeenCalledWith('opencode2', 'session-1', undefined)
+    expect(assertFolder).toHaveBeenCalledWith('id:wt-1', 'opencode2', 'session-1')
   })
 
   it('falls back to repo-scoped createSupport when a path: selector is ambiguous without resumeFrom', async () => {
@@ -100,7 +100,7 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
       name: 'resumeFrom',
       params: {
         worktree: 'path:/data/app/kn',
-        agent: 'copilot' as const,
+        agent: 'opencode2' as const,
         resumeFrom: { providerSessionId: 'session-1' }
       },
       calls: 1

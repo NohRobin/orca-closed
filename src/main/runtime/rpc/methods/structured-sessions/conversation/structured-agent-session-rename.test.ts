@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGENT_LAUNCH_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
-import {
-  AGENT_SESSION_RENAME_ONLY_CLIENT_CAPABILITY,
-  PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
-  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY
-} from '../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import { AGENT_SESSION_RENAME_ONLY_CLIENT_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { BotGroupStore } from '../../../../../bots/bot-group-store'
 import SyncDatabase from '../../../../../sqlite/sync-database'
 import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -19,7 +15,8 @@ import {
 } from '../protocol/structured-agent-session-rpc.test-fixture'
 import {
   SESSION,
-  STRUCTURED_MOBILE_CLIENT
+  STRUCTURED_MOBILE_CLIENT,
+  STRUCTURED_CLIENT
 } from '../protocol/structured-agent-session-rpc-client.test-fixture'
 
 const ACTIVE_GROUP_SESSION = 'bot-group-member-active'
@@ -33,15 +30,6 @@ const PAIRED_CLI = {
 const MOBILE_SPOOFING_RENAME_ONLY = {
   clientKind: 'mobile' as const,
   clientCapabilities: [AGENT_SESSION_RENAME_ONLY_CLIENT_CAPABILITY]
-}
-
-const MOBILE_WITH_PI = {
-  ...STRUCTURED_MOBILE_CLIENT,
-  clientCapabilities: [
-    ...STRUCTURED_MOBILE_CLIENT.clientCapabilities,
-    STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY,
-    PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY
-  ]
 }
 
 const CAPABILITY_MISSING = {
@@ -73,7 +61,7 @@ function rename(sessionId: string, client?: Parameters<typeof call>[2], name = '
   )
 }
 
-function installHost(sessionAgent: (sessionId: string) => string | null = () => 'codex'): void {
+function installHost(sessionAgent: (sessionId: string) => string | null = () => 'claude'): void {
   setStructuredAgentSessionHost(Object.assign(hostStub(), { sessionAgent: vi.fn(sessionAgent) }))
 }
 
@@ -172,17 +160,22 @@ describe('agentSession.rename access and capability gates', () => {
       error: { message: 'This bot is no longer a member of the group.' }
     })
 
-    installHost(() => 'pi')
-    await expect(rename(SESSION, STRUCTURED_MOBILE_CLIENT)).resolves.toMatchObject(
-      CAPABILITY_MISSING
-    )
-    await expect(rename(SESSION, MOBILE_WITH_PI, 'Pi phone title')).resolves.toMatchObject({
+    installHost(() => 'opencode2')
+    hostCalls.setUserConversationName.mockClear()
+    await expect(
+      rename(SESSION, {
+        clientKind: 'runtime',
+        clientCapabilities: [AGENT_LAUNCH_RUNTIME_CAPABILITY]
+      })
+    ).resolves.toMatchObject(CAPABILITY_MISSING)
+    expect(hostCalls.setUserConversationName).not.toHaveBeenCalled()
+    await expect(rename(SESSION, STRUCTURED_CLIENT, 'OpenCode chat title')).resolves.toMatchObject({
       ok: true,
-      result: { name: 'Pi phone title', applied: true }
+      result: { name: 'OpenCode chat title', applied: true }
     })
-    await expect(rename(SESSION, PAIRED_CLI, 'Pi CLI title')).resolves.toMatchObject({
+    await expect(rename(SESSION, PAIRED_CLI, 'OpenCode CLI title')).resolves.toMatchObject({
       ok: true,
-      result: { name: 'Pi CLI title', applied: true }
+      result: { name: 'OpenCode CLI title', applied: true }
     })
   })
 
@@ -254,7 +247,7 @@ describe('agentSession.rename access and capability gates', () => {
     let stored = afterDesktop.record
     setStructuredAgentSessionHost(
       Object.assign(hostStub(), {
-        sessionAgent: vi.fn(() => 'codex'),
+        sessionAgent: vi.fn(() => 'claude'),
         setUserConversationName: async (
           _id: string,
           name: string,

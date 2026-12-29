@@ -200,18 +200,20 @@ describe('installPaneAgentIdentity Windows ConPTY reconfirmation and WSL classif
       settings: makeWindowsShellSettings('pwsh.exe'),
       paneForegroundAgentByPaneKey: {
         [paneKey]: {
-          agent: 'opencode2',
+          agent: 'opencode',
           agentEvidence: 'process-read',
           shellForeground: false,
           routingTrusted: true
         }
       }
     })
-    confirmedProcess = 'opencode2'
+    confirmedProcess = 'opencode'
     session.onAgentExited()
-    expect(
-      useAppStore.getState().paneForegroundAgentByPaneKey[paneKey]?.routingConfirmationPending
-    ).toBe(true)
+    const afterOpenCodeExit = useAppStore.getState().paneForegroundAgentByPaneKey[paneKey]
+    expect(afterOpenCodeExit?.routingConfirmationPending).toBeUndefined()
+    expect(afterOpenCodeExit?.routingRevoked).toBe(true)
+    expect(hasCtrlEnterCsiUAuthorityForPane(useAppStore.getState(), paneKey)).toBe(false)
+
     await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
     expect(useAppStore.getState().paneForegroundAgentByPaneKey[paneKey]?.routingTrusted).toBe(true)
   })
@@ -309,7 +311,7 @@ describe('installPaneAgentIdentity Windows ConPTY reconfirmation and WSL classif
     expect(getRememberedLocalPtyEffectiveShell('pty-wsl-1')).toBeUndefined()
   })
 
-  it('confirms a cold/demoted non-local-ConPTY OpenCode 2 pane after registerEffectiveLaunchConfig with a live OpenCode 2 hook', async () => {
+  it('uses the live OpenCode 2 hook for display and confirms foreground only when requested', async () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' })
     const confirmForegroundProcess = vi.fn(async () => 'opencode2')
     vi.stubGlobal('window', {
@@ -339,6 +341,13 @@ describe('installPaneAgentIdentity Windows ConPTY reconfirmation and WSL classif
 
     session.registerEffectiveLaunchConfig(undefined, { launchAgent: 'opencode2' })
     session.sampleVisiblePaneForegroundAgent()
+    await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
+    expect(confirmForegroundProcess).not.toHaveBeenCalled()
+    expect(
+      useAppStore.getState().paneForegroundAgentByPaneKey[paneKey]?.routingTrusted
+    ).toBeUndefined()
+
+    session.sampleVisiblePaneForegroundAgent(true)
     await vi.advanceTimersByTimeAsync(VISIBLE_PTY_SETTLE_MS)
     expect(confirmForegroundProcess).toHaveBeenCalledTimes(1)
     expect(useAppStore.getState().paneForegroundAgentByPaneKey[paneKey]?.routingTrusted).toBe(true)

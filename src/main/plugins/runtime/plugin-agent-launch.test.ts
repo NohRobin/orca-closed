@@ -26,7 +26,7 @@ function launchFixture({ pauseBeforeSpawn = false, pauseBeforePrompt = false } =
 
   const runtime = {
     getRuntimeId: () => 'fixture-runtime',
-    requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { codex: true } }) }),
+    requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { opencode2: true } }) }),
     getStructuredAgentSessionCreateSupport: async () => ({ supported: true }),
     showTerminalWorkspaceLaunchScope: async () => {
       if (pauseBeforeSpawn) {
@@ -98,7 +98,7 @@ function launchFixture({ pauseBeforeSpawn = false, pauseBeforePrompt = false } =
       hostCall(
         plugin,
         'agent.launch',
-        { workspaceId, agent: 'codex', ...(firstPrompt ? { prompt: firstPrompt } : {}) },
+        { workspaceId, agent: 'opencode2', ...(firstPrompt ? { prompt: firstPrompt } : {}) },
         'worker'
       ),
     revoke: () => {
@@ -129,7 +129,12 @@ it.each(['abort', 'revoke'] as const)(
   async (cancellation) => {
     const fixture = launchFixture({ pauseBeforeSpawn: true })
     const launch = fixture.launch()
-    await fixture.paused
+    await Promise.race([
+      fixture.paused,
+      launch.then((result) => {
+        throw new Error(`Launch settled before workspace resolution: ${JSON.stringify(result)}`)
+      })
+    ])
     fixture[cancellation]()
     fixture.resume()
     await expect(launch).resolves.toMatchObject({ ok: false })
