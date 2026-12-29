@@ -9,6 +9,7 @@ import { wikiModelFailureOf } from './wiki-model-failure'
 import { forgetWikiModelOutage } from './wiki-model-outage'
 import {
   clearWikiModel,
+  isWikiModelSessionOnly,
   readWikiModel,
   resolveWikiModelInput,
   saveWikiModel
@@ -29,7 +30,11 @@ export async function wikiSearchStatus(): Promise<WikiSearchStatus> {
   }
   const { apiKey, ...settings } = model
   const index = wikiIndexStatus()
-  return { settings: { ...settings, hasApiKey: apiKey !== '' }, ...(index ? { index } : {}) }
+  return {
+    settings: { ...settings, hasApiKey: apiKey !== '' },
+    ...(isWikiModelSessionOnly() ? { sessionOnly: true } : {}),
+    ...(index ? { index } : {})
+  }
 }
 
 /** Asks the typed server for one vector of a fixed word, never of wiki text. */

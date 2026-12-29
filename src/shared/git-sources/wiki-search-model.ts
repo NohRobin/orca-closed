@@ -81,6 +81,8 @@ export type WikiSearchStatus = {
   settings: (WikiModelSettings & { hasApiKey: boolean }) | null
   /** Saved settings that this app can't open. */
   unreadable?: boolean
+  /** True when OS encryption is unavailable so the settings/key live in memory for this session only. */
+  sessionOnly?: boolean
   index?: WikiIndexStatus
 }
 

@@ -14,6 +14,7 @@ export type PreflightIntegrationStatuses = {
   giteaBaseUrl: string | null
   giteaBaseUrlFromEnv: boolean
   giteaTokenConfigured: boolean
+  giteaAuthFailure: 'unauthorized' | 'forbidden' | null
 }
 
 type GiteaPreflightStatus = {
@@ -24,6 +25,7 @@ type GiteaPreflightStatus = {
   baseUrlFromEnv?: boolean
   tokenConfigured: boolean
   unreachable?: boolean
+  authFailure?: 'unauthorized' | 'forbidden'
 }
 
 export function giteaStatusFromPreflight(status: GiteaPreflightStatus | undefined): GiteaStatus {
@@ -57,7 +59,8 @@ export function getPreflightIntegrationStatuses(
       giteaAccount: null,
       giteaBaseUrl: null,
       giteaBaseUrlFromEnv: false,
-      giteaTokenConfigured: false
+      giteaTokenConfigured: false,
+      giteaAuthFailure: null
     }
   }
 
@@ -67,6 +70,7 @@ export function getPreflightIntegrationStatuses(
     giteaAccount: gitea?.account ?? null,
     giteaBaseUrl: gitea?.baseUrl ?? null,
     giteaBaseUrlFromEnv: gitea?.baseUrlFromEnv === true,
-    giteaTokenConfigured: gitea?.tokenConfigured ?? false
+    giteaTokenConfigured: gitea?.tokenConfigured ?? false,
+    giteaAuthFailure: gitea?.authFailure ?? null
   }
 }

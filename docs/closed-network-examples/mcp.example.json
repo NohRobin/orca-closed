@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "internal-tools": {
+      "type": "http",
+      "url": "http://mcp.example.internal:8080/mcp",
+      "headers": {
+        "Authorization": "Bearer ${INTERNAL_MCP_TOKEN}"
+      }
+    }
+  }
+}

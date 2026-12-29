@@ -35,10 +35,12 @@ function writesInstall(
 
 // The installer an old CLI without an update command is sent to adds a second copy beside a package.
 function addsSecondCopy(agent: AgentCliUpdateAgent, plan: AgentCliUpdatePlan): boolean {
+  const installCommand = agentSessionInstallCommand(agent, process.platform)
   return (
+    installCommand !== null &&
     !agentCliUpdateDefinition(agent).installerReplacesOlder &&
     !plan.runnable &&
-    plan.command === agentSessionInstallCommand(agent, process.platform)
+    plan.command === installCommand
   )
 }
 
@@ -69,11 +71,6 @@ export function updatePlan(
   version: string
 ): AgentCliUpdatePlan {
   const plan = agentCliUpdateDefinition(agent).plan(version, cli.realPath)
-  // A managed package updates through its manager, even for an account that could write the file.
-  const managedPackage = managedPackageOf(agent, cli, version)
-  if (managedPackage) {
-    return { runnable: false, command: managedPackage.upgradeCommand }
-  }
   if (!cli.unwritableDirectory || !writesInstall(agent, cli, plan)) {
     return plan
   }

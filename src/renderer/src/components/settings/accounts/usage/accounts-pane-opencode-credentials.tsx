@@ -15,6 +15,7 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
   const t = useTranslate()
   const [draft, setDraft] = useState('')
   const [credentialStatus, setCredentialStatus] = useState<CredentialStatus>('loading')
+  const [sessionOnly, setSessionOnly] = useState(false)
   const [busy, setBusy] = useState(false)
   const statusReadGeneration = useRef(0)
   const configured = credentialStatus === true
@@ -25,11 +26,13 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
       (status) => {
         if (active && generation === statusReadGeneration.current) {
           setCredentialStatus(status.apiKeyConfigured)
+          setSessionOnly(status.sessionOnly === true)
         }
       },
       () => {
         if (active && generation === statusReadGeneration.current) {
           setCredentialStatus('unavailable')
+          setSessionOnly(false)
         }
         console.error('Failed to load OpenCode Go credential status')
       }
@@ -47,6 +50,15 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
         : await window.api.opencodeGoCredentials.saveApiKey(draft.trim())
       statusReadGeneration.current += 1
       setCredentialStatus(status.apiKeyConfigured)
+      setSessionOnly(status.sessionOnly === true)
+      if (!clear && status.sessionOnly) {
+        toast.warning(
+          t(
+            'settings.credentials.sessionOnlyNotice',
+            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
+          )
+        )
+      }
       setDraft('')
       onSaved()
     } catch {
@@ -123,6 +135,14 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
           </Button>
         )}
       </div>
+      {sessionOnly ? (
+        <p className="text-xs text-status-warning-foreground" role="status">
+          {t(
+            'settings.credentials.sessionOnlyNotice',
+            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
+          )}
+        </p>
+      ) : null}
       <p className="text-xs text-muted-foreground">
         {t(
           'auto.components.settings.AccountsPane.opencodeGo.apiKey.help',

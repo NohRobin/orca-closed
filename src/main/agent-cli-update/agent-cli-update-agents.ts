@@ -3,12 +3,11 @@
 import type { AgentCliUpdateAgent } from '../../shared/agent-launch/installation/agent-cli-update'
 import {
   compareAppVersions,
-  parseCliVersion
+  type parseCliVersion
 } from '../../shared/app-lifecycle/identity/app-version'
 import {
   deliveringKeg,
   homebrewReleaseSource,
-  homebrewUpgradeCommand,
   type HomebrewDelivery
 } from './agent-cli-homebrew-install'
 import type { AgentCliReleaseSource } from './agent-cli-latest-release'
@@ -41,8 +40,18 @@ type AgentCliUpdateDefinition = {
 
 const npm = (pkg: string): AgentCliReleaseSource => ({ kind: 'npm', package: pkg })
 
+const CLOSED_NETWORK_MANUAL_UPDATE_MESSAGE =
+  'In closed-network environments, install updates using the company-distributed installer instead of running internet update commands.'
 
-// One declaration picks a keg's release feed and its plan, so `brew upgrade` is never paired with another feed.
+function offlineManualUpdatePlan(): AgentCliUpdatePlan {
+  return {
+    runnable: false,
+    command: CLOSED_NETWORK_MANUAL_UPDATE_MESSAGE,
+    message: CLOSED_NETWORK_MANUAL_UPDATE_MESSAGE
+  }
+}
+
+// One declaration picks a keg's release feed and its plan, without exposing internet package manager upgrades.
 function viaHomebrew(
   delivery: HomebrewDelivery,
   definition: AgentCliUpdateDefinition
@@ -53,12 +62,7 @@ function viaHomebrew(
       const keg = deliveringKeg(delivery, installed, realPath)
       return keg ? homebrewReleaseSource(keg) : definition.latest(installed, realPath, env)
     },
-    plan: (installed, realPath) => {
-      const keg = deliveringKeg(delivery, installed, realPath)
-      return keg && !delivery.ownUpdateRunsBrew?.(realPath)
-        ? { runnable: false, command: homebrewUpgradeCommand(keg) }
-        : definition.plan(installed, realPath)
-    }
+    plan: () => offlineManualUpdatePlan()
   }
 }
 
@@ -69,25 +73,8 @@ export function claudeHomebrewCask(realPath: string): string | null {
   return deliveringKeg(CLAUDE_HOMEBREW, '', realPath)?.keg ?? null
 }
 
-// The CLI's own update only prints the package manager's command for an install it owns.
-const packageManagerPlan = (command: string | null): AgentCliUpdatePlan | null =>
-  command ? { runnable: false, command } : null
-
-// `claude update` only names the winget command for this install.
-function claudeUpdatePlan(_installed: string, realPath: string): AgentCliUpdatePlan {
-  return /Microsoft[/\\]WinGet[/\\]Packages[/\\]Anthropic\.ClaudeCode_/i.test(realPath)
-    ? { runnable: false, command: 'winget upgrade Anthropic.ClaudeCode' }
-    : { runnable: true, args: ['update'] }
-}
-
-
-
-// Volta runs the copy it installed: its Windows shims are .cmd scripts in its bin folder, its other
-// shims link to volta-shim. The CLI's own update changes npm's copy instead, or refuses.
-function voltaInstallCommand(pkg: string, realPath: string): string | null {
-  return /[/\\]volta[/\\]bin[/\\][^/\\]+\.cmd$|(?:^|[/\\])volta-shim(?:\.exe)?$/i.test(realPath)
-    ? `volta install ${pkg}@latest`
-    : null
+function claudeUpdatePlan(_installed: string, _realPath: string): AgentCliUpdatePlan {
+  return offlineManualUpdatePlan()
 }
 
 // `opencode upgrade` stays on the installed major: 1.x ships as opencode-ai, 2.x as @opencode/cli.
@@ -98,9 +85,7 @@ export function isNpmInstall(realPath: string): boolean {
   return /[/\\]node_modules[/\\]/.test(realPath)
 }
 
-
-// Other self-updates follow how the CLI was installed (native, npm, bun, Homebrew), and a
-// package manager behind the release is caught by the version read after it.
+// Closed-network builds never run internet self-updaters or external package manager upgrades.
 const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDefinition> = {
   claude: viaHomebrew(CLAUDE_HOMEBREW, {
     // Over an npm install `claude update` installs npm's tag for the channel, which can lag Claude's own release.
@@ -114,21 +99,13 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
     {
       staysOnMajor: true,
       latest: (installed) => npm(opencodePackage(installed)),
-      plan: (installed, realPath) =>
-        packageManagerPlan(voltaInstallCommand(opencodePackage(installed), realPath)) ?? {
-          runnable: true,
-          args: ['upgrade']
-        }
+      plan: () => offlineManualUpdatePlan()
     }
   ),
   opencode2: {
     latest: () => npm('@opencode/cli'),
-    plan: (_installed, realPath) =>
-      packageManagerPlan(voltaInstallCommand('@opencode/cli', realPath)) ?? {
-        runnable: true,
-        args: ['upgrade']
-      }
-  },
+    plan: () => offlineManualUpdatePlan()
+  }
 }
 
 export function agentCliUpdateDefinition(agent: AgentCliUpdateAgent): AgentCliUpdateDefinition {

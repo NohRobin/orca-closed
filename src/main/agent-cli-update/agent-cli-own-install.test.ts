@@ -78,17 +78,24 @@ describe('a Volta shim on PATH', () => {
     const cli = await findOwnAgentCli('opencode', {})
     return cli && agentCliUpdateDefinition('opencode').plan('2.4.2', cli.realPath)
   }
-  const VOLTA_PLAN = { runnable: false, command: 'volta install @opencode/cli@latest' }
+  const OFFLINE_PLAN = {
+    runnable: false,
+    command: expect.stringContaining('company-distributed installer'),
+    message: expect.stringContaining('company-distributed installer')
+  }
 
-  it('a Windows .cmd shim updates through Volta', async () => {
-    expect(await opencodePlan(join(dir, 'Volta', 'bin', 'codex.cmd'))).toEqual(VOLTA_PLAN)
+  it('a Windows .cmd shim uses offline company-installer guidance instead of Volta', async () => {
+    expect(await opencodePlan(join(dir, 'Volta', 'bin', 'codex.cmd'))).toEqual(OFFLINE_PLAN)
   })
 
-  it.skipIf(process.platform === 'win32')('a volta-shim link updates through Volta', async () => {
-    const shim = join(dir, '.volta', 'bin', 'codex')
-    await symlink(join(dir, '.volta', 'bin', 'volta-shim'), shim)
-    expect(await opencodePlan(shim)).toEqual(VOLTA_PLAN)
-  })
+  it.skipIf(process.platform === 'win32')(
+    'a volta-shim link uses offline company-installer guidance instead of Volta',
+    async () => {
+      const shim = join(dir, '.volta', 'bin', 'codex')
+      await symlink(join(dir, '.volta', 'bin', 'volta-shim'), shim)
+      expect(await opencodePlan(shim)).toEqual(OFFLINE_PLAN)
+    }
+  )
 })
 
 // mise links every shim to its own binary; answers are those of mise 2026.12.6.
@@ -145,43 +152,44 @@ describe.skipIf(process.platform === 'win32')('a CLI mise installed', () => {
     return cli
   }
 
+  const OFFLINE_PLAN = {
+    runnable: false,
+    command: expect.stringContaining('company-distributed installer'),
+    message: expect.stringContaining('company-distributed installer')
+  }
+
   it.each([
     ['its shim', () => join(dir, 'shims/codex')],
     ['the activated PATH', () => codex]
-  ])('updates through mise to the version mise offers, found by %s', async (_layout, program) => {
-    const cli = await find(program())
-    expect(updatePlan('opencode', cli, '0.177.3')).toEqual({
-      runnable: false,
-      command: 'mise -C ~ upgrade --bump npm:@openai/codex'
-    })
-    expect(await latestReleaseFor('opencode', cli, '0.177.3')).toBe('0.177.4')
-  })
+  ])(
+    'never returns mise upgrade commands or external releases, found by %s',
+    async (_layout, program) => {
+      const cli = await find(program())
+      expect(updatePlan('opencode', cli, '0.177.3')).toEqual(OFFLINE_PLAN)
+      expect(await latestReleaseFor('opencode', cli, '0.177.3')).toBeNull()
+    }
+  )
 
-  // Plain `mise upgrade` never moves an exact pin, and `--bump` would leave a range the user chose.
-  it('bumps only an exact pin', async () => {
+  it('never bumps pins via external mise commands', async () => {
     await listCodexAs('latest')
-    expect(updatePlan('opencode', await find(codex), '0.177.3')).toEqual({
-      runnable: false,
-      command: 'mise -C ~ upgrade npm:@openai/codex'
-    })
+    expect(updatePlan('opencode', await find(codex), '0.177.3')).toEqual(OFFLINE_PLAN)
   })
 
-  it("leaves a package npm installed into mise's Node to npm", async () => {
+  it('never runs self-upgrade even for a package installed into mise Node', async () => {
     const script = join(dir, 'installs/node/24.24.0/lib/node_modules/@openai/codex/bin/codex.js')
     await answer('which.out', `${script}\n`)
     const cli = await find(join(dir, 'shims/codex'))
     expect(cli.realPath).toBe(script)
-    expect(updatePlan('opencode', cli, '2.4.2')).toEqual({ runnable: true, args: ['upgrade'] })
+    expect(updatePlan('opencode', cli, '2.4.2')).toEqual(OFFLINE_PLAN)
   })
 
-  // Offline, mise exits 0 with the same `{}`.
   it.each([
-    ['current', '', '0.177.3'],
-    ['unknown', 'mise WARN  Could not check 1 tool for updates: npm:@openai/codex', null]
-  ])('reads an empty answer as %s', async (_state, stderr, latest) => {
+    ['current', ''],
+    ['unknown', 'mise WARN  Could not check 1 tool for updates: npm:@openai/codex']
+  ])('returns null release when offline (%s)', async (_state, stderr) => {
     await answer('outdated.out', '{}')
     await answer('outdated.err', stderr)
-    expect(await latestReleaseFor('opencode', await find(codex), '0.177.3')).toBe(latest)
+    expect(await latestReleaseFor('opencode', await find(codex), '0.177.3')).toBeNull()
   })
 })
 

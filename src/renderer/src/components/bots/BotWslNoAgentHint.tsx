@@ -1,14 +1,12 @@
-// New bot on a WSL host with no Linux agent: how to install one there, re-checked on return or request.
+// New bot on a WSL host with no Linux agent: how to install one there using the company installer.
 import React, { useEffect } from 'react'
-import { AlertCircle, Check, Copy, RefreshCw } from 'lucide-react'
+import { AlertCircle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useAppStore } from '@/store'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { getRuntimeAgentInventoryKey } from '@/store/slices/agent-inventory/runtime-agent-inventory-key'
-import { agentSessionInstallCommand } from '../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 
 function reprobeWslAgents(environmentId: string, userInitiated = false): void {
   void useAppStore
@@ -56,8 +54,6 @@ export function BotWslNoAgentHint({
     inventoryKey,
     (entry) => entry ?? false
   )
-  const command = agentSessionInstallCommand('claude', 'linux') ?? ''
-  const { copyText, status } = useClipboardTextCopyFeedback(command)
   return (
     <div
       data-bot-wsl-no-agent=""
@@ -71,22 +67,9 @@ export function BotWslNoAgentHint({
         <p className="text-xs text-muted-foreground">
           {t(
             'bots.new.wslNoAgent.body',
-            'Agents installed on Windows can’t run inside WSL. Install one in the distro and sign in, and it shows up here.'
+            'Agents installed on Windows can’t run inside WSL. Install Claude Code or OpenCode inside the distro using the company-provided installer, configure the internal model, and click Check again.'
           )}
         </p>
-        {command ? (
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-background/60 px-2 py-1 font-mono text-2xs">
-              {command}
-            </code>
-            <Button type="button" variant="outline" size="xs" onClick={() => void copyText()}>
-              {status === 'copied' ? <Check /> : <Copy />}
-              {status === 'copied'
-                ? t('bots.new.wslNoAgent.copied', 'Copied')
-                : t('bots.new.wslNoAgent.copy', 'Copy')}
-            </Button>
-          </div>
-        ) : null}
         <div className="flex items-center gap-2 pt-0.5">
           <Button
             type="button"

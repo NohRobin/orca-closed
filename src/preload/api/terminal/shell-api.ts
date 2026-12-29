@@ -12,6 +12,10 @@ import type {
   ForwardedUrlOpenRequest,
   ForwardedUrlOpenResult
 } from '../../../shared/workspace/ports/forwarded-url-open'
+import type {
+  AgentInstallerLocationInfo,
+  AgentInstallerOpenResult
+} from '../../../shared/agent-launch/installation/agent-installer-location-types'
 
 export type ShellApi = {
   /** Every OS open names the path's owner; main refuses anything not owned by this computer. */
@@ -36,6 +40,8 @@ export type ShellApi = {
   /** `wakeWslDistro`: a click, a user act that may start a stopped WSL distro. */
   pathExists: (path: string, options?: { wakeWslDistro?: boolean }) => Promise<boolean>
   confirmUncHostAccess?: (host: string) => Promise<'allow-once' | 'always-allow' | 'cancel'>
+  getAgentInstallerLocation?: (agent: string) => Promise<AgentInstallerLocationInfo>
+  openAgentInstallerLocation?: (agent: string) => Promise<AgentInstallerOpenResult>
   pickAttachment: () => Promise<string | null>
   pickAttachments: () => Promise<string[]>
   pickImage: () => Promise<string | null>

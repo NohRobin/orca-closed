@@ -216,3 +216,47 @@ it('resolves a WSL repository remote through the distro the create request names
     })
   ).toMatchObject({ ok: true, number: 31 })
 })
+
+it('splits 403 permission errors from 401 token errors while preserving unauthenticated 404 auth handling', async () => {
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    // 403 with a token -> permission_denied (not auth_required).
+    stubFetch(() => new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 }))
+    expect(await createGiteaPullRequest('/repo', input, 'local')).toMatchObject({
+      ok: false,
+      code: 'permission_denied',
+      reason: 'permission_denied'
+    })
+
+    // 401 -> auth_required (token problem).
+    stubFetch(() => new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 }))
+    expect(await createGiteaPullRequest('/repo', input, 'local')).toMatchObject({
+      ok: false,
+      code: 'auth_required',
+      reason: 'auth_required'
+    })
+
+    // 404 with a token -> validation / rejected (missing base/head branch).
+    stubFetch(() => new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 }))
+    expect(await createGiteaPullRequest('/repo', input, 'local')).toMatchObject({
+      ok: false,
+      code: 'validation',
+      reason: 'rejected'
+    })
+
+    // 404 WITHOUT a token -> auth_required (private repo hidden behind 404).
+    vi.stubEnv('ORCA_GITEA_TOKEN', '')
+    vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'https://gitea.example')
+    setMainHttpClient({
+      fetch: async () => new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 }),
+      proxySession: () => null
+    })
+    expect(await createGiteaPullRequest('/repo', input, 'local')).toMatchObject({
+      ok: false,
+      code: 'auth_required',
+      reason: 'auth_required'
+    })
+  } finally {
+    warnSpy.mockRestore()
+  }
+})

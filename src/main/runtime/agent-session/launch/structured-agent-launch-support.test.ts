@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { runProcess } from '@orca/process-host'
-import { bareCommandAbsentFromSpawnPath } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import type * as CommandResolution from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import {
   resolveHostStructuredAgentCreateSupport,
@@ -18,7 +17,7 @@ vi.mock(
     const original = await importOriginal<typeof CommandResolution>()
     return {
       ...original,
-      bareCommandAbsentFromSpawnPath: vi.fn(original.bareCommandAbsentFromSpawnPath)
+      bareCommandAbsentFromSpawnPath: vi.fn(async () => true)
     }
   }
 )
@@ -30,8 +29,8 @@ vi.mock('../environment/structured-agent-shell-environment', async (importOrigin
 
 const runtime = { requireStore: () => ({ getSettings: () => ({}) }) }
 
-function admit(agent: string) {
-  return structuredAgentLaunchAdmission(agent, async () => process.cwd(), runtime, true)
+function admit(agent: string, admitMissingCli = true) {
+  return structuredAgentLaunchAdmission(agent, async () => process.cwd(), runtime, admitMissingCli)
 }
 
 describe('structuredAgentLaunchAdmission', () => {
@@ -39,8 +38,9 @@ describe('structuredAgentLaunchAdmission', () => {
     vi.mocked(runProcess).mockReset()
   })
 
-  it('admits a missing CLI where its start offers Install', async () => {
-    expect(await admit('qwen-code')).toEqual({ supported: true })
+  it('admits a missing Claude Code or OpenCode CLI so new chats offer the offline install guide', async () => {
+    expect(await admit('opencode')).toEqual({ supported: true })
+    expect(await admit('opencode2')).toEqual({ supported: true })
     expect(runProcess).not.toHaveBeenCalled()
   })
 
@@ -50,7 +50,7 @@ describe('structuredAgentLaunchAdmission', () => {
       requireInstalledChatProgram?: boolean
     }) =>
       resolveHostStructuredAgentCreateSupport({
-        agent: 'qwen-code',
+        agent: 'opencode',
         workspacePath: async () => process.cwd(),
         location: {
           executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -72,24 +72,8 @@ describe('structuredAgentLaunchAdmission', () => {
     expect(await support({})).toEqual({ supported: true })
   })
 
-  it('refuses a missing CLI with no install command, so an OpenCode 2 resume falls back', async () => {
-    expect(await admit('opencode2')).toEqual({ supported: false })
+  it('still refuses a missing OpenCode 2 CLI on resume so it falls back to OpenCode', async () => {
+    expect(await admit('opencode2', false)).toEqual({ supported: false })
     expect(runProcess).not.toHaveBeenCalled()
-  })
-
-  it('refuses a too-old release and names the version chats need', async () => {
-    vi.mocked(bareCommandAbsentFromSpawnPath).mockResolvedValueOnce(false)
-    vi.mocked(runProcess).mockResolvedValueOnce({
-      code: 0,
-      signal: null,
-      stdout: '0.15.0\n',
-      stderr: '',
-      timedOut: false,
-      outputTruncated: false
-    })
-    expect(await admit('qwen-code')).toEqual({
-      supported: false,
-      installation: { agent: 'qwen-code', installedVersion: '0.15.0', minimumVersion: '0.16.0' }
-    })
   })
 })

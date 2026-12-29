@@ -1,0 +1,12 @@
+{
+  "skipWebFetchPreflight": true,
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://litellm.example.internal:4000",
+    "ANTHROPIC_MODEL": "internal-default-model",
+    "ANTHROPIC_SMALL_FAST_MODEL": "internal-fast-model",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "DISABLE_AUTOUPDATER": "1"
+  }
+}

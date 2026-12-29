@@ -51,7 +51,12 @@ export async function canReadOpenAiCompatibleSpeechProvider(): Promise<boolean> 
 export async function summarizeOpenAiCompatibleSpeechProvider(): Promise<OpenAiCompatibleSpeechProviderSummary | null> {
   const provider = await readOpenAiCompatibleSpeechProvider()
   return provider
-    ? { baseUrl: provider.baseUrl, model: provider.model, hasApiKey: provider.apiKey !== '' }
+    ? {
+        baseUrl: provider.baseUrl,
+        model: provider.model,
+        hasApiKey: provider.apiKey !== '',
+        ...(store.isSessionOnly() ? { sessionOnly: true } : {})
+      }
     : null
 }
 

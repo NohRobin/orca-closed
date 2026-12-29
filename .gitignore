@@ -111,6 +111,9 @@ docs/**
 !docs/agents-md-refs/**
 !docs/connectors/
 !docs/connectors/**
+!docs/closed-network-*.ko.md
+!docs/closed-network-examples/
+!docs/closed-network-examples/**
 
 .stably/*
 !.stably/docs/

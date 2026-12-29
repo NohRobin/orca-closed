@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  AGENT_SESSION_SETUP_COMMANDS,
+  agentSessionInstallCommand,
   agentSessionSignInCommand,
-  agentSessionSignInDisplayCommand
+  agentSessionSignInDisplayCommand,
+  agentSessionSupportsInstallGuide
 } from './agent-session-setup-commands'
 
 const signIn = (
@@ -207,4 +210,23 @@ describe('sign-in honors the Command setting', () => {
       }
     }
   )
+})
+
+describe('closed-network offline install guide policy', () => {
+  it('never returns external internet install commands for any agent on any OS', () => {
+    for (const entry of AGENT_SESSION_SETUP_COMMANDS) {
+      for (const platform of ['win32', 'darwin', 'linux'] as const) {
+        expect(agentSessionInstallCommand(entry.agent, platform)).toBeNull()
+      }
+    }
+    expect(agentSessionInstallCommand('claude', 'win32')).toBeNull()
+    expect(agentSessionInstallCommand('opencode', 'linux')).toBeNull()
+  })
+
+  it('enables the unified offline install guide for Claude Code and OpenCode', () => {
+    expect(agentSessionSupportsInstallGuide('claude')).toBe(true)
+    expect(agentSessionSupportsInstallGuide('opencode')).toBe(true)
+    expect(agentSessionSupportsInstallGuide('opencode2')).toBe(true)
+    expect(agentSessionSupportsInstallGuide('unknown-agent')).toBe(false)
+  })
 })

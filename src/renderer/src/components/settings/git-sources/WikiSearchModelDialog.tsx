@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,6 +23,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   checkWikiModel,
   clearWikiModel,
+  readWikiSearchStatus,
   saveWikiModel
 } from '@/runtime/git-sources/git-sources-client'
 import {
@@ -104,6 +106,15 @@ export function WikiSearchModelDialog({
       const refused = await saveWikiModel(target, input)
       if (refused && !refused.ok) {
         return { ok: false, text: wikiModelFailureText(refused, t) }
+      }
+      const nextStatus = await readWikiSearchStatus(target).catch(() => null)
+      if (nextStatus?.sessionOnly) {
+        toast.warning(
+          t(
+            'settings.wikiSearch.sessionOnlyNotice',
+            'OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart.'
+          )
+        )
       }
       onChanged()
       return null

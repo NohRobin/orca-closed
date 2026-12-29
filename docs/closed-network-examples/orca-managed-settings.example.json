@@ -1,0 +1,7 @@
+{
+  "agentInstallerLocations": {
+    "default": "\\\\fileserver.example.internal\\software\\orca-agents",
+    "claude": "\\\\fileserver.example.internal\\software\\orca-agents\\claude-code",
+    "opencode": "http://software.example.internal/agents/opencode"
+  }
+}

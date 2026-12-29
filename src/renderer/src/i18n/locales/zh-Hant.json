@@ -1688,7 +1688,7 @@
       "defaultSurfaceSetAllTerminal": "全部設為終端機",
       "modelListFallback": "內建清單。Orca 無法從此主機取得模型清單。",
       "chatUnavailableOnWindows": "{{value0}} Chat 尚不支援 Windows，因此 {{value0}} 會在此主機的終端機中開啟。macOS 或 Linux 主機上的聊天仍可正常使用。",
-      "undetectedCommandHint": "若 {{agent}} 不在 PATH 中，請輸入它在此主機上的完整執行檔路徑。",
+      "undetectedCommandHint": "如果此電腦已安裝 {{agent}}，請在此輸入其完整程式路徑。",
       "chatCommandTerminalOnly": "「命令」僅影響 CLI 中的 {{agent}}。聊天會使用 {{command}} 啟動 {{agent}}。",
       "showAgentDetails": "顯示 {{agent}} 詳細資訊",
       "hideAgentDetails": "隱藏 {{agent}} 詳細資訊",
@@ -2783,8 +2783,8 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> 已設定。請在下方輸入你的 Gitea 伺服器 URL（或設定 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>），讓 Orca 只將你的權杖傳送至你的 Gitea 主機。",
-        "configureServerUrlMessage": "Orca 會透過 Git 遠端偵測公開存放庫。若要使用私人存放庫，請設定 <tokenEnv>{{tokenEnv}}</tokenEnv>，並在下方輸入你的 Gitea 伺服器 URL（或設定 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>）。",
+        "tokenNeedsServerUrlMessage": "已設定 <tokenEnv>{{tokenEnv}}</tokenEnv>。請在下方輸入您的 Gitea 伺服器 URL（或設定環境變數 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>），讓 Orca 僅向該 Gitea 主機傳送權杖。",
+        "configureServerUrlMessage": "僅在下方輸入 Gitea 伺服器 URL 只能連接公開儲存庫。若需存取私人儲存庫或建立提取要求，請另行設定作業系統環境變數 <tokenEnv>{{tokenEnv}}</tokenEnv> 並重新啟動 Orca（也可透過 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> 設定伺服器網址）。",
         "invalidServerUrl": "請輸入有效的 http:// 或 https:// Gitea 伺服器 URL。",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea 伺服器 URL",
@@ -2795,7 +2795,9 @@
         "loadFailed": "無法載入此主機儲存的 Gitea 伺服器 URL。",
         "retryLoad": "重試",
         "unreachable": "無法連線",
-        "unreachableMessage": "{{url}} 上沒有 Gitea 伺服器回應。請檢查位址是否正確，以及伺服器是否已啟動。"
+        "unreachableMessage": "{{url}} 上沒有 Gitea 伺服器回應。請檢查位址是否正確，以及伺服器是否已啟動。",
+        "serverUrlOnlyNeedsToken": "目前僅儲存了伺服器網址。若需存取私人儲存庫或建立提取要求，請另行設定作業系統環境變數 <tokenEnv>{{tokenEnv}}</tokenEnv> 並重新啟動 Orca。",
+        "permissionDeniedMessage": "Gitea 權杖已通過驗證，但權限不足 (403)。請檢查儲存庫權限與權杖範圍。"
       }
     },
     "deleteAccount": {
@@ -3070,6 +3072,12 @@
         "readFailed": "無法讀取設定：{{message}}",
         "readFileFallback": "無法讀取設定檔"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "作業系統加密無法使用，因此設定與 API 金鑰未儲存到磁碟。它們僅在 Orca 開啟期間有效，重新啟動後須重新輸入。"
+    },
+    "credentials": {
+      "sessionOnlyNotice": "作業系統加密無法使用，因此此 API 金鑰未儲存到磁碟。它僅在 Orca 開啟期間有效，重新啟動後須重新輸入。"
     }
   },
   "menu": {
@@ -8796,7 +8804,7 @@
           "05f5c5ab50": "代理程式需要輸入"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "本機執行階段金鑰使用 Electron 加密儲存（如果可用）儲存在 ~/.orca 中。",
+          "d246b2bdb3": "僅在作業系統加密可用時才會將 API 金鑰儲存至磁碟；否則僅在本次工作階段中保留於記憶體。",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API 金鑰已設定",
           "07ed3e512e": "僅當選擇 OpenAI 語音模型時，音訊才會傳送到 OpenAI。",
@@ -8859,7 +8867,7 @@
           "ffe13e36fb": "缺失",
           "1e8f8d8fae": "就緒",
           "checking": "檢查已安裝的代理程式和技能路徑…",
-          "noAgents": "在 PATH 上未偵測到代理程式 CLI。在「設定 → 代理程式」中安裝代理程式，然後重新檢查。",
+          "noAgents": "未在此電腦上找到已安裝的代理。請使用公司提供的安裝檔安裝 Claude Code 或 OpenCode 後再重新檢查。",
           "fullCoverage_one": "偵測到的 1 個代理程式已具備此技能。",
           "fullCoverage_other": "偵測到的 {{value0}} 個代理程式均具備此技能。",
           "noCoverage": "安裝上面的技能，然後重新檢查。",
@@ -11391,7 +11399,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "重新檢查",
-                  "19fb419c12": "Gitea 憑證已設定但無法通過身分驗證。請檢查權杖、API 基礎 URL 和存放庫權限；如果環境變數已變更，請重新啟動 Orca。",
+                  "19fb419c12": "Gitea 無法驗證您的權杖 (401)。請檢查作業系統環境變數 ORCA_GITEA_TOKEN 與伺服器 URL，然後重新啟動 Orca。",
                   "0613928cb3": "此執行環境尚無法提供 Gitea 狀態。",
                   "05863d2599": "透過 Gitea REST API 取得 PR 和提交狀態。",
                   "52f75876be": "已偵測存放庫的 PR 和提交狀態",
@@ -14656,12 +14664,12 @@
         "AgentStep": {
           "e6a369bd04": "熱門代理程式",
           "d7b3ef168b": "在系統中已偵測",
-          "1eee1c7bd8": "PATH 中未偵測到代理程式。可選擇一個稍後安裝，或使用空白終端機繼續。",
+          "1eee1c7bd8": "此電腦上尚未找到已安裝的代理。請選擇一個代理並使用公司提供的安裝檔安裝，或使用空白終端機繼續。",
           "hideAgents": "隱藏代理程式",
           "yoloModeLabel": "Yolo 模式",
           "yoloPermissionsDescription": "代理程式會在不詢問的情況下執行命令和編輯檔案，部分代理程式還會繞過沙箱。僅在你信任的專案中使用。",
           "showMoreAgents_other": "再顯示 {{count}} 個代理程式 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未加入 PATH。Orca 會將其設為預設，你可以隨時安裝。",
+          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未安裝在此電腦上。Orca 會將其設為預設代理，您隨時可以使用公司安裝檔進行安裝。",
           "showMoreAgents": "再顯示 {{value0}} 個代理程式 →",
           "showMoreAgents_one": "再顯示 {{count}} 個代理程式 →"
         },
@@ -18288,7 +18296,7 @@
         "terminalAgents": "可作為終端機代理程式使用",
         "agentsOpenIn": "代理程式的開啟方式",
         "terminalUi": "終端機介面",
-        "noAgentsForChat": "<em>PATH 中找不到代理程式。</em>聊天介面支援 {{agents}}。請安裝其中一個，或先繼續，稍後再新增代理程式。",
+        "noAgentsForChat": "<em>未在此電腦上找到已安裝的代理。</em>聊天介面支援 {{agents}}。請使用公司提供的安裝檔安裝，或先繼續稍後再安裝。",
         "noChatAgentsDetected": "<em>你的代理程式都無法在聊天介面中使用。</em>它們都會在終端機中開啟，因此終端機更適合。",
         "opensInTerminalFit": "<em>{{agent}} 會在終端機中開啟</em>，因此終端機更適合。",
         "useTerminalInstead": "改用終端機",
@@ -18332,10 +18340,15 @@
     "native-chat": {
       "install": {
         "checking": "正在檢查 {{agent}} 是否已在此主機上準備就緒…",
-        "cliInstall": "安裝",
         "cliRecheck": "再次檢查",
         "openAgentSettings": "開啟設定",
-        "cliRecheckFailed": "無法檢查此主機上已安裝的代理程式。請再試一次。"
+        "cliRecheckFailed": "無法檢查此主機上已安裝的代理程式。請再試一次。",
+        "openInstallerLocation": "開啟安裝檔位置",
+        "installerLocationOpened": "已開啟內部安裝檔位置。安裝完成後，請按一下「重新檢查」。",
+        "installerFileRevealed": "已開啟包含安裝檔的資料夾。請手動執行安裝，然後按一下「重新檢查」。",
+        "installerExternalBlocked": "設定的安裝檔位置不是內部位址，因此 Orca 未開啟它。請向管理員取得公司安裝檔並安裝，然後按一下「重新檢查」。",
+        "installerNotFound": "找不到設定的安裝檔位置。請向管理員取得公司安裝檔並安裝，然後按一下「重新檢查」。",
+        "installerOpenFailed": "無法開啟設定的安裝檔位置。請向管理員取得公司安裝檔並安裝，然後按一下「重新檢查」。"
       },
       "reasoning": "推理",
       "failureWords": {
@@ -18357,10 +18370,10 @@
         "startTimedOut": "{{agent}} 啟動時間過長（{{seconds}} 秒後仍未回應 {{method}}）。",
         "startTimedOutKeepsHappening": "如果此問題持續發生，執行此聊天的電腦可能負載過高。",
         "notSignedIn": "{{agent}} 尚未登入。",
-        "claudeSystemNotSignedIn": "Claude 尚未登入。請執行 `{{loginCommand}}`，或在 Claude 帳戶設定中選擇帳戶。",
-        "claudeManagedNotSignedIn": "此 Claude 帳戶尚未登入。請在 Claude 帳戶設定中重新登入。",
-        "cliMissing": "在執行此聊天的電腦上找不到 {{agent}}。請安裝它，或檢查「設定 → 代理程式」中的命令。",
-        "cliMissingInWslDistro": "WSL 發行版 {{distro}} 中未安裝 {{agent}}。請在 {{distro}} 中安裝它，或檢查「設定 → 代理程式」中的命令。",
+        "claudeSystemNotSignedIn": "Claude Code 需要設定內部模型，而非登入外部帳號。請將環境變數 ANTHROPIC_BASE_URL 與 ANTHROPIC_AUTH_TOKEN（或 ~/.claude/settings.json）設為公司模型伺服器後再試一次。",
+        "claudeManagedNotSignedIn": "Claude Code 需要設定內部模型，而非登入外部帳號。請將環境變數 ANTHROPIC_BASE_URL 與 ANTHROPIC_AUTH_TOKEN（或 ~/.claude/settings.json）設為公司模型伺服器後再試一次。",
+        "cliMissing": "此電腦尚未安裝 {{agent}}。請使用公司提供的安裝檔安裝後按一下「重新檢查」，或在設定 → 代理中指定其路徑。",
+        "cliMissingInWslDistro": "WSL ({{distro}}) 中未安裝 {{agent}}。請在 {{distro}} 內使用公司提供的安裝檔安裝後按一下「重新檢查」，或在設定 → 代理中指定其路徑。",
         "signInFirst": "請先登入。",
         "signInThenRunCommand": "請登入，然後重新執行 /{{command}}。",
         "signInThenSend": "請登入，然後重新傳送你的訊息。",
@@ -18390,7 +18403,7 @@
         "claudeEffortInvalid": "Claude 的推理強度無效。請選擇 low、medium、high、xhigh 或 max 後再傳送。",
         "modelUnavailable": "{{agent}} 無法使用 {{detail}}。請選擇其他模型並重新傳送。",
         "modelUnavailableUpdate": "{{agent}} 無法使用 {{detail}}。請將 {{agent}} 更新到 {{minimumVersion}} 或更新版本，以便重新啟動後繼續使用；或選擇其他模型並重新傳送。",
-        "modelNotSelected": "{{agent}} 沒有選擇模型。請檢查模型選擇和 {{agent}} 登入狀態，然後重新傳送。",
+        "modelNotSelected": "{{agent}} 未選擇模型。請檢查內部模型設定後再重新傳送。",
         "providerUnavailable": "{{agent}} 因服務忙碌而無法回覆。請選擇其他模型，或稍候片刻後重新傳送。",
         "providerSafetyStopped": "{{agent}} 在安全檢查後停止了此次回覆。請檢查你的請求後重新傳送。",
         "providerResponseFailed": "{{agent}} 未能完成此回覆。開啟詳細資料以取得更多資訊。",
@@ -18459,9 +18472,9 @@
         "argumentsMultipleValues": "已儲存的引數為 {{option}} 指定了多個值。",
         "argumentsPositionalPrompt": "已儲存的引數中包含提示詞。",
         "editSavedArguments": "請在設定 > 代理程式 > 引數中編輯。",
-        "agentCommandNotSignedIn": "請在執行此聊天的電腦上使用 `{{loginCommand}}` 登入 {{agent}}。",
-        "interactiveAgentNotSignedIn": "請在執行此聊天的電腦上啟動 `{{loginCommand}}` 並使用 `{{slashCommand}}` 登入 {{agent}}。",
-        "agentNotSignedIn": "請登入 {{agent}}。",
+        "agentCommandNotSignedIn": "{{agent}} 需要內部模型設定，而非外部帳號登入。請在 opencode.json 或設定 → 代理中設定公司模型伺服器與金鑰後再試一次。",
+        "interactiveAgentNotSignedIn": "{{agent}} 需要內部模型設定，而非外部帳號登入。請在設定 → 代理中設定公司模型伺服器後再試一次。",
+        "agentNotSignedIn": "{{agent}} 需要內部模型設定，而非外部帳號登入。請在設定 → 代理中設定公司模型伺服器後再試一次。",
         "thenSendAgain": "然後再次傳送訊息。",
         "runCommandWhenDone": "完成後再執行 /{{command}}。",
         "commandAfterAnswer": "請先回答代理程式的問題或回應核准要求，然後再執行 /{{command}}。",
@@ -22179,9 +22192,10 @@
         "stackRegistrationFailed": "PR 已建立，但 GitHub 無法將其加入堆疊。請重試以完成堆疊註冊。"
       },
       "baseHeadTitleRequired": "必須提供基底分支、來源分支和標題。",
-      "authRequiredGitea": "Gitea 尚未通過身分驗證。下一步：在此環境中，於「設定 > 整合」設定 ORCA_GITEA_TOKEN 和你的 Gitea 伺服器 URL（或 ORCA_GITEA_API_BASE_URL）。",
-      "signInHintGitea": "在「設定 > 整合」中設定 ORCA_GITEA_TOKEN 和你的 Gitea 伺服器 URL",
-      "baseAndTitleRequired": "必須提供基底分支和標題。"
+      "authRequiredGitea": "Gitea 無法驗證您的權杖。請在作業系統環境變數中設定 ORCA_GITEA_TOKEN，在設定 > 整合中輸入 Gitea 伺服器 URL（或設定 ORCA_GITEA_API_BASE_URL），然後重新啟動 Orca。",
+      "signInHintGitea": "請在作業系統環境變數中設定 ORCA_GITEA_TOKEN，在設定 > 整合中輸入 Gitea 伺服器 URL，然後重新啟動 Orca",
+      "baseAndTitleRequired": "必須提供基底分支和標題。",
+      "permissionDenied": "您沒有在此儲存庫建立 {{reviewLabel}} 的權限。請檢查儲存庫權限與權杖範圍。"
     },
     "model": {
       "auto": "自動",
@@ -25467,9 +25481,7 @@
       "wslNoAgent": {
         "field": "{{distro}} 中沒有代理程式",
         "title": "在 {{distro}} 中安裝代理程式",
-        "body": "安裝在 Windows 上的代理程式無法在 WSL 內執行。請在發行版中安裝一個並登入，它就會出現在這裡。",
-        "copied": "已複製",
-        "copy": "複製",
+        "body": "安裝在 Windows 上的代理無法在 WSL 內執行。請在該發行版內使用公司提供的安裝檔安裝 Claude Code 或 OpenCode，設定內部模型後按一下「重新檢查」。",
         "checkAgain": "重新檢查",
         "checking": "正在重新檢查…"
       },

@@ -67,6 +67,7 @@ export type OpenAiCompatibleSpeechProviderSummary = Omit<
   'apiKey'
 > & {
   hasApiKey: boolean
+  sessionOnly?: boolean
 }
 
 export type SpeechModelStatus = 'not-downloaded' | 'downloading' | 'extracting' | 'ready' | 'error'

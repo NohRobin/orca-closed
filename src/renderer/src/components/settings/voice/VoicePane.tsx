@@ -192,7 +192,7 @@ export function VoicePane({
   const saveOpenAiApiKey = async (): Promise<void> => {
     setOpenAiKeyPending(true)
     try {
-      await window.api.speech.saveOpenAiApiKey(openAiApiKeyDraft)
+      const saved = await window.api.speech.saveOpenAiApiKey(openAiApiKeyDraft)
       updateVoiceSettings({
         openAiApiKeyConfigured: true,
         sttModel: pendingCloudModelId ?? voiceSettings.sttModel
@@ -201,7 +201,16 @@ export function VoicePane({
       setOpenAiDialogOpen(false)
       setOpenAiApiKeyDraft('')
       setPendingCloudModelId(null)
-      toast.success(t('auto.components.settings.VoicePane.506df81ba6', 'OpenAI API key saved'))
+      if (saved.sessionOnly) {
+        toast.warning(
+          t(
+            'settings.credentials.sessionOnlyNotice',
+            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
+          )
+        )
+      } else {
+        toast.success(t('auto.components.settings.VoicePane.506df81ba6', 'OpenAI API key saved'))
+      }
     } catch (err) {
       toast.error(
         readIpcErrorMessage(err) ??

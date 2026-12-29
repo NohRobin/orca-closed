@@ -3,6 +3,7 @@ import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import {
   clearOpenCodeGoApiKey,
   hasOpenCodeGoApiKey,
+  isOpenCodeGoApiKeySessionOnly,
   saveOpenCodeGoApiKey
 } from '../../opencode/accounts/opencode-go-api-key-store'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
@@ -13,8 +14,15 @@ type CredentialRateLimits = Pick<
   'invalidateOpenCodeGoCredentialState' | 'refresh'
 >
 
-async function getOpenCodeGoCredentialsStatus(): Promise<{ apiKeyConfigured: boolean }> {
-  return { apiKeyConfigured: await hasOpenCodeGoApiKey() }
+async function getOpenCodeGoCredentialsStatus(): Promise<{
+  apiKeyConfigured: boolean
+  sessionOnly?: boolean
+}> {
+  const apiKeyConfigured = await hasOpenCodeGoApiKey()
+  return {
+    apiKeyConfigured,
+    ...(isOpenCodeGoApiKeySessionOnly() ? { sessionOnly: true } : {})
+  }
 }
 
 function refreshAfterOpenCodeGoCredentialChange(

@@ -127,6 +127,7 @@ export type CreateStackedHostedReviewArgs = CreateStackedHostedReviewInput & {
 
 export type CreateHostedReviewErrorCode =
   | 'auth_required'
+  | 'permission_denied'
   | 'unsupported_provider'
   | 'already_exists'
   | 'validation'
@@ -148,6 +149,7 @@ export type CreateHostedReviewFailureReason =
   /** GitHub and GitLab need a base branch and title. */
   | 'base_and_title_required'
   | 'rejected'
+  | 'permission_denied'
   | 'repository_not_found'
   | 'create_failed'
   | 'creation_unconfirmed'

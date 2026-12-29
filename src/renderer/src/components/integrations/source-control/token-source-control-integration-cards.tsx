@@ -88,6 +88,20 @@ export function GiteaIntegrationCard({
             envOverrideActive={statuses.giteaBaseUrlFromEnv}
             onSaved={refresh}
           />
+          {!statuses.giteaTokenConfigured ? (
+            <p className="text-xs text-muted-foreground">
+              <Trans
+                i18n={i18n}
+                defaults={t(
+                  'settings.integrations.gitea.serverUrlOnlyNeedsToken',
+                  'Only the server URL is saved. For private repositories or creating pull requests, also set the <tokenEnv>{{tokenEnv}}</tokenEnv> OS environment variable and restart Orca.',
+                  GITEA_ENV_NAMES
+                )}
+                values={GITEA_ENV_NAMES}
+                components={GITEA_ENV_COMPONENTS}
+              />
+            </p>
+          ) : null}
         </IntegrationCardDetails>
       ) : null}
       {status !== 'checking' && !configured && !unreachableNote ? (
@@ -105,12 +119,12 @@ export function GiteaIntegrationCard({
                   statuses.giteaTokenConfigured && !statuses.giteaBaseUrl
                     ? t(
                         'settings.integrations.gitea.tokenNeedsServerUrlMessage',
-                        '<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Orca only sends your token to your Gitea host.',
+                        '<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set the <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> environment variable) so Orca only sends your token to your Gitea host.',
                         GITEA_ENV_NAMES
                       )
                     : t(
                         'settings.integrations.gitea.configureServerUrlMessage',
-                        'Public repositories are detected from their git remote. Set <tokenEnv>{{tokenEnv}}</tokenEnv> and enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) for private repositories.',
+                        'Entering the Gitea server URL below only connects public repositories. For private repositories or creating pull requests, set the <tokenEnv>{{tokenEnv}}</tokenEnv> OS environment variable separately and restart Orca (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).',
                         GITEA_ENV_NAMES
                       )
                 }
@@ -123,10 +137,15 @@ export function GiteaIntegrationCard({
                 'No Gitea server answered at {{url}}. Check that the address is right and the server is on.',
                 { url: statuses.giteaBaseUrl?.replace(/\/api\/v1$/i, '') ?? '' }
               )
+            ) : statuses.giteaAuthFailure === 'forbidden' ? (
+              t(
+                'settings.integrations.gitea.permissionDeniedMessage',
+                'Your Gitea token was accepted, but it does not have enough permissions (403). Check your repository permissions and token scope.'
+              )
             ) : (
               t(
                 'auto.components.settings.token.source.control.integration.cards.19fb419c12',
-                'Gitea credentials are configured but could not authenticate. Check the token, API base URL, and repository permissions, then restart Orca if environment variables changed.'
+                'Gitea could not verify your token (401). Check the ORCA_GITEA_TOKEN OS environment variable and server URL, then restart Orca.'
               )
             )}
           </p>

@@ -52,7 +52,7 @@ function getAgentCoverageSummary(
   if (totalCount === 0) {
     return t(
       'auto.components.settings.OrchestrationSkillAgentCoverage.noAgents',
-      'No agent CLIs detected on PATH. Install agents in Settings → Agents, then re-check.'
+      'No installed agents were found on this computer. Install Claude Code or OpenCode using the company-provided installer, then check again.'
     )
   }
   if (fullCoverage) {

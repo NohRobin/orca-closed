@@ -8,5 +8,6 @@ export type PreflightStatus = {
     baseUrlFromEnv?: boolean
     tokenConfigured: boolean
     unreachable?: boolean
+    authFailure?: 'unauthorized' | 'forbidden'
   }
 }

@@ -80,7 +80,7 @@ export function OpenAiTranscriptionKeyDialog({
           <Lock className="size-3 shrink-0" />
           {t(
             'auto.components.settings.OpenAiTranscriptionKeyDialog.d246b2bdb3',
-            'Local runtime keys are stored in ~/.orca using Electron encrypted storage when available.'
+            'API keys are only saved to disk when OS encryption is available; otherwise they stay in memory for this session only.'
           )}
         </p>
         <DialogFooter>

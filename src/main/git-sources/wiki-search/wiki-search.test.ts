@@ -519,6 +519,29 @@ it("deletes a removed repository's index", async () => {
   await vi.waitFor(() => expect(readdirSync(indexFolder)).toEqual([]))
 })
 
+it('keeps wiki search model in memory only when OS encryption is unavailable without writing plaintext to disk', async () => {
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const keyFile = join(base, '.orca', 'wiki-search-model.enc')
+  setSecretStore({
+    ...secretStore,
+    isEncryptionAvailable: () => false
+  })
+  try {
+    await register(PAGES)
+    expect(await saveWikiSearch(model())).toBeNull()
+    expect(existsSync(keyFile)).toBe(false)
+    expect(await wikiSearchStatus()).toMatchObject({
+      settings: { baseUrl: url, model: 'test-model', hasApiKey: true },
+      sessionOnly: true
+    })
+    await settled()
+    expect(await searchGitWikis('새 버전 출시는 언제?')).toMatchObject({ method: 'semantic' })
+  } finally {
+    setSecretStore(secretStore)
+    warnSpy.mockRestore()
+  }
+})
+
 // Windows refuses to replace, write or delete what a scanner or a backup holds open.
 describe.runIf(process.platform === 'win32')('an index file another program holds', () => {
   const entry = (digit: string) => ({

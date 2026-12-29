@@ -103,15 +103,20 @@ export function nativeChatSetupAction(
   if (install && kind === 'cliMissing') {
     return {
       label:
-        install.phase === 'install'
-          ? t('components.native-chat.install.cliInstall', 'Install')
+        install.phase === 'open-location'
+          ? t('components.native-chat.install.openInstallerLocation', 'Open installer location')
           : t('components.native-chat.install.cliRecheck', 'Check again'),
       primary: true,
       disabled: install.busy,
       onClick: install.run
     }
   }
-  if (kind === 'agentCommandNotRunnable') {
+  if (
+    kind === 'agentCommandNotRunnable' ||
+    kind === 'notSignedIn' ||
+    kind === 'claudeAccountFolderMissing' ||
+    kind === 'modelNotSelected'
+  ) {
     return { ...openAgentSettingsAction(setup?.host, t), primary: true }
   }
   return undefined

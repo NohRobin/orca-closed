@@ -1683,7 +1683,7 @@
       "defaultSurfaceSetAllTerminal": "Tümünü Terminal yap",
       "modelListFallback": "Yerleşik liste. Orca bu ana makineden model listesi alamadı.",
       "chatUnavailableOnWindows": "{{value0}} Chat henüz Windows'ta kullanılamıyor, bu nedenle {{value0}} bu ana makinede bir terminalde açılır. macOS veya Linux ana makinesindeki sohbetler çalışmaya devam eder.",
-      "undetectedCommandHint": "{{agent}} PATH içinde değilse bu ana makinedeki yürütülebilir dosyanın tam yolunu girin.",
+      "undetectedCommandHint": "{{agent}} bu bilgisayarda zaten kuruluysa tam program yolunu buraya girin.",
       "chatCommandTerminalOnly": "Komut yalnızca CLI'daki {{agent}} için geçerlidir. Sohbetler {{agent}} aracını {{command}} ile başlatır.",
       "permissionModeSurfaceDifference": "Terminaller {{terminal}} modunu, yeni sohbetler {{mode}} modunu kullanır.",
       "choiceChipRemove": "{{flag}} seçeneğini kaldır",
@@ -2779,8 +2779,8 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> ayarlanmış. Orca'nın belirtecinizi yalnızca Gitea ana makinenize göndermesi için aşağıya Gitea sunucunuzun URL'sini girin (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> değişkenini ayarlayın).",
-        "configureServerUrlMessage": "Herkese açık repository'ler, kendi Git remote'ları üzerinden algılanır. Özel repository'ler için <tokenEnv>{{tokenEnv}}</tokenEnv> değişkenini ayarlayın ve aşağıya Gitea sunucunuzun URL'sini girin (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> değişkenini ayarlayın).",
+        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> ayarlandı. Orca’nın belirtecinizi yalnızca Gitea sunucunuza göndermesi için aşağıya Gitea sunucu URL’sini girin (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> ortam değişkenini ayarlayın).",
+        "configureServerUrlMessage": "Aşağıya yalnızca Gitea sunucu URL’sini girmek sadece herkese açık depoları bağlar. Özel depolar veya çekme istekleri oluşturmak için <tokenEnv>{{tokenEnv}}</tokenEnv> işletim sistemi ortam değişkenini ayrıca ayarlayın ve Orca’yı yeniden başlatın (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> ayarlayın).",
         "invalidServerUrl": "Geçerli bir http:// veya https:// Gitea sunucu URL’si girin.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea sunucu URL’si",
@@ -2791,7 +2791,9 @@
         "loadFailed": "Bu ana bilgisayar için kayıtlı Gitea sunucu URL’si yüklenemedi.",
         "retryLoad": "Yeniden dene",
         "unreachable": "Bağlanılamıyor",
-        "unreachableMessage": "{{url}} adresinde hiçbir Gitea sunucusu yanıt vermedi. Adresin doğru ve sunucunun açık olduğunu kontrol edin."
+        "unreachableMessage": "{{url}} adresinde hiçbir Gitea sunucusu yanıt vermedi. Adresin doğru ve sunucunun açık olduğunu kontrol edin.",
+        "serverUrlOnlyNeedsToken": "Yalnızca sunucu URL’si kaydedildi. Özel depolar veya çekme istekleri oluşturmak için ayrıca <tokenEnv>{{tokenEnv}}</tokenEnv> işletim sistemi ortam değişkenini ayarlayın ve Orca’yı yeniden başlatın.",
+        "permissionDeniedMessage": "Gitea belirteciniz kabul edildi ancak yeterli izne sahip değil (403). Depo izinlerinizi ve belirteç kapsamını kontrol edin."
       }
     },
     "deleteAccount": {
@@ -3066,6 +3068,12 @@
         "readFailed": "Yapılandırma okunamadı: {{message}}",
         "readFileFallback": "Yapılandırma dosyası okunamadı"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için ayarlar ve API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
+    },
+    "credentials": {
+      "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için bu API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
     }
   },
   "menu": {
@@ -8795,7 +8803,7 @@
           "05f5c5ab50": "Ajan yanıt bekliyor"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Yerel çalışma zamanı anahtarları, mevcut olduğunda Electron şifreli depolama kullanılarak ~/.orca içinde saklanır.",
+          "d246b2bdb3": "API anahtarları yalnızca işletim sistemi şifrelemesi kullanılabildiğinde diske kaydedilir; aksi halde yalnızca bu oturum boyunca bellekte tutulur.",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API anahtarı yapılandırıldı",
           "07ed3e512e": "Ses, yalnızca bir OpenAI konuşma modeli seçildiğinde OpenAI'ye gönderilir.",
@@ -8858,7 +8866,7 @@
           "ffe13e36fb": "Eksik",
           "1e8f8d8fae": "Hazır",
           "checking": "Yüklü ajanlar ve beceri yolları kontrol ediliyor…",
-          "noAgents": "PATH üzerinde hiçbir ajan CLI'si algılanmadı. Ayarlar → Ajanlar bölümünden ajanları yükleyin, ardından yeniden kontrol edin.",
+          "noAgents": "Bu bilgisayarda kurulu ajan bulunamadı. Şirketin sağladığı yükleyici ile Claude Code veya OpenCode kurun ve tekrar kontrol edin.",
           "fullCoverage_one": "Algılanan 1 ajanda bu beceri var.",
           "fullCoverage_other": "Algılanan {{value0}} ajanın tamamında bu beceri var.",
           "noCoverage": "Yukarıdaki beceriyi yükleyin, ardından yeniden kontrol edin.",
@@ -11390,7 +11398,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "Yeniden kontrol et",
-                  "19fb419c12": "Gitea kimlik bilgileri yapılandırılmış ancak kimlik doğrulanamadı. Belirteci, API temel URL'sini ve repository izinlerini kontrol edin, ardından ortam değişkenleri değiştiyse Orca'yı yeniden başlatın.",
+                  "19fb419c12": "Gitea belirtecinizi doğrulayamadı (401). ORCA_GITEA_TOKEN işletim sistemi ortam değişkenini ve sunucu URL’sini kontrol edin, ardından Orca’yı yeniden başlatın.",
                   "0613928cb3": "Gitea durumu bu çalışma zamanında henüz kullanılamıyor.",
                   "05863d2599": "Gitea REST API üzerinden pull request'ler ve commit durumları.",
                   "52f75876be": "Tespit edilen repository'ler için pull request'ler ve commit durumları",
@@ -14650,13 +14658,13 @@
         "AgentStep": {
           "e6a369bd04": "Popüler ajanlar",
           "d7b3ef168b": "Sisteminizde algılandı",
-          "1eee1c7bd8": "PATH'inizde algılanan ajan yok. Daha sonra kurmak için bir tane seçin veya boş bir terminalle devam edin.",
+          "1eee1c7bd8": "Bu bilgisayarda henüz kurulu ajan bulunamadı. Şirketin sağladığı yükleyici ile kurmak için bir ajan seçin veya boş bir terminal ile devam edin.",
           "hideAgents": "Ajanları gizle",
           "yoloModeLabel": "Yolo modu",
           "yoloPermissionsDescription": "Ajanlar sormadan komut çalıştırır ve dosyaları düzenler; bazıları da korumalı alanlarını atlar. Yalnızca güvendiğiniz projelerde kullanın.",
           "showMoreAgents_other": "{{count}} ajan daha göster →",
           "showMoreAgents_one": "{{count}} ajan daha göster →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> henüz PATH'inizde yok. Orca bunu varsayılan olarak ayarlayacak; istediğiniz zaman kurabilirsiniz.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> bu bilgisayarda henüz kurulu değil. Orca bunu varsayılan olarak ayarlayacak ve istediğiniz zaman şirket yükleyicisinden kurabileceksiniz.",
           "showMoreAgents": "{{value0}} ajan daha göster →"
         },
         "NotificationStep": {
@@ -18280,7 +18288,7 @@
         "terminalAgents": "Terminalde kullanılabilen ajanlar",
         "agentsOpenIn": "Ajanların açılacağı yer",
         "terminalUi": "Terminal arayüzü",
-        "noAgentsForChat": "<em>PATH üzerinde hiçbir ajan bulunamadı.</em> Sohbet arayüzü şu ajanlarla çalışır: {{agents}}. Birini kurun veya şimdi devam edip daha sonra bir ajan ekleyin.",
+        "noAgentsForChat": "<em>Bu bilgisayarda kurulu ajan bulunamadı.</em> Sohbet arayüzü {{agents}} ile çalışır. Şirket yükleyicisiyle birini kurun veya devam edip daha sonra kurun.",
         "noChatAgentsDetected": "<em>Ajanlarınızın hiçbiri sohbet arayüzünü desteklemiyor.</em> Hepsi terminalde açılacağı için Terminal seçeneği daha uygun.",
         "opensInTerminalFit": "<em>{{agent}} terminalde açılır</em>; bu yüzden Terminal seçeneği daha uygun.",
         "useTerminalInstead": "Bunun yerine terminali kullan",
@@ -18324,10 +18332,15 @@
     "native-chat": {
       "install": {
         "checking": "{{agent}} ajanının bu ana makinede hazır olup olmadığı denetleniyor…",
-        "cliInstall": "Yükle",
         "cliRecheck": "Yeniden kontrol et",
         "openAgentSettings": "Ayarları aç",
-        "cliRecheckFailed": "Bu bilgisayarda kurulu ajanlar denetlenemedi. Yeniden deneyin."
+        "cliRecheckFailed": "Bu bilgisayarda kurulu ajanlar denetlenemedi. Yeniden deneyin.",
+        "openInstallerLocation": "Yükleyici konumunu aç",
+        "installerLocationOpened": "Dahili yükleyici konumu açıldı. Kurulumdan sonra Tekrar kontrol et düğmesine tıklayın.",
+        "installerFileRevealed": "Yükleyiciyi içeren klasör açıldı. Kendiniz çalıştırıp kurduktan sonra Tekrar kontrol et düğmesine tıklayın.",
+        "installerExternalBlocked": "Yapılandırılan yükleyici konumu dahili bir adres olmadığı için Orca tarafından açılmadı. Yöneticinizden şirket yükleyicisini alıp kurun ve Tekrar kontrol et düğmesine tıklayın.",
+        "installerNotFound": "Yapılandırılan yükleyici konumu bulunamadı. Yöneticinizden şirket yükleyicisini alıp kurun ve Tekrar kontrol et düğmesine tıklayın.",
+        "installerOpenFailed": "Yapılandırılan yükleyici konumu açılamadı. Yöneticinizden şirket yükleyicisini alıp kurun ve Tekrar kontrol et düğmesine tıklayın."
       },
       "reasoning": "Akıl yürütme",
       "failureWords": {
@@ -18343,10 +18356,10 @@
         "startTimedOut": "{{agent}} başlatılırken zaman aşımı oluştu ({{seconds}} saniye boyunca {{method}} için yanıt alınamadı).",
         "startTimedOutKeepsHappening": "Bu durum tekrarlanıyorsa bu sohbetin çalıştığı bilgisayar aşırı yük altında olabilir.",
         "notSignedIn": "{{agent}} oturum açmamış.",
-        "claudeSystemNotSignedIn": "Claude oturumu açık değil. `{{loginCommand}}` komutunu çalıştırın veya Claude Hesapları ayarlarından bir hesap seçin.",
-        "claudeManagedNotSignedIn": "Bu Claude hesabında oturum açık değil. Claude Hesapları ayarlarından yeniden oturum açın.",
-        "cliMissing": "Bu sohbetin çalıştığı bilgisayarda {{agent}} bulunamadı. Yükleyin veya Ayarlar → Ajanlar bölümündeki Komut ayarını kontrol edin.",
-        "cliMissingInWslDistro": "{{agent}}, {{distro}} WSL dağıtımında yüklü değil. {{distro}} içine yükleyin veya Ayarlar → Ajanlar bölümündeki Komut ayarını kontrol edin.",
+        "claudeSystemNotSignedIn": "Claude Code, harici hesap oturumu yerine dahili model yapılandırması gerektirir. ANTHROPIC_BASE_URL ve ANTHROPIC_AUTH_TOKEN değerlerini (veya ~/.claude/settings.json dosyasını) şirket model sunucunuza ayarlayıp tekrar deneyin.",
+        "claudeManagedNotSignedIn": "Claude Code, harici hesap oturumu yerine dahili model yapılandırması gerektirir. ANTHROPIC_BASE_URL ve ANTHROPIC_AUTH_TOKEN değerlerini (veya ~/.claude/settings.json dosyasını) şirket model sunucunuza ayarlayıp tekrar deneyin.",
+        "cliMissing": "{{agent}} bu bilgisayarda kurulu değil. Şirketin sağladığı yükleyici ile kurup Tekrar kontrol et düğmesine tıklayın veya Ayarlar → Ajanlar bölümünden yolunu belirtin.",
+        "cliMissingInWslDistro": "{{agent}} WSL ({{distro}}) içinde kurulu değil. {{distro}} içine şirket yükleyicisiyle kurup Tekrar kontrol et düğmesine tıklayın veya Ayarlar → Ajanlar bölümünden yolunu belirtin.",
         "signInFirst": "Önce oturum açın.",
         "signInThenRunCommand": "Oturum açıp /{{command}} komutunu yeniden çalıştırın.",
         "signInThenSend": "Oturum açıp mesajınızı yeniden gönderin.",
@@ -18441,14 +18454,14 @@
         "argumentsMultipleValues": "Kayıtlı Argümanlar içinde {{option}} için birden fazla değer var.",
         "argumentsPositionalPrompt": "Kayıtlı Argümanlar bir istem içeriyor.",
         "editSavedArguments": "Bunları Ayarlar > Ajanlar > Argümanlar bölümünden düzenleyin.",
-        "agentCommandNotSignedIn": "Bu sohbetin çalıştığı bilgisayarda `{{loginCommand}}` komutuyla {{agent}} oturumu açın.",
-        "interactiveAgentNotSignedIn": "Bu sohbetin çalıştığı bilgisayarda `{{loginCommand}}` komutunu çalıştırıp `{{slashCommand}}` komutunu kullanarak {{agent}} oturumu açın.",
-        "agentNotSignedIn": "{{agent}} oturumu açın.",
+        "agentCommandNotSignedIn": "{{agent}}, harici hesap oturumu yerine dahili model yapılandırması gerektirir. opencode.json veya Ayarlar → Ajanlar bölümünde şirket model sunucunuzu ve anahtarınızı yapılandırıp tekrar deneyin.",
+        "interactiveAgentNotSignedIn": "{{agent}}, harici hesap oturumu yerine dahili model yapılandırması gerektirir. Ayarlar → Ajanlar bölümünden şirket model sunucunuzu yapılandırıp tekrar deneyin.",
+        "agentNotSignedIn": "{{agent}}, harici hesap oturumu yerine dahili model yapılandırması gerektirir. Ayarlar → Ajanlar bölümünden şirket model sunucunuzu yapılandırıp tekrar deneyin.",
         "thenSendAgain": "Ardından mesajınızı yeniden gönderin.",
         "runCommandWhenDone": "Tamamlandığında /{{command}} komutunu çalıştırın.",
         "commandAfterAnswer": "Ajanın sorusuna veya onay isteğine yanıt verin, ardından /{{command}} komutunu çalıştırın.",
         "modelUnavailableUpdate": "{{agent}}, {{detail}} modelini kullanamadı. Yeniden başlatmadan sonra korumak için {{agent}} uygulamasını {{minimumVersion}} veya üzerine güncelleyin ya da başka bir model seçip yeniden gönderin.",
-        "modelNotSelected": "{{agent}} için seçili bir model yok. Model seçimini ve {{agent}} oturumunu kontrol edip yeniden gönderin.",
+        "modelNotSelected": "{{agent}} için seçili model yok. Dahili model yapılandırmanızı kontrol edip tekrar gönderin.",
         "pluginInputRequired": "{{agent}} durdu çünkü \"{{plugin}}\" eklentisi bir terminal bölmesinde girdi bekliyor. Sohbet oturumları için eklentiyi devre dışı bırakın veya görevi bir {{agent}} terminalinde çalıştırın.",
         "forkOriginalMissing": "{{agent}} bu yanıtı asıl sohbette bulamadı. Asıl sohbeti açıp oradan dallandırın.",
         "forkOriginalUnavailable": "{{agent}} bu yanıtı asıl sohbette dallandıramıyor. Asıl sohbeti açıp oradan dallandırın.",
@@ -22121,8 +22134,8 @@
       "status": "PR #{{number}} bağlantısı kaldırıldı"
     },
     "createReviewFailure": {
-      "authRequiredGitea": "Gitea için kimlik doğrulaması yapılmamış. Sonraki adım: bu ortamda Ayarlar > Entegrasyonlar bölümünden ORCA_GITEA_TOKEN değerini ve Gitea sunucu URL'nizi (veya ORCA_GITEA_API_BASE_URL) ayarlayın.",
-      "signInHintGitea": "Ayarlar > Entegrasyonlar bölümünden ORCA_GITEA_TOKEN değerini ve Gitea sunucu URL'nizi ayarlayın",
+      "authRequiredGitea": "Gitea belirtecinizi doğrulayamadı. ORCA_GITEA_TOKEN işletim sistemi ortam değişkenini ayarlayın, Ayarlar > Entegrasyonlar bölümüne Gitea sunucu URL’sini girin (veya ORCA_GITEA_API_BASE_URL ayarlayın) ve Orca’yı yeniden başlatın.",
+      "signInHintGitea": "ORCA_GITEA_TOKEN işletim sistemi ortam değişkenini ayarlayın, Ayarlar > Entegrasyonlar bölümüne Gitea sunucu URL’sini girin ve Orca’yı yeniden başlatın",
       "dirty": "{{reviewLabel}} oluşturmadan önce yerel değişiklikleri commit'leyin veya atın.",
       "detachedHead": "{{reviewLabel}} oluşturmadan önce bir branch'e geçin.",
       "defaultBranch": "{{reviewLabel}} oluşturmadan önce bir özellik branch'i seçin.",
@@ -22166,7 +22179,8 @@
         "stackRegistrationFailed": "Pull request oluşturuldu, ancak GitHub bunu yığına ekleyemedi. Yığın kaydını tamamlamak için yeniden deneyin."
       },
       "baseHeadTitleRequired": "temel branch, head branch ve başlık gereklidir.",
-      "baseAndTitleRequired": "temel dal ve başlık gereklidir."
+      "baseAndTitleRequired": "temel dal ve başlık gereklidir.",
+      "permissionDenied": "bu depoda {{reviewLabel}} oluşturma izniniz yok. Depo izinlerinizi ve belirteç kapsamını kontrol edin."
     },
     "model": {
       "auto": "Otomatik",
@@ -25191,9 +25205,7 @@
       "wslNoAgent": {
         "field": "{{distro}} içinde ajan yok",
         "title": "{{distro}} içine bir ajan yükleyin",
-        "body": "Windows'a yüklenen ajanlar WSL içinde çalışamaz. Dağıtıma bir ajan yükleyip oturum açın; ajan burada görünür.",
-        "copied": "Kopyalandı",
-        "copy": "Kopyala",
+        "body": "Windows üzerinde kurulu ajanlar WSL içinde çalışamaz. Dağıtım içine şirket yükleyicisiyle Claude Code veya OpenCode kurun, dahili modeli yapılandırın ve Tekrar kontrol et düğmesine tıklayın.",
         "checkAgain": "Yeniden kontrol et",
         "checking": "Yeniden kontrol ediliyor…"
       },

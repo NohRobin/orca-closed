@@ -637,7 +637,7 @@
       "defaultSurfaceSetAllTerminal": "全部设为终端",
       "modelListFallback": "内置列表。Orca 无法从此主机获取模型列表",
       "chatUnavailableOnWindows": "{{value0}} 聊天暂不支持 Windows，因此 {{value0}} 会在此主机的终端中打开。macOS 或 Linux 主机上的聊天仍可正常使用",
-      "undetectedCommandHint": "如果 {{agent}} 不在 PATH 中，请输入其在此主机上的可执行文件完整路径。",
+      "undetectedCommandHint": "如果此电脑已安装 {{agent}}，请在此输入其完整程序路径。",
       "chatCommandTerminalOnly": "命令仅影响 CLI 中的 {{agent}}。聊天通过 {{command}} 启动 {{agent}}。",
       "permissionMixed": "混合",
       "choiceChipRemove": "移除 {{flag}}",
@@ -1736,15 +1736,17 @@
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea 服务器 URL",
         "saveServerUrl": "保存",
-        "tokenNeedsServerUrlMessage": "已设置 <tokenEnv>{{tokenEnv}}</tokenEnv>。请在下方输入你的 Gitea 服务器 URL（或设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>），以确保 Orca 仅将令牌发送到你的 Gitea 主机。",
-        "configureServerUrlMessage": "公开仓库会通过其 Git 远程地址自动检测。对于私有仓库，请设置 <tokenEnv>{{tokenEnv}}</tokenEnv> 并在下方输入你的 Gitea 服务器 URL（或设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>）。",
+        "tokenNeedsServerUrlMessage": "已设置 <tokenEnv>{{tokenEnv}}</tokenEnv>。请在下方输入您的 Gitea 服务器 URL（或设置环境变量 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>），以便 Orca 仅向该 Gitea 主机发送令牌。",
+        "configureServerUrlMessage": "仅在下方输入 Gitea 服务器 URL 只能连接公开仓库。如需访问私有仓库或创建拉取请求，请另行设置操作系统环境变量 <tokenEnv>{{tokenEnv}}</tokenEnv> 并重启 Orca（也可通过 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> 设置服务器地址）。",
         "saveFailed": "保存 Gitea 服务器 URL 失败。",
         "envOverrideNotice": "当前环境已设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>，将覆盖“设置”中保存的 URL。",
         "remoteHostUnsupported": "请更新此主机上的 Orca 或设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> 以配置 Gitea 服务器 URL。",
         "loadFailed": "无法加载此主机保存的 Gitea 服务器 URL。",
         "retryLoad": "重试",
         "unreachable": "无法连接",
-        "unreachableMessage": "{{url}} 上没有 Gitea 服务器响应。请检查地址是否正确以及服务器是否已启动。"
+        "unreachableMessage": "{{url}} 上没有 Gitea 服务器响应。请检查地址是否正确以及服务器是否已启动。",
+        "serverUrlOnlyNeedsToken": "当前仅保存了服务器地址。如需访问私有仓库或创建拉取请求，请另行设置操作系统环境变量 <tokenEnv>{{tokenEnv}}</tokenEnv> 并重启 Orca。",
+        "permissionDeniedMessage": "Gitea 令牌已通过验证，但权限不足 (403)。请检查仓库权限和令牌范围。"
       }
     },
     "keepAwake": {
@@ -2022,6 +2024,12 @@
         "readFailed": "无法读取配置：{{message}}",
         "readFileFallback": "无法读取配置文件"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "操作系统加密不可用，因此设置和 API 密钥未保存到磁盘。它们仅在 Orca 运行期间有效，重启后需要重新输入。"
+    },
+    "credentials": {
+      "sessionOnlyNotice": "操作系统加密不可用，因此该 API 密钥未保存到磁盘。它仅在 Orca 运行期间有效，重启后需要重新输入。"
     }
   },
   "menu": {
@@ -7679,7 +7687,7 @@
           "05f5c5ab50": "智能体需要输入"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "本地运行时密钥使用 Electron 加密存储(如果可用)存储在 ~/.orca 中",
+          "d246b2bdb3": "仅在操作系统加密可用时才会将 API 密钥保存到磁盘；否则仅在本次会话中保留在内存中。",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API 密钥已配置",
           "07ed3e512e": "仅当选择 OpenAI 语音模型时，音频才会发送到 OpenAI",
@@ -7742,7 +7750,7 @@
           "ffe13e36fb": "缺失",
           "1e8f8d8fae": "就绪",
           "checking": "正在检查已安装的智能体和技能路径…",
-          "noAgents": "PATH 上未检测到智能体 CLI，请在 设置 → 智能体 中安装，然后重新检查",
+          "noAgents": "未在此电脑上找到已安装的代理。请使用公司提供的安装包安装 Claude Code 或 OpenCode 后重新检查。",
           "fullCoverage_one": "检测到的 1 个智能体已具备该技能",
           "fullCoverage_other": "检测到的 {{value0}} 个智能体均已具备该技能",
           "noCoverage": "请先安装上方技能，然后重新检查",
@@ -10319,7 +10327,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "重新检查",
-                  "19fb419c12": "Gitea 凭据已配置但无法通过身份验证，请检查 token、API 基础 URL 和仓库权限，如果环境变量已更改，请重启 Orca",
+                  "19fb419c12": "Gitea 无法验证您的令牌 (401)。请检查操作系统环境变量 ORCA_GITEA_TOKEN 和服务器 URL，然后重启 Orca。",
                   "0613928cb3": "此运行时暂不支持 Gitea 状态",
                   "05863d2599": "通过 Gitea REST API 获取拉取请求和提交状态",
                   "52f75876be": "已检测仓库的拉取请求和提交状态",
@@ -13591,12 +13599,12 @@
         "AgentStep": {
           "e6a369bd04": "热门智能体",
           "d7b3ef168b": "在系统中已检测",
-          "1eee1c7bd8": "PATH 中未检测到智能体，可选择一个稍后安装，或使用空白终端继续",
+          "1eee1c7bd8": "此电脑上尚未找到已安装的代理。请选择一个代理并使用公司提供的安装包安装，或使用空白终端继续。",
           "hideAgents": "隐藏智能体",
           "yoloModeLabel": "Yolo 模式",
           "yoloPermissionsDescription": "智能体会在不询问的情况下运行命令和编辑文件，部分智能体还会绕过沙箱，仅在你信任的项目中使用",
           "showMoreAgents_other": "再显示 {{count}} 个智能体 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未添加到 PATH。Orca 会将其设为默认，你可以随时安装",
+          "agentNotOnPath": "<agent>{{agent}}</agent> 尚未安装在此电脑上。Orca 会将其设为默认智能体，您随时可以使用公司安装包进行安装。",
           "showMoreAgents": "显示另外 {{value0}} 个智能体→",
           "showMoreAgents_one": "再显示 {{count}} 个智能体 →"
         },
@@ -17172,10 +17180,15 @@
     "native-chat": {
       "install": {
         "checking": "正在检查 {{agent}} 是否已在此主机上就绪…",
-        "cliInstall": "安装",
         "cliRecheck": "再次检查",
         "openAgentSettings": "打开设置",
-        "cliRecheckFailed": "无法检查此主机上已安装的智能体，请重试"
+        "cliRecheckFailed": "无法检查此主机上已安装的智能体，请重试",
+        "openInstallerLocation": "打开安装包位置",
+        "installerLocationOpened": "已打开内部安装包位置。安装完成后，请点击“重新检查”。",
+        "installerFileRevealed": "已打开包含安装包的文件夹。请手动运行安装，然后点击“重新检查”。",
+        "installerExternalBlocked": "配置的安装包位置不是内部地址，因此 Orca 未打开它。请向管理员获取公司安装包并安装，然后点击“重新检查”。",
+        "installerNotFound": "找不到配置的安装包位置。请向管理员获取公司安装包并安装，然后点击“重新检查”。",
+        "installerOpenFailed": "无法打开配置的安装包位置。请向管理员获取公司安装包并安装，然后点击“重新检查”。"
       },
       "reasoning": "推理",
       "contextMenu": {
@@ -17199,10 +17212,10 @@
         "startTimedOut": "{{agent}} 启动时间过长（{{seconds}} 秒后 {{method}} 仍无响应）",
         "startTimedOutKeepsHappening": "如果此问题持续出现，运行此聊天的计算机可能负载过重",
         "notSignedIn": "{{agent}} 尚未登录",
-        "claudeSystemNotSignedIn": "Claude 尚未登录，请运行 `{{loginCommand}}`，或在 Claude 账户设置中选择账户",
-        "claudeManagedNotSignedIn": "此 Claude 账户尚未登录，请在 Claude 账户设置中重新登录",
-        "cliMissing": "在运行此聊天的计算机上找不到 {{agent}}，请安装它，或检查设置 → 智能体中的命令",
-        "cliMissingInWslDistro": "WSL 发行版 {{distro}} 中未安装 {{agent}}。请在 {{distro}} 中安装它，或检查设置 → 智能体中的命令",
+        "claudeSystemNotSignedIn": "Claude Code 需要配置内部模型，而非登录外部账号。请将环境变量 ANTHROPIC_BASE_URL 和 ANTHROPIC_AUTH_TOKEN（或 ~/.claude/settings.json）指向公司模型服务器后重试。",
+        "claudeManagedNotSignedIn": "Claude Code 需要配置内部模型，而非登录外部账号。请将环境变量 ANTHROPIC_BASE_URL 和 ANTHROPIC_AUTH_TOKEN（或 ~/.claude/settings.json）指向公司模型服务器后重试。",
+        "cliMissing": "此电脑尚未安装 {{agent}}。请使用公司提供的安装包安装后点击“重新检查”，或在设置 → 代理中指定其路径。",
+        "cliMissingInWslDistro": "WSL ({{distro}}) 中未安装 {{agent}}。请在 {{distro}} 内使用公司提供的安装包安装后点击“重新检查”，或在设置 → 代理中指定其路径。",
         "signInFirst": "请先登录",
         "signInThenRunCommand": "请登录，然后重新运行 /{{command}}",
         "signInThenSend": "请登录，然后重新发送你的消息",
@@ -17231,7 +17244,7 @@
         "providerExitedAnswer": "{{agent}} 已停止，因此你的回答未发送，发送消息以继续",
         "modelUnavailable": "{{agent}} 无法使用 {{detail}}。请选择其他模型并重新发送",
         "modelUnavailableUpdate": "{{agent}} 无法使用 {{detail}}。请将 {{agent}} 更新到 {{minimumVersion}} 或更高版本，以便重启后继续使用；或者选择其他模型并重新发送",
-        "modelNotSelected": "{{agent}} 没有选择模型。请检查模型选择和 {{agent}} 登录状态，然后重新发送",
+        "modelNotSelected": "{{agent}} 未选择模型。请检查内部模型配置后重新发送。",
         "providerRejected": "{{agent}} 未接受此消息",
         "providerRejectedQuoted": "{{agent}} 未接受此消息：{{detail}}",
         "attachmentEmpty": "此消息中的一张图片为空，因此消息未发送",
@@ -17293,9 +17306,9 @@
         "usageLimitSendAfterReset": "重置后发送消息即可继续",
         "previousExitUnverifiable": "无法停止之前的 {{agent}}",
         "sessionNotRestored": "{{agent}} 无法重新打开之前的会话，因此此聊天将在新会话中继续，{{agent}} 不记得之前的消息",
-        "agentCommandNotSignedIn": "请在运行此聊天的电脑上使用 `{{loginCommand}}` 登录 {{agent}}",
-        "interactiveAgentNotSignedIn": "请在运行此聊天的电脑上启动 `{{loginCommand}}` 并使用 `{{slashCommand}}` 登录 {{agent}}",
-        "agentNotSignedIn": "请登录 {{agent}}",
+        "agentCommandNotSignedIn": "{{agent}} 需要内部模型配置，而非外部账号登录。请在 opencode.json 或设置 → 代理中配置公司模型服务器和密钥后重试。",
+        "interactiveAgentNotSignedIn": "{{agent}} 需要内部模型配置，而非外部账号登录。请在设置 → 代理中配置公司模型服务器后重试。",
+        "agentNotSignedIn": "{{agent}} 需要内部模型配置，而非外部账号登录。请在设置 → 代理中配置公司模型服务器后重试。",
         "thenSendAgain": "然后再次发送消息",
         "runCommandWhenDone": "完成后再运行 /{{command}}",
         "commandAfterAnswer": "请先回答智能体的问题或审批，然后再运行 /{{command}}",
@@ -19575,7 +19588,7 @@
         "terminalAgents": "可作为终端智能体使用",
         "agentsOpenIn": "智能体打开方式",
         "terminalUi": "终端界面",
-        "noAgentsForChat": "<em>未在 PATH 中找到智能体</em>，聊天界面支持 {{agents}}，可安装其中一个，或先继续，稍后再添加智能体",
+        "noAgentsForChat": "<em>未在此电脑上找到已安装的代理。</em>聊天界面支持 {{agents}}。请使用公司提供的安装包安装，或先继续稍后再安装。",
         "noChatAgentsDetected": "<em>你的智能体都不支持聊天界面</em>，它们都会在终端中打开，因此更适合选择终端",
         "opensInTerminalFit": "<em>{{agent}} 会在终端中打开</em>，因此更适合选择终端",
         "useTerminalInstead": "改用终端",
@@ -22111,8 +22124,8 @@
       "unstagedFilesIncludingUntrackedDescription_one": "这将还原未暂存的更改，并永久删除这 {{count}} 个文件中的任何未跟踪文件。此操作无法撤销。"
     },
     "createReviewFailure": {
-      "authRequiredGitea": "Gitea 未通过身份验证。下一步：在此环境中设置 ORCA_GITEA_TOKEN，并在「设置 > 集成」中设置你的 Gitea 服务器 URL（或设置 ORCA_GITEA_API_BASE_URL）。",
-      "signInHintGitea": "在「设置 > 集成」中设置 ORCA_GITEA_TOKEN 和你的 Gitea 服务器 URL",
+      "authRequiredGitea": "Gitea 无法验证您的令牌。请在操作系统环境变量中设置 ORCA_GITEA_TOKEN，在设置 > 集成中输入 Gitea 服务器 URL（或设置 ORCA_GITEA_API_BASE_URL），然后重启 Orca。",
+      "signInHintGitea": "请在操作系统环境变量中设置 ORCA_GITEA_TOKEN，在设置 > 集成中输入 Gitea 服务器 URL，然后重启 Orca",
       "dirty": "请在创建 {{reviewLabel}} 之前提交或放弃本地更改",
       "detachedHead": "请在创建 {{reviewLabel}} 之前切换到某个分支",
       "defaultBranch": "请在创建 {{reviewLabel}} 之前选择功能分支",
@@ -22156,7 +22169,8 @@
         "stackRegistrationFailed": "PR 已创建，但 GitHub 无法将其添加到堆栈。请重试以完成堆栈注册"
       },
       "baseHeadTitleRequired": "必须提供基础分支、源分支和标题",
-      "baseAndTitleRequired": "必须提供基础分支和标题。"
+      "baseAndTitleRequired": "必须提供基础分支和标题。",
+      "permissionDenied": "您没有在此仓库创建 {{reviewLabel}} 的权限。请检查仓库权限和令牌范围。"
     },
     "model": {
       "auto": "自动",
@@ -25340,9 +25354,7 @@
       "wslNoAgent": {
         "field": "{{distro}} 中没有智能体",
         "title": "在 {{distro}} 中安装智能体",
-        "body": "安装在 Windows 上的智能体无法在 WSL 中运行。请在发行版中安装一个智能体并登录，它就会显示在这里",
-        "copied": "已复制",
-        "copy": "复制",
+        "body": "安装在 Windows 上的代理无法在 WSL 内运行。请在该发行版内使用公司提供的安装包安装 Claude Code 或 OpenCode，配置内部模型后点击“重新检查”。",
         "checkAgain": "重新检查",
         "checking": "正在重新检查…"
       },

@@ -46,12 +46,12 @@
 
 ### 1. Windows 설치
 
-1. 저장소의 [GitHub Releases](https://github.com/shwhdgns/orca-closed/releases)에서 최신 릴리스의 `orca-windows-setup.exe`와 `SHA256SUMS.txt`를 다운로드합니다.
-2. 필요 시 무결성을 확인한 뒤 `orca-windows-setup.exe`를 실행해 설치합니다.
+1. 사내 배포 위치(공유 폴더 또는 사내 배포 페이지)에서 `orca-windows-setup.exe`와 `SHA256SUMS.txt`를 받습니다. 설치가 끝나면 앱 설치 폴더의 `resources/docs/`에서 오프라인 한국어 안내([`docs/closed-network-setup.ko.md`](docs/closed-network-setup.ko.md))와 키 없는 설정 예제(`docs/closed-network-examples/`)를 바로 볼 수 있습니다.
+2. 무결성을 확인한 뒤 `orca-windows-setup.exe`를 실행해 설치합니다.
    ```powershell
    Get-FileHash .\orca-windows-setup.exe -Algorithm SHA256
    ```
-3. **미서명 NSIS 설치 파일 안내:** 사내 배포용 미서명(unsigned) 빌드이므로 최초 실행 시 Windows Defender SmartScreen 경고가 표시될 수 있습니다. `추가 정보(More info)` → `실행(Run anyway)`을 선택해 진행하세요.
+3. **미서명 NSIS 설치 파일 안내:** 사내 배포용 미서명(unsigned) 빌드이므로 최초 실행 시 Windows Defender SmartScreen 경고가 표시될 수 있습니다. 사내 배포 출처와 해시를 확인한 뒤 `추가 정보(More info)` → `실행(Run anyway)`을 선택해 진행하세요.
 
 ---
 

@@ -18,9 +18,18 @@ export type SpeechApi = {
   getOpenAiApiKeyStatus: () => Promise<{
     configured: boolean
     protection: SecretAtRestProtection | null
+    sessionOnly?: boolean
   }>
-  saveOpenAiApiKey: (apiKey: string) => Promise<{ configured: boolean }>
-  clearOpenAiApiKey: () => Promise<{ configured: boolean }>
+  saveOpenAiApiKey: (apiKey: string) => Promise<{
+    configured: boolean
+    protection?: SecretAtRestProtection | null
+    sessionOnly?: boolean
+  }>
+  clearOpenAiApiKey: () => Promise<{
+    configured: boolean
+    protection?: SecretAtRestProtection | null
+    sessionOnly?: boolean
+  }>
   /** Never returns the saved key. */
   getOpenAiCompatibleProvider: () => Promise<OpenAiCompatibleSpeechProviderSummary | null>
   /** A blank key keeps the saved one while the base URL is unchanged. */
