@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import {
   expect,
   installedOrca,
@@ -40,6 +40,8 @@ const manifest = JSON.stringify({
   contributes: { commands: [], events: [] },
   capabilities: []
 })
+/** Git names a repository's folder with `/`, on Windows too. */
+const isProject = ({ path }) => resolve(path) === project
 const phoneRows = () =>
   JSON.parse(readFileSync(join(orca.userData, 'orca-devices.json'), 'utf8')).filter(
     ({ scope }) => scope === 'mobile'
@@ -50,7 +52,7 @@ async function verifySavedHistory() {
   const { repos } = await orca.rpc('repo.list', {})
   expect(
     'Repository added before the upgrade',
-    repos.some((repo) => repo.id === orca.state().repoId && repo.path === project),
+    repos.some((repo) => repo.id === orca.state().repoId && isProject(repo)),
     repos
   )
   const plugins = await listPlugins()
@@ -86,7 +88,7 @@ async function seed() {
   await cli('repo', 'add', '--path', project, '--kind', 'git', '--json')
   await cli('plugin', 'install', plugin, '--json')
   const { repos } = await orca.rpc('repo.list', {})
-  const repo = repos.find((entry) => entry.path === project)
+  const repo = repos.find(isProject)
   expect('Added the synthetic project', repo?.id, repos)
   orca.keep({ repoId: repo.id })
   await verifySavedHistory()
