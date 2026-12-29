@@ -50,3 +50,23 @@ export const percentOnly = defineFixture({
     frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')?.click()
   }
 })
+
+export const unknownWindow = defineFixture({
+  width: 360,
+  render: () => (
+    <div className="flex h-60 items-end justify-end bg-background p-4">
+      <NativeChatContextUsageRing
+        usage={summarizeContextUsage({
+          usedTokens: 28_600,
+          windowTokens: null,
+          percentage: null,
+          estimated: true,
+          categories: []
+        })}
+      />
+    </div>
+  ),
+  interact: (frame) => {
+    frame.querySelector<HTMLButtonElement>('button[data-native-chat-context-usage]')?.click()
+  }
+})

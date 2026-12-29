@@ -10,6 +10,10 @@ export type OpenCodeConfigDocument = {
 export type OpenCodeProviderDecision = {
   /** Providers whose every endpoint is internal, in the order the user declared them. */
   allowed: string[]
+  /** Each allowed provider's checked addresses. */
+  addresses: Record<string, string[]>
+  /** The configured default as `provider/model`, when a document names one. */
+  model: string | null
   /** Every other declared provider, with the models it declares. */
   blocked: Record<string, string[]>
   /** A config file enables something outside `allowed`. 2.x lets files outrank the inline config on
@@ -146,12 +150,17 @@ export async function decideOpenCodeProviders(
           )
         ).every(Boolean)
       const models = isRecord(provider) && isRecord(provider.models) ? provider.models : {}
-      return { id, internal, models: Object.keys(models) }
+      return { id, internal, models: Object.keys(models), urls: endpointUrls(provider) }
     })
   )
   const allowed = decisions.filter(({ internal }) => internal).map(({ id }) => id)
+  const model = documents.findLast(({ config }) => typeof config.model === 'string')?.config.model
   return {
     allowed,
+    addresses: Object.fromEntries(
+      decisions.filter(({ internal }) => internal).map(({ id, urls }) => [id, urls])
+    ),
+    model: typeof model === 'string' ? model : null,
     blocked: Object.fromEntries(
       decisions.filter(({ internal }) => !internal).map(({ id, models }) => [id, models])
     ),

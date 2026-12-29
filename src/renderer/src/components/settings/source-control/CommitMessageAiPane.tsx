@@ -38,7 +38,9 @@ import { searchKeywordTranslator } from '../search/settings-search-keywords'
 import { getSettingOwnershipSummary } from '../page/setting-ownership'
 import { useTranslate } from '@/i18n/use-translate'
 import { HostedReviewCreationDefaults } from './HostedReviewCreationDefaults'
+import { GenerationTimeLimitSetting } from './GenerationTimeLimitSetting'
 import {
+  getGenerationTimeLimitSearchEntry,
   getHostedReviewCreationDefaultsSearchEntry,
   getShowSourceControlAiActionsSearchEntry
 } from './commit-message-ai-search'
@@ -246,6 +248,18 @@ export function CommitMessageAiPane({
       writeConfig={writeConfig}
     />
   )
+
+  if (config.enabled && matchesSettingsSearch(searchQuery, getGenerationTimeLimitSearchEntry())) {
+    sections.push(
+      <GenerationTimeLimitSetting
+        key="time-limit"
+        config={config}
+        onChange={(generationTimeLimitSeconds) =>
+          writeImmediateConfig({ generationTimeLimitSeconds })
+        }
+      />
+    )
+  }
 
   if (
     config.enabled &&

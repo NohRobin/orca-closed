@@ -34,6 +34,10 @@ export type OwnedOpenCodeTextTask = {
   runArgs: readonly string[]
   legacyVariantFlag?: boolean
   operation?: TextGenerationOperation
+  /** Limits file tools to `cwd`, or removes them, whatever the user's own permissions allow. */
+  fileAccess?: 'none' | 'folder'
+  /** The release's own error value; it can carry server text, so never log or show it. */
+  onSessionFailure?: (detail: unknown) => void
   signal: AbortSignal
   spawn: (
     input: SourceControlAgentSpawnInput,
@@ -278,6 +282,8 @@ export async function runOwnedOpenCodeTextTask(input: OwnedOpenCodeTextTask): Pr
       version,
       v1SessionPolicyFiltersTools: capabilities.v1SessionPolicyFiltersTools,
       operation: input.operation,
+      fileAccess: input.fileAccess,
+      onSessionFailure: input.onSessionFailure,
       shouldExecute: input.shouldExecute,
       url,
       password,

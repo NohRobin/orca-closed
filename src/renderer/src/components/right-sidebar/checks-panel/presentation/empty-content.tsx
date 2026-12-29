@@ -88,6 +88,7 @@ export function ChecksPanelEmptyContent({
     prGenerateDisabledReason,
     prGenerateError,
     prGenerating,
+    prGenerationStartedAt,
     prRepoDefaultBaseRef,
     prStackedCreationSupported,
     prTitle,
@@ -307,6 +308,7 @@ export function ChecksPanelEmptyContent({
               baseSearchError={prBaseSearchError}
               aiGenerationEnabled={sourceControlAiActionsVisible && prAiGenerationEnabled}
               generating={prGenerating}
+              generationStartedAt={prGenerationStartedAt}
               generateDisabled={prGenerateDisabled}
               generateDisabledReason={prGenerateDisabledReason}
               generateError={prGenerateError}

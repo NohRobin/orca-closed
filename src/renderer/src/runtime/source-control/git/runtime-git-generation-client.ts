@@ -1,5 +1,6 @@
+import { generationTimeLimitParam } from '../../../../../shared/source-control/ai/generation/generation-time-limit'
 import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
-import { TEXT_GENERATION_CLIENT_TIMEOUT_MS } from '../../../../../shared/text-generation/text-generation-client-timeout'
+import { textGenerationClientTimeoutMs } from '../../../../../shared/text-generation/text-generation-client-timeout'
 import { localizeTextGenerationResult } from '@/lib/text-generation/text-generation-error-copy'
 import {
   getRuntimeCommitMessageSettings,
@@ -19,6 +20,8 @@ export async function generateRuntimeCommitMessage(
   overrides?: RuntimeGenerateCommitMessageOverrides
 ): Promise<RuntimeGenerateCommitMessageResult> {
   const target = context.target
+  // The dialog rebuilds its params without the limit, so it is read here for every request.
+  const timeLimit = generationTimeLimitParam(context.prefs?.sourceControlAi)
   if (target.kind === 'local' || !context.worktreeId) {
     const result = await window.api.git.generateCommitMessage({
       worktreePath: resolveLocalWorktreePath(context),
@@ -27,7 +30,12 @@ export async function generateRuntimeCommitMessage(
       repoId: context.worktreeId ? getRepoIdFromWorktreeId(context.worktreeId) : undefined,
       connectionId: context.connectionId,
       ...(overrides?.sourceControlAiResolvedParams
-        ? { sourceControlAiResolvedParams: overrides.sourceControlAiResolvedParams }
+        ? {
+            sourceControlAiResolvedParams: {
+              ...overrides.sourceControlAiResolvedParams,
+              ...timeLimit
+            }
+          }
         : {}),
       ...(overrides?.sourceControlAi ? { sourceControlAi: overrides.sourceControlAi } : {}),
       ...(overrides?.agentCmdOverrides ? { agentCmdOverrides: overrides.agentCmdOverrides } : {})
@@ -38,7 +46,12 @@ export async function generateRuntimeCommitMessage(
     worktree: toRuntimeWorktreeSelector(context.worktreeId),
     ...getRuntimeCommitMessageSettings(context.target, context.prefs, context.connectionId),
     ...(overrides?.sourceControlAiResolvedParams
-      ? { sourceControlAiResolvedParams: overrides.sourceControlAiResolvedParams }
+      ? {
+          sourceControlAiResolvedParams: {
+            ...overrides.sourceControlAiResolvedParams,
+            ...timeLimit
+          }
+        }
       : {}),
     ...(overrides?.sourceControlAi ? { sourceControlAi: overrides.sourceControlAi } : {}),
     ...(overrides?.agentCmdOverrides ? { agentCmdOverrides: overrides.agentCmdOverrides } : {})
@@ -47,7 +60,7 @@ export async function generateRuntimeCommitMessage(
     target,
     'git.generateCommitMessage',
     rpcParams,
-    { timeoutMs: TEXT_GENERATION_CLIENT_TIMEOUT_MS }
+    { timeoutMs: textGenerationClientTimeoutMs(timeLimit.timeLimitSeconds) }
   )
   return localizeTextGenerationResult(result)
 }
@@ -77,6 +90,8 @@ export async function generateRuntimePullRequestFields(
   overrides?: RuntimeGeneratePullRequestFieldsOverrides
 ): Promise<RuntimeGeneratePullRequestFieldsResult> {
   const target = context.target
+  // The dialog rebuilds its params without the limit, so it is read here for every request.
+  const timeLimit = generationTimeLimitParam(context.prefs?.sourceControlAi)
   if (target.kind === 'local' || !context.worktreeId) {
     const result = await window.api.git.generatePullRequestFields({
       worktreePath: resolveLocalWorktreePath(context),
@@ -86,7 +101,12 @@ export async function generateRuntimePullRequestFields(
       connectionId: context.connectionId,
       ...input,
       ...(overrides?.sourceControlAiResolvedParams
-        ? { sourceControlAiResolvedParams: overrides.sourceControlAiResolvedParams }
+        ? {
+            sourceControlAiResolvedParams: {
+              ...overrides.sourceControlAiResolvedParams,
+              ...timeLimit
+            }
+          }
         : {}),
       ...(overrides?.sourceControlAi ? { sourceControlAi: overrides.sourceControlAi } : {}),
       ...(overrides?.agentCmdOverrides ? { agentCmdOverrides: overrides.agentCmdOverrides } : {})
@@ -98,7 +118,12 @@ export async function generateRuntimePullRequestFields(
     ...input,
     ...getRuntimeCommitMessageSettings(context.target, context.prefs, context.connectionId),
     ...(overrides?.sourceControlAiResolvedParams
-      ? { sourceControlAiResolvedParams: overrides.sourceControlAiResolvedParams }
+      ? {
+          sourceControlAiResolvedParams: {
+            ...overrides.sourceControlAiResolvedParams,
+            ...timeLimit
+          }
+        }
       : {}),
     ...(overrides?.sourceControlAi ? { sourceControlAi: overrides.sourceControlAi } : {}),
     ...(overrides?.agentCmdOverrides ? { agentCmdOverrides: overrides.agentCmdOverrides } : {})
@@ -107,7 +132,7 @@ export async function generateRuntimePullRequestFields(
     target,
     'git.generatePullRequestFields',
     rpcParams,
-    { timeoutMs: TEXT_GENERATION_CLIENT_TIMEOUT_MS }
+    { timeoutMs: textGenerationClientTimeoutMs(timeLimit.timeLimitSeconds) }
   )
   return localizeTextGenerationResult(result)
 }

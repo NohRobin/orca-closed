@@ -28,6 +28,7 @@ export function SourceControlCommitSurface({
     divergedTwinsNextStep,
     dropdownItems,
     generateError,
+    generationWait,
     getLaunchActionRecipe,
     grouped,
     handleActionInvoke,
@@ -63,6 +64,7 @@ export function SourceControlCommitSurface({
     prGenerateDisabledReason,
     prGenerateError,
     prGenerating,
+    prGenerationStartedAt,
     prRepoDefaultBaseRef,
     prStackedCreationSupported,
     prTitle,
@@ -128,6 +130,7 @@ export function SourceControlCommitSurface({
         baseSearchError={prBaseSearchError}
         aiGenerationEnabled={sourceControlAiActionsVisible && prAiGenerationEnabled}
         generating={prGenerating}
+        generationStartedAt={prGenerationStartedAt}
         generateDisabled={prGenerateDisabled}
         generateDisabledReason={prGenerateDisabledReason}
         generateError={prGenerateError}
@@ -172,6 +175,7 @@ export function SourceControlCommitSurface({
       sourceControlAiActionsVisible={sourceControlAiActionsVisible}
       aiAgentConfigured={resolvedCommitMessageAi?.ok === true}
       isGenerating={isGenerating}
+      generationWait={generationWait}
       generateError={generateError}
       stagedCount={grouped.staged.length}
       hasPartiallyStagedChanges={hasPartiallyStagedChanges}

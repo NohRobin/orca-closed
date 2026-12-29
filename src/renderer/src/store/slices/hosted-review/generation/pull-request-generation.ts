@@ -96,6 +96,7 @@ export function createRunningPullRequestGenerationRecord(
 ): PullRequestGenerationRecord {
   return {
     context,
+    startedAt: Date.now(),
     seed,
     seedFieldRevisions,
     requiresPushBeforeCreate: false,

@@ -218,6 +218,7 @@ export function useSourceControlCreateReviewComposer({
     prGenerateDisabledReason,
     prGenerateError,
     prGenerating,
+    prGenerationStartedAt: activePullRequestGenerationRecord?.startedAt ?? null,
     prRepoDefaultBaseRef,
     prStackedCreationSupported,
     prTitle,

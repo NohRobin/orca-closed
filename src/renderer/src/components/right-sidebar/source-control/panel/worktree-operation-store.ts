@@ -60,6 +60,9 @@ export type RebaseStopInspectFailure = {
   message: string | null
 }
 
+/** `cancel` only where the panel's own Stop for commit messages would miss the request. */
+export type GenerationWait = { startedAt: number; cancel?: () => void }
+
 /** Everything Source Control tracks for one worktree copy; lives past panel/section unmounts. */
 export type WorktreeOperationRecord = {
   readonly draftKey: string
@@ -78,6 +81,8 @@ export type WorktreeOperationRecord = {
   remoteActionError: SourceControlActionError | null
   remoteActionSequence: number
   generateInFlight: boolean
+  /** The AI text request now running for this copy, commit message or Create PR details. */
+  generationWait: GenerationWait | null
   generateError: string | null
   isCreatingPr: boolean
   /** The run that owns this copy's Create PR intent; null when idle or invalidated. */
@@ -124,6 +129,7 @@ function createRecord(draftKey: string): WorktreeOperationRecord {
     remoteActionError: null,
     remoteActionSequence: 0,
     generateInFlight: false,
+    generationWait: null,
     generateError: null,
     isCreatingPr: false,
     createPrIntentRun: null,
@@ -267,4 +273,12 @@ export function createPrIntentRunIsCurrent(
     createPrIntentRun === token &&
     !createPrIntentCurrentTargetConflictsWithToken(token, createPrIntentTarget)
   )
+}
+
+export function startedGeneration() {
+  return {
+    generateInFlight: true,
+    generateError: null,
+    generationWait: { startedAt: Date.now() }
+  }
 }

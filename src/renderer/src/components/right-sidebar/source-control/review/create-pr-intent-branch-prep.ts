@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { isBehindOnlyUpstream } from '../../../../../../shared/git/remotes/git-upstream-status'
 import {
+  createPrIntentCanceledNotice,
   getCreatePrIntentCommitFailureNoticeMessage,
   type CreatePrIntentRunToken
 } from './create-pr-intent-flow'
@@ -104,6 +105,10 @@ export async function runCreatePrIntentBranchPrep({
     })
     const generated = await generateCommitMessageForCreatePrIntent(token)
     if (abortIfStale()) {
+      return false
+    }
+    if (generated.reason === 'canceled') {
+      setCreatePrIntentNotice(createPrIntentCanceledNotice())
       return false
     }
     if (!generated.ok || !generated.message) {

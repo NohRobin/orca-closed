@@ -1,6 +1,6 @@
 import { openCodeTextTaskEvents } from './opencode-text-task-events'
 import {
-  OPEN_CODE_LEGACY_TEXT_TASK_TOOLS,
+  openCodeLegacyTextTaskTools,
   prepareOpenCodeTextTaskPolicy
 } from './opencode-text-task-policy'
 import { randomBytes } from 'node:crypto'
@@ -20,6 +20,8 @@ export type OpenCodeTextTaskSession = {
   username?: string
   exclusiveServer?: boolean
   operation?: TextGenerationOperation
+  fileAccess?: 'none' | 'folder'
+  onSessionFailure?: (detail: unknown) => void
   shouldExecute?: () => boolean
   sessionId?: string
   continue?: boolean
@@ -98,6 +100,7 @@ export async function runOpenCodeTextTaskSession(input: OpenCodeTextTaskSession)
     signal: input.signal,
     lost,
     messageID,
+    onFailure: input.onSessionFailure,
     context: () => ({ sessionID, owned, ownedTree, directory, http })
   })
   try {
@@ -245,13 +248,18 @@ export async function runOpenCodeTextTaskSession(input: OpenCodeTextTaskSession)
               ? { command: input.command, arguments: input.prompt }
               : {
                   parts: [...(input.v1Files ?? []), { type: 'text', text: input.prompt }],
-                  ...(legacyPolicy ? { tools: OPEN_CODE_LEGACY_TEXT_TASK_TOOLS } : {})
+                  ...(legacyPolicy
+                    ? {
+                        tools: openCodeLegacyTextTaskTools(input.fileAccess)
+                      }
+                    : {})
                 })
           },
           activeSignal
         )
       )
       if (result.info.error) {
+        input.onSessionFailure?.(result.info.error)
         throw new Error('OpenCode did not complete text generation')
       }
       text = result.parts

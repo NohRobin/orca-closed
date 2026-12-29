@@ -59,7 +59,11 @@ export function useSourceControlCreatePrIntentCommitMessage({
       if (operationStore.getState().generateInFlight) {
         return { ok: false, reason: 'failed' }
       }
-      operationStore.setState({ generateInFlight: true, generateError: null })
+      operationStore.setState({
+        generateInFlight: true,
+        generateError: null,
+        generationWait: { startedAt: Date.now() }
+      })
       return runWithFinally(
         async () => {
           try {
@@ -87,7 +91,7 @@ export function useSourceControlCreatePrIntentCommitMessage({
           }
         },
         () => {
-          operationStore.setState({ generateInFlight: false })
+          operationStore.setState({ generateInFlight: false, generationWait: null })
         }
       )
     },

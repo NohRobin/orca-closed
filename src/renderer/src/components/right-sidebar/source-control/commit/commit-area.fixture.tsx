@@ -214,3 +214,55 @@ export const createPrBlockedBehind = defineFixture({
     />
   )
 })
+
+export const waitingForCommitMessage = defineFixture({
+  width: 310,
+  render: () => {
+    const inputs = {
+      stagedCount: 2,
+      hasUnstagedChanges: false,
+      hasStageableChanges: false,
+      hasPartiallyStagedChanges: false,
+      hasMessage: false,
+      hasUnresolvedConflicts: false,
+      isCommitting: false,
+      isRemoteOperationActive: false,
+      isRemoteOperationInAnotherWorktree: false,
+      inFlightRemoteOpKind: null,
+      upstreamStatus: { hasUpstream: true, ahead: 0, behind: 0 }
+    } satisfies PrimaryActionInputs
+    return (
+      <CommitArea
+        worktreeId="fixture-workspace"
+        groupId={null}
+        commitMessage=""
+        commitError={null}
+        commitFailureRecoveryPrompt={null}
+        pushRecovery={null}
+        remoteActionError={null}
+        isCommitting={false}
+        isFixingCommitFailureWithAI={false}
+        isFixingPushFailureWithAI={false}
+        sourceControlAiActionsVisible
+        aiAgentConfigured
+        isGenerating
+        generationWait={{ startedAt: Date.now() - 32_000 }}
+        generateError={null}
+        stagedCount={2}
+        hasPartiallyStagedChanges={false}
+        hasUnresolvedConflicts={false}
+        isRemoteOperationActive={false}
+        inFlightRemoteOpKind={null}
+        primaryAction={resolveCommitAreaPrimaryAction(inputs)}
+        dropdownItems={resolveDropdownItems(inputs)}
+        onCommitMessageChange={() => {}}
+        onGenerate={() => {}}
+        onCancelGenerate={() => {}}
+        onFixCommitFailureWithAI={() => false}
+        onFixPushFailureWithAI={() => false}
+        onPrimaryAction={() => {}}
+        onDropdownAction={() => {}}
+      />
+    )
+  }
+})

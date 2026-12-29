@@ -18,7 +18,7 @@ import {
 import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
 import { openCodeVariantRetryPlan } from '../../shared/text-generation/launch/opencode-generation-command'
 import { runLocalPlanForAgent } from './execution/source-control-local-generation'
-import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from './execution/source-control-generation-limits'
+import { generationTimeLimitSeconds } from '../../shared/source-control/ai/generation/generation-time-limit'
 import { guardClaudeGeneration } from './execution/claude-generation-guard'
 import { managedGenerationBinary } from './execution/managed-generation-binary'
 import { runCancelableLocalGeneration } from './execution/source-control-generation-lanes'
@@ -41,14 +41,41 @@ export function commandBackslashMode(
   return platform === 'win32' && target.kind === 'local' && !target.wslDistro ? 'literal' : 'escape'
 }
 
-export async function runGenerationRequest(input: {
+type GenerationRequest = {
   params: GenerateParams
   prompt: string
   target: CommitMessageGenerationTarget
   operation: TextGenerationOperation
   spawnAgent: SpawnSourceControlAgent
   shouldExecute?: () => boolean
-}): Promise<InternalTextGenerationResult> {
+}
+
+const TIME_LIMIT_OPERATIONS: ReadonlySet<TextGenerationOperation> = new Set([
+  'commit-message',
+  'pull-request-fields'
+])
+
+export async function runGenerationRequest(
+  input: GenerationRequest
+): Promise<InternalTextGenerationResult> {
+  const result = await runGenerationWithinLimit(input)
+  // Only these two follow the limit in Settings, so only they point there.
+  return !result.success &&
+    result.errorCode === 'timedOut' &&
+    TIME_LIMIT_OPERATIONS.has(input.operation)
+    ? {
+        ...result,
+        ...textGenerationFailure('timedOutAdjustable', {
+          seconds: generationTimeLimitSeconds(input.params.timeLimitSeconds)
+        })
+      }
+    : result
+}
+
+async function runGenerationWithinLimit(
+  input: GenerationRequest
+): Promise<InternalTextGenerationResult> {
+  const limitMs = generationTimeLimitSeconds(input.params.timeLimitSeconds) * 1_000
   const params = {
     ...input.params,
     backslash: commandBackslashMode(input.target),
@@ -74,7 +101,7 @@ export async function runGenerationRequest(input: {
         (_isCanceled, signal) =>
           managedGenerationBinary(params.agentId, planned.plan, lookupTarget, true, signal),
         lookupTarget.laneId,
-        SOURCE_CONTROL_GENERATION_TIMEOUT_MS
+        limitMs
       )
     : null
   if (managedBinary !== null && typeof managedBinary !== 'string') {
@@ -83,14 +110,13 @@ export async function runGenerationRequest(input: {
   // The lookup and the agent share one budget, so a timeout names all of it, never the remainder.
   const timedOut = {
     success: false as const,
-    ...textGenerationFailure('timedOut', { seconds: SOURCE_CONTROL_GENERATION_TIMEOUT_MS / 1000 })
+    ...textGenerationFailure('timedOut', { seconds: limitMs / 1000 })
   }
   const lookupElapsedMs = lookupTarget ? Math.max(0, Date.now() - lookupStartedAt) : 0
-  if (lookupElapsedMs >= SOURCE_CONTROL_GENERATION_TIMEOUT_MS) {
+  if (lookupElapsedMs >= limitMs) {
     return timedOut
   }
-  const remainingTimeoutMs =
-    lookupElapsedMs > 0 ? SOURCE_CONTROL_GENERATION_TIMEOUT_MS - lookupElapsedMs : undefined
+  const remainingTimeoutMs = limitMs - lookupElapsedMs
   const localPlan = (result: Extract<typeof planned, { ok: true }>) =>
     input.target.kind === 'local'
       ? { ...result.plan, args: result.localArgs, binary: managedBinary ?? result.plan.binary }
@@ -117,7 +143,8 @@ export async function runGenerationRequest(input: {
       ? runRemoteSourceControlPlan({
           plan: plainPlan(plan),
           target: input.target,
-          operation: input.operation
+          operation: input.operation,
+          timeoutMs: remainingTimeoutMs
         })
       : plan.openCodeTask
         ? runOpenCodeTextTask({
@@ -126,7 +153,7 @@ export async function runGenerationRequest(input: {
             operation: input.operation,
             spawnAgent: input.spawnAgent,
             shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {}),
+            timeoutMs: remainingTimeoutMs,
             legacyVariantFlag:
               input.params.agentId === 'opencode' && input.operation !== 'jira-issue-summary'
           })
@@ -136,17 +163,15 @@ export async function runGenerationRequest(input: {
             operation: input.operation,
             spawnAgent: input.spawnAgent,
             shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
+            timeoutMs: remainingTimeoutMs
           })
   }
   const execute = (
     plan: CommitMessagePlan<GenerationArgument>
   ): Promise<InternalTextGenerationResult> =>
-    remainingTimeoutMs === undefined
-      ? launch(plan)
-      : launch(plan).then((result) =>
-          !result.success && result.errorCode === 'timedOut' ? { ...result, ...timedOut } : result
-        )
+    launch(plan).then((result) =>
+      !result.success && result.errorCode === 'timedOut' ? { ...result, ...timedOut } : result
+    )
   let result = await runClaudeGenerationAttempts({
     agentId: input.params.agentId,
     canOmitEffort: Boolean(params.thinkingLevel),

@@ -82,7 +82,8 @@ export function claudeMatchingInitModel({
   return initModel
 }
 
-/** Per-model usage includes subagents and side calls; select the main thread's window. */
+/** Per-model usage includes subagents and side calls; select the main thread's window, or null when
+ *  the main model cannot be told apart: another model's larger window would overstate what is left. */
 export function claudeContextWindowFromResult(
   message: Record<string, unknown>,
   main: ClaudeMainThreadModel = { initModel: null, responseModel: null }
@@ -103,21 +104,23 @@ export function claudeContextWindowFromResult(
   const names = [main.responseModel ?? initModel].flatMap((model) =>
     model ? [baseModelId(model)] : []
   )
-  // Fall back to the largest window when no named entry matches.
-  let pool = entries
-  const named = entries.filter((entry) => entry.bases.some((base) => names.includes(base)))
-  if (named.length > 0) {
-    pool = named
+  const withBase = (wanted: readonly string[]) =>
+    entries.filter((entry) => entry.bases.some((base) => wanted.includes(base)))
+  let pool = withBase(names)
+  // A gateway can answer under its own model name; usage stays keyed by the alias Claude asked for.
+  if (pool.length === 0 && main.initModel !== null) {
+    pool = withBase([baseModelId(main.initModel)])
+  }
+  if (pool.length === 0) {
+    pool = entries
   }
   // Responses omit [1m]; prefer the exact init key to distinguish windows of the same model.
   const exact = entries.filter((entry) => entry.key === initModel)
   if (exact.length > 0) {
     pool = exact
   }
-  return pool.reduce<number | null>(
-    (best, entry) => (best === null || entry.window > best ? entry.window : best),
-    null
-  )
+  const windows = new Set(pool.map((entry) => entry.window))
+  return windows.size === 1 ? [...windows][0]! : null
 }
 
 export function claudeContextResetKind(

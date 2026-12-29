@@ -49,7 +49,7 @@ export function acknowledgesOpenCodeV1Policy(
   throw new Error('OpenCode did not apply the requested text task policy')
 }
 
-export const OPEN_CODE_LEGACY_TEXT_TASK_TOOLS = {
+const OPEN_CODE_LEGACY_TEXT_TASK_TOOLS = {
   '*': false,
   read: true,
   grep: true,
@@ -64,6 +64,14 @@ export const OPEN_CODE_LEGACY_TEXT_TASK_TOOLS = {
   task: false,
   todowrite: false
 } as const
+
+export function openCodeLegacyTextTaskTools(
+  fileAccess: OpenCodeTextTaskSession['fileAccess']
+): Record<string, boolean> {
+  return fileAccess === 'none'
+    ? { '*': false }
+    : { ...OPEN_CODE_LEGACY_TEXT_TASK_TOOLS, ...(fileAccess ? { external_directory: false } : {}) }
+}
 
 export async function prepareOpenCodeTextTaskPolicy(
   input: OpenCodeTextTaskSession,
@@ -116,12 +124,16 @@ export async function prepareOpenCodeTextTaskPolicy(
         ['todowrite', '*', 'deny']
       ]
     : RULES
+  const applied =
+    input.fileAccess === 'none'
+      ? rules.slice(0, 1)
+      : rules.filter(([action]) => !input.fileAccess || action !== 'external_directory')
   const policy = v2
     ? {
-        permissions: rules.map(([action, resource, effect]) => ({ action, resource, effect }))
+        permissions: applied.map(([action, resource, effect]) => ({ action, resource, effect }))
       }
     : {
-        permission: rules.map(([permission, pattern, action]) => ({
+        permission: applied.map(([permission, pattern, action]) => ({
           permission,
           pattern,
           action

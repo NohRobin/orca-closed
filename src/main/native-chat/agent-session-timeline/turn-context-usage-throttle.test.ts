@@ -283,7 +283,7 @@ describe('mid-turn contextUsage throttling', () => {
     const { tap, facts, requests, respond } = claudeMidTurn('default')
     respond(10_000, 2_000)
     respond(100_000, 3_000)
-    expect(tap.selectedUsage()).toBeNull()
+    expect(tap.selectedUsage()).toMatchObject({ usedTokens: 100_000, windowTokens: null })
     expect(requests).toHaveLength(1)
 
     requests[0].answer(1_000_000, 4_000)

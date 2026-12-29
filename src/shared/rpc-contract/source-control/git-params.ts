@@ -58,6 +58,7 @@ export const SourceControlAiSettings = lazyZodSchema(() =>
         openAfterCreate: z.boolean().optional()
       })
       .optional(),
+    generationTimeLimitSeconds: z.number().optional(),
     launchActionDefaults: z.unknown().optional().transform(normalizeSourceControlAiActionDefaults)
   })
 )
@@ -72,7 +73,8 @@ export const ResolvedSourceControlAiGenerationParams = lazyZodSchema(() =>
     commandInputTemplate: z.string().optional(),
     agentArgs: z.string().optional(),
     customAgentCommand: z.string().optional(),
-    agentCommandOverride: z.string().optional()
+    agentCommandOverride: z.string().optional(),
+    timeLimitSeconds: z.number().optional()
   })
 )
 

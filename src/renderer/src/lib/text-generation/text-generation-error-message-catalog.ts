@@ -48,6 +48,12 @@ export const TEXT_GENERATION_ERROR_COPY: Partial<
       TEXT_GENERATION_FAILURE_COPY.timedOut,
       values
     ),
+  timedOutAdjustable: (values) =>
+    translate(
+      'sourceControl.textGeneration.errors.timedOutAdjustable',
+      TEXT_GENERATION_FAILURE_COPY.timedOutAdjustable,
+      values
+    ),
   outputTooLarge: (values) =>
     translate(
       'sourceControl.textGeneration.errors.outputTooLarge',

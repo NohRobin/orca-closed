@@ -44,6 +44,8 @@ export type SourceControlAiSettings = {
   instructionsByOperation: Partial<Record<AiTextOperation, string>>
   modelOverridesByOperation?: Partial<Record<AiTextOperation, SourceControlAiModelChoice>>
   prCreationDefaults?: SourceControlAiPrCreationDefaults
+  /** How long a commit or pull request text may take; 60 when absent. */
+  generationTimeLimitSeconds?: number
   /** @deprecated use actions instead. Kept for automatic migration and rollback compatibility. */
   launchActionDefaults?: SourceControlAiActionDefaults
 }

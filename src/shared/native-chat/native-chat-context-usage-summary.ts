@@ -6,7 +6,8 @@ export type NativeChatContextUsageSummary = {
   /** Null, with the window, when the provider states only a percentage. */
   usedTokens: number | null
   windowTokens: number | null
-  percentage: number
+  /** Null when only the used count is known. */
+  percentage: number | null
   estimated: boolean
   /** Largest first, as a share of the window; empty rows are dropped, and deferred rows sit outside the used total. */
   rows: readonly { name: string; tokens: number; percentage: number; deferred?: true }[]
@@ -19,18 +20,19 @@ const CRITICAL_PERCENTAGE = 90
 export function contextUsageRingReadout(usage: NativeChatContextUsageSummary): {
   filled: number
   critical: boolean
-  /** Null when the provider states only a percentage. */
-  tokens: { used: string; window: string } | null
+  /** Null when the provider states only a percentage; the window is null while it is unknown. */
+  tokens: { used: string; window: string | null } | null
 } {
+  const percentage = usage.percentage ?? 0
   return {
-    filled: Math.min(Math.max(usage.percentage, 0), 100),
-    critical: usage.percentage >= CRITICAL_PERCENTAGE,
+    filled: Math.min(Math.max(percentage, 0), 100),
+    critical: percentage >= CRITICAL_PERCENTAGE,
     tokens:
-      usage.usedTokens === null || usage.windowTokens === null
+      usage.usedTokens === null
         ? null
         : {
             used: formatContextTokenCount(usage.usedTokens),
-            window: formatContextTokenCount(usage.windowTokens)
+            window: usage.windowTokens === null ? null : formatContextTokenCount(usage.windowTokens)
           }
   }
 }
