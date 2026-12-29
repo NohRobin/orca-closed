@@ -237,7 +237,12 @@ function WikiHostPage({
                           )
                       : t('wiki.choose', 'Choose a page to read.')}
             </p>
-            {allLeftOut ? <WikiLeftOutNote wikis={list} searching={false} /> : null}
+            {allLeftOut ? (
+              // A wide page says it below the list.
+              <div className="@min-[680px]/wiki:hidden">
+                <WikiLeftOutNote wikis={list} searching={false} />
+              </div>
+            ) : null}
             {!wikis && error ? (
               <Button size="sm" variant="outline" onClick={onRefresh}>
                 {t('wiki.retry', 'Try again')}
