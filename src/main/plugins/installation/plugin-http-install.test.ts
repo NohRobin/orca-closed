@@ -1,7 +1,15 @@
 // Real Git over plain HTTP, the only scheme many company Gitea servers offer: install, catalog,
 // update, sign-in and removal, and the refusal of a server outside the company network.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -12,7 +20,7 @@ import {
 import { PluginMarketplaceInstaller } from '../catalog/plugin-marketplace-installer'
 import { PluginMarketplaceService } from '../catalog/plugin-marketplace-service'
 import { gitInstallCandidate } from '../cli/plugin-cli-install-candidates'
-import { getUserPluginsDir } from '../discovery/plugin-discovery'
+import { discoverPlugins, getUserPluginsDir } from '../discovery/plugin-discovery'
 import { installPluginFromGit, readPluginLockfile, removeInstalledPlugin } from './plugin-install'
 import { resolvePluginGitSource } from './plugin-git-ref-resolution'
 
@@ -223,4 +231,69 @@ it('never sends plain HTTP outside the company network, also through a Git setti
     ok: false,
     reason: 'external-address'
   })
+})
+
+it.each([
+  ['https://203.0.113.7/team/notes.git', '203.0.113.7'],
+  ['ssh://git@203.0.113.7:2222/team/notes.git', '203.0.113.7:2222'],
+  ['git@203.0.113.7:team/notes.git', '203.0.113.7']
+])(
+  'refuses %s before Git connects, for a new install, an update and a catalog',
+  async (url, host) => {
+    const connected = join(base, 'connected')
+    vi.stubEnv('GIT_SSH_COMMAND', `touch "${connected}" #`)
+    const commit = 'a'.repeat(40)
+    expect(await resolvePluginGitSource({ url, ref: '' })).toMatchObject({
+      ok: false,
+      reason: 'external-address',
+      host
+    })
+    // An exact commit resolves without the network, so the download has to check too.
+    for (const ref of ['', commit]) {
+      expect(await installPluginFromGit({ pluginsDir, url, ref, hostVersion })).toEqual({
+        ok: false,
+        error: expect.stringContaining('ORCA_INTERNAL_MODEL_HOSTS')
+      })
+    }
+    await expect(
+      catalogs().marketplace.addSource({ kind: 'git', url, ref: 'main' })
+    ).rejects.toThrow('ORCA_INTERNAL_MODEL_HOSTS')
+    expect(existsSync(connected)).toBe(false)
+  }
+)
+
+it('follows insteadOf before judging an address, and takes a host the company vouches for', async () => {
+  writeFileSync(
+    join(home, '.gitconfig'),
+    '[url "https://203.0.113.7/"]\n\tinsteadOf = https://git.example.internal/\n'
+  )
+  expect(
+    await resolvePluginGitSource({ url: 'https://git.example.internal/team/notes', ref: '' })
+  ).toMatchObject({ ok: false, reason: 'external-address', host: '203.0.113.7' })
+
+  const commit = publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') }, 'v1.0.0')
+  const shim = join(__dirname, '../catalog/plugin-private-marketplace-ssh-shim.cjs')
+  vi.stubEnv('GIT_SSH_COMMAND', `"${process.execPath}" "${shim}"`.replaceAll('\\', '/'))
+  vi.stubEnv('GIT_SSH_VARIANT', 'ssh')
+  vi.stubEnv(
+    'ORCA_TEST_SSH_REPOSITORIES',
+    JSON.stringify({ '/team/notes.git': join(served, 'team/notes.git') })
+  )
+  const url = 'ssh://git@203.0.113.7/team/notes.git'
+  vi.stubEnv('ORCA_INTERNAL_MODEL_HOSTS', 'other.example.com, 203.0.113.7')
+  expect(await installPluginFromGit({ pluginsDir, url, ref: 'v1.0.0', hostVersion })).toMatchObject(
+    { ok: true, resolvedCommit: commit }
+  )
+
+  // Losing the approval stops updates, not the plugin already here.
+  vi.stubEnv('ORCA_INTERNAL_MODEL_HOSTS', '')
+  expect(await installPluginFromGit({ pluginsDir, url, ref: '', hostVersion })).toMatchObject({
+    ok: false
+  })
+  expect((await readPluginLockfile(pluginsDir)).plugins['team.notes']).toMatchObject({
+    version: '1.0.0'
+  })
+  expect(await discoverPlugins({ pluginsDir, hostVersion, devPluginPaths: [] })).toMatchObject([
+    { pluginKey: 'team.notes', manifest: { version: '1.0.0' } }
+  ])
 })

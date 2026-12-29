@@ -21,7 +21,7 @@ import type {
   PluginGitResolution,
   PluginGitSourceResolution
 } from '../../../shared/plugins/installation/plugin-git-resolution'
-import { checkPluginHttpHost, ExternalPluginGitHostError } from './plugin-git-http-host'
+import { checkPluginGitHost, ExternalPluginGitHostError } from './plugin-git-host'
 import { runPluginGit } from './plugin-git-process'
 import { PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -135,21 +135,15 @@ async function readRemote<T>(
   url: string,
   read: (list: (args: string[]) => Promise<string>) => Promise<T>
 ): Promise<T> {
-  const checkedHost = await checkPluginHttpHost(url)
+  const checkedHost = await checkPluginGitHost(url)
   const temporaryRoot = await mkdtemp(join(tmpdir(), PLUGIN_GIT_LS_REMOTE_TEMP_PREFIX))
   const config = [
     ...pluginGitConfigArgs(join(temporaryRoot, 'no-hooks')),
-    ...(checkedHost ? checkedHostGitConfigArgs(checkedHost.allowHttp) : [])
+    ...checkedHostGitConfigArgs(checkedHost.allowHttp)
   ]
   try {
     return await read((args) =>
-      runPluginGit(
-        [...config, ...args],
-        temporaryRoot,
-        undefined,
-        undefined,
-        checkedHost?.allowHttp
-      )
+      runPluginGit([...config, ...args], temporaryRoot, undefined, undefined, checkedHost.allowHttp)
     )
   } finally {
     await rm(temporaryRoot, { recursive: true, force: true })

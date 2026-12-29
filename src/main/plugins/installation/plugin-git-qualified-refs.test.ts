@@ -7,7 +7,7 @@ import { resolvePluginGitSource } from './plugin-git-ref-resolution'
 import { checkoutPluginGitSource } from './plugin-git-repository'
 
 const SHIM = join(__dirname, '../catalog/plugin-private-marketplace-ssh-shim.cjs')
-const REPOSITORY_URL = 'ssh://git@orca.test/plugin.git'
+const REPOSITORY_URL = 'ssh://git@orca.internal/plugin.git'
 
 let root: string
 let commits: { branch: string; tag: string }

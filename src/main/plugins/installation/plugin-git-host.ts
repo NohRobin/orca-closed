@@ -2,7 +2,7 @@ import { externalPluginGitHostMessage } from '../../../shared/plugins/installati
 import { GitSourceError } from '../../git-sources/git-source-error'
 import { resolveInternalGitAddress } from '../../git-sources/git-source-address'
 
-/** Plain HTTP hides neither a login nor the files, so it never leaves the company network. */
+/** Plugins and catalogs come only from the company network, whichever protocol the address names. */
 export class ExternalPluginGitHostError extends Error {
   constructor(readonly host: string) {
     super(externalPluginGitHostMessage(host))
@@ -12,17 +12,16 @@ export class ExternalPluginGitHostError extends Error {
 
 export type CheckedPluginGitHost = { allowHttp: boolean }
 
-/** Checks where an http:// address really leads before Git connects; HTTPS and SSH need no check. */
-export async function checkPluginHttpHost(url: string): Promise<CheckedPluginGitHost | undefined> {
-  if (URL.parse(url.trim())?.protocol !== 'http:') {
-    return undefined
-  }
+/** Checks where an address really leads, insteadOf rewrites included, before Git connects. Plain
+ *  HTTP stays allowed only for an address that says so itself. */
+export async function checkPluginGitHost(url: string): Promise<CheckedPluginGitHost> {
+  const address = url.trim()
   try {
-    await resolveInternalGitAddress(url.trim())
+    await resolveInternalGitAddress(address)
   } catch (error) {
     throw error instanceof GitSourceError && error.code === 'external-address'
       ? new ExternalPluginGitHostError(error.message)
       : error
   }
-  return { allowHttp: true }
+  return { allowHttp: URL.parse(address)?.protocol === 'http:' }
 }

@@ -21,7 +21,7 @@ import { readGitCommandFailureText } from '../../../shared/git/commands/git-comm
 import { MAX_PLUGIN_TOTAL_BYTES } from '../artifacts/plugin-content-hash'
 import { materializePluginGitTree, type PluginGitObjectFetcher } from './plugin-git-tree'
 import { gitProcessBytes, runPluginGit } from './plugin-git-process'
-import { checkPluginHttpHost, type CheckedPluginGitHost } from './plugin-git-http-host'
+import { checkPluginGitHost, type CheckedPluginGitHost } from './plugin-git-host'
 import { directoryBytes } from './plugin-git-directory-bytes'
 import { PLUGIN_GIT_CLONE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -114,7 +114,7 @@ export async function readPluginGitCommit<T>(
     workingDirectory: string
     maxDownloadBytes: number
     blobless?: boolean
-    /** Set once the caller has checked the host the address resolves to; an http one is checked here otherwise. */
+    /** Set once the caller has checked the host the address resolves to; it is checked here otherwise. */
     checkedHost?: CheckedPluginGitHost
   },
   read: PluginGitCommitReader<T>
@@ -122,7 +122,7 @@ export async function readPluginGitCommit<T>(
   if (!isAllowedPluginGitUrl(input.url)) {
     throw new Error('plugin Git URL must use HTTPS, HTTP or SSH')
   }
-  const checkedHost = input.checkedHost ?? (await checkPluginHttpHost(input.url))
+  const checkedHost = input.checkedHost ?? (await checkPluginGitHost(input.url))
   const ref = input.ref.trim()
   if (PLUGIN_COMMIT_PATTERN.test(ref) && !SHA1_COMMIT_PATTERN.test(ref)) {
     throw new Error('SHA-256 plugin repositories are not supported')
@@ -151,7 +151,7 @@ async function readPluginGitCommitOnce<T>(
     ref: string
     workingDirectory: string
     maxDownloadBytes: number
-    checkedHost?: CheckedPluginGitHost
+    checkedHost: CheckedPluginGitHost
   },
   read: PluginGitCommitReader<T>,
   blobless: boolean
@@ -165,7 +165,7 @@ async function readPluginGitCommitOnce<T>(
   const hooks = join(temporaryRoot, 'no-hooks')
   const config = [
     ...pluginGitConfigArgs(hooks),
-    ...(input.checkedHost ? checkedHostGitConfigArgs(input.checkedHost.allowHttp) : [])
+    ...checkedHostGitConfigArgs(input.checkedHost.allowHttp)
   ]
   // Every download has the first one's cap: the poller measures the whole repository, so it bounds the total.
   const download = (args: readonly string[], cwd = repository, stdin?: string): Promise<void> =>
@@ -175,7 +175,7 @@ async function readPluginGitCommitOnce<T>(
       repository,
       input.maxDownloadBytes,
       stdin,
-      input.checkedHost?.allowHttp
+      input.checkedHost.allowHttp
     )
   // Why only refusals a full download avoids: a transport, auth, timeout or size failure would fail
   // a full download too, and retrying it would repeat credential prompts and timeouts.
