@@ -21,7 +21,11 @@ import { agentSessionProviderHandleChainHead } from '../../../shared/agent-sessi
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { StructuredAgentLaunchPartResolver } from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import type * as contract from './acp-launch-contract'
-import { acpLaunchSpecForAccount, resolveAcpLaunchCommand } from './acp-launch-command'
+import {
+  acpLaunchSpecForAccount,
+  resolveAcpLaunchCommand,
+  resolveAcpLaunchCommandAsync
+} from './acp-launch-command'
 import { keptRunningProviderRelayPid } from '../../provider-relay/app-provider-relays'
 import { homeBeforeFirstTurn } from './acp-launch-home-before-first-turn'
 import { resolveAcpLaunchResume } from '../session/start/acp-session-reopen-failure'
@@ -97,6 +101,7 @@ async function readAcpLaunchInvocation(
     acpSpecRelays(spec) &&
     keptRunningProviderRelayPid(deps.chat) !== null
   const inherited = deps.inheritedEnv ?? process.env
+  const { resolveCommand } = deps
   const guard = await spec
     .guardEnvironment?.({
       env: skillRoots.childEnvironmentView(
@@ -108,10 +113,14 @@ async function readAcpLaunchInvocation(
       homePath: deps.homePath,
       requireModel: deps.chat !== undefined && !kept
     })
-    .catch((error: unknown) => {
-      const { command } = resolveAcpLaunchCommand(spec, scrubbedLaunch.env, {
-        ...deps,
-        commandSettings
+    .catch(async (error: unknown) => {
+      const { command } = await resolveAcpLaunchCommandAsync(spec, scrubbedLaunch.env, {
+        homePath: deps.homePath,
+        dataDirectory: deps.dataDirectory,
+        commandSettings,
+        ...(resolveCommand
+          ? { resolveCommand: async (name, options) => resolveCommand(name, options) }
+          : {})
       })
       throw structuredAgentProgramMissing(command)
         ? new AgentSessionPreSpawnError(error, { reason: 'cliMissing' })
