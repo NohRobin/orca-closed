@@ -677,6 +677,7 @@ it("reads a private repository's Markdown folder beside its wiki", async () => {
   })
 })
 
+// `git add` of 2,000 new files alone takes 16 to 18 seconds on Windows CI, and longer on a slow runner.
 it('keeps what fits of a large repository and names what it left out', async () => {
   for (let at = 0; at < 2001; at += 1) {
     writeWork(`docs/many/${at}.md`, String(at))
@@ -703,8 +704,9 @@ it('keeps what fits of a large repository and names what it left out', async () 
     parts.push(Buffer.from(part!.data, 'base64'))
   }
   expect(Buffer.concat(parts).equals(long)).toBe(true)
-})
+}, 120_000)
 
+// The same with 2,500 files.
 it('counts pages with the same content one by one', async () => {
   const same = 'x'.repeat(1024 * 1024 - 1)
   for (let at = 0; at < 30; at += 1) {
@@ -722,7 +724,7 @@ it('counts pages with the same content one by one', async () => {
 
   publishWiki(Object.fromEntries([...Array(30).keys()].map((at) => [`${at}.md`, same])))
   expect((await addWiki()).wiki).toMatchObject({ pageCount: 20, leftOut: { pages: 10 } })
-})
+}, 120_000)
 
 const addWiki = (): Promise<GitSourceView> =>
   addGitSource(runtime, {
@@ -790,7 +792,7 @@ it('keeps Home and the same pages of a wiki with too many, and says what is miss
   const failed = await refreshGitSource(runtime, added.id)
   expect(failed.wiki).toMatchObject({ pageCount: 2000, error: { code: 'access' } })
   expect(await keptTitles()).toEqual(before)
-}, 60_000)
+}, 120_000)
 
 // Tens of megabytes through a real Git server are slow on Windows CI.
 it('keeps what fits of a wiki whose pages together pass the size of one download', async () => {
@@ -809,7 +811,7 @@ it('keeps what fits of a wiki whose pages together pass the size of one download
   expect(kept[0]).toBe('Home')
   expect(kept.slice(1)).toEqual([...Array(kept.length - 1).keys()].map((at) => `P${10 + at}`))
   expect(kept).toHaveLength(24)
-}, 60_000)
+}, 120_000)
 
 it('reads the page an agent names among names that differ by case', async () => {
   // Straight into the index: Mac and Windows folders can't hold both.

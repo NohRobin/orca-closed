@@ -66,7 +66,8 @@ fi
 (
   cd dist
   test -s orca-windows-setup.exe
-  sha256sum "${files[@]}" | diff - SHA256SUMS.txt
+  # Written on Windows, where sha256sum marks each name with `*`.
+  sha256sum "${files[@]}" | diff - <(sed -E 's/^([0-9a-f]{64}) \*/\1  /' SHA256SUMS.txt)
 )
 
 if [[ "$release" == null ]]; then
