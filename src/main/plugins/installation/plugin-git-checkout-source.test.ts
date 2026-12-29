@@ -31,11 +31,13 @@ describe('checkoutPluginGitSource', () => {
     vi.mocked(gitExecFileAsync).mockImplementation(async (args) => ({
       stdout: args.includes('--get-url')
         ? resolved
-        : args.includes('version')
-          ? 'git version 2.47.0'
-          : args.includes('rev-parse')
-            ? COMMIT
-            : '',
+        : args.includes('--get-urlmatch')
+          ? 'false'
+          : args.includes('version')
+            ? 'git version 2.47.0'
+            : args.includes('rev-parse')
+              ? COMMIT
+              : '',
       stderr: ''
     }))
     vi.mocked(gitExecFileAsyncBuffer).mockResolvedValue({ stdout: Buffer.alloc(0) })

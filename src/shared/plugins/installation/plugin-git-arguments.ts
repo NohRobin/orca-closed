@@ -28,11 +28,22 @@ export function pluginGitConfigArgs(emptyHooksPath: string): string[] {
   ])
 }
 
-/** For a repository whose host the caller checked: a redirect could lead to one it never did. */
-export function checkedHostGitConfigArgs(allowHttp: boolean): string[] {
+/** For a repository whose host the caller checked: a redirect could lead to one it never did.
+ *  `url` is the address after insteadOf rewrites. */
+export function checkedHostGitConfigArgs(allowHttp: boolean, url: string): string[] {
+  const web = URL.parse(url)
+  const exact = web && /^https?:$/.test(web.protocol) ? web : null
+  if (exact) {
+    exact.password = ''
+  }
   return [
     '-c',
     'http.followRedirects=false',
+    // Why the whole address too: a user's `http.<url>.followRedirects` outranks the general one, and
+    // the longest match wins. `-c` splits at the first `=`; Git's own answer is checked before use.
+    ...(exact && !exact.href.includes('=')
+      ? ['-c', `http.${exact.href}.followRedirects=false`]
+      : []),
     ...(allowHttp ? ['-c', 'protocol.http.allow=always'] : [])
   ]
 }
@@ -85,6 +96,11 @@ export function pluginGitResolveRefArgs(url: string, ref: string): string[] {
 /** Prints the URL after insteadOf rewrites, without contacting the remote. */
 export function pluginGitResolveUrlArgs(url: string): string[] {
   return ['ls-remote', '--get-url', '--', url]
+}
+
+/** Prints whether Git would follow a redirect from `url`, per-address settings included. */
+export function pluginGitFollowsRedirectsArgs(url: string): string[] {
+  return ['config', '--bool', '--get-urlmatch', 'http.followRedirects', url]
 }
 
 /** `revision` is an exact commit or a full ref; FETCH_HEAD then names what it fetched. */

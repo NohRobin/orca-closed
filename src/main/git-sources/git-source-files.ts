@@ -186,7 +186,8 @@ export async function readGitSourceCommit<T>(
   read: (files: GitSourceFiles) => Promise<T>
 ): Promise<{ commit: string; value: T }> {
   try {
-    const { protocol } = URL.parse(await resolveInternalGitAddress(source.url)) ?? {}
+    const url = await resolveInternalGitAddress(source.url)
+    const { protocol } = URL.parse(url) ?? {}
     return await readPluginGitCommit(
       {
         ...source,
@@ -194,7 +195,7 @@ export async function readGitSourceCommit<T>(
         maxDownloadBytes: DOWNLOAD_LIMIT_BYTES,
         // A second SSH connection would ask for credentials again.
         blobless: protocol === 'https:' || protocol === 'http:',
-        checkedHost: { allowHttp: protocol === 'http:' || source.url.startsWith('http:') }
+        checkedHost: { allowHttp: protocol === 'http:' || source.url.startsWith('http:'), url }
       },
       (repository, commit, blobFetcher) =>
         read(filesOf(repository, commit, source.ref, blobFetcher?.fetchObjects))

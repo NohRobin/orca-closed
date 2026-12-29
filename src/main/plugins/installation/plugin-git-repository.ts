@@ -21,7 +21,11 @@ import { readGitCommandFailureText } from '../../../shared/git/commands/git-comm
 import { MAX_PLUGIN_TOTAL_BYTES } from '../artifacts/plugin-content-hash'
 import { materializePluginGitTree, type PluginGitObjectFetcher } from './plugin-git-tree'
 import { gitProcessBytes, runPluginGit } from './plugin-git-process'
-import { checkPluginGitHost, type CheckedPluginGitHost } from './plugin-git-host'
+import {
+  assertGitUsesCheckedHost,
+  checkPluginGitHost,
+  type CheckedPluginGitHost
+} from './plugin-git-host'
 import { directoryBytes } from './plugin-git-directory-bytes'
 import { PLUGIN_GIT_CLONE_TEMP_PREFIX } from './plugin-git-temp-sweep'
 
@@ -165,7 +169,7 @@ async function readPluginGitCommitOnce<T>(
   const hooks = join(temporaryRoot, 'no-hooks')
   const config = [
     ...pluginGitConfigArgs(hooks),
-    ...checkedHostGitConfigArgs(input.checkedHost.allowHttp)
+    ...checkedHostGitConfigArgs(input.checkedHost.allowHttp, input.checkedHost.url)
   ]
   // Every download has the first one's cap: the poller measures the whole repository, so it bounds the total.
   const download = (args: readonly string[], cwd = repository, stdin?: string): Promise<void> =>
@@ -194,11 +198,15 @@ async function readPluginGitCommitOnce<T>(
   try {
     await mkdir(hooks)
     await mkdir(repository)
+    await runPluginGit([...config, 'init', '--quiet', '--template=', repository], temporaryRoot)
+    await runPluginGit([...config, 'remote', 'add', 'origin', input.url], repository)
+    // Why inside the repository: a user's `includeIf` settings can depend on its folder.
+    await assertGitUsesCheckedHost('origin', input.checkedHost, config, repository)
     if (fetchesRevision) {
-      await runPluginGit([...config, 'init', '--quiet', '--template=', repository], temporaryRoot)
-      await runPluginGit([...config, 'remote', 'add', 'origin', input.url], repository)
       await firstDownload(pluginGitFetchRevisionArgs(ref, blobless))
     } else {
+      await removeTree(repository)
+      await mkdir(repository)
       await firstDownload(
         pluginGitCloneArgs(input.url, ref, repository, blobless),
         input.workingDirectory

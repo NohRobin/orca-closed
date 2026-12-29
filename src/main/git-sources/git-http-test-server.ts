@@ -8,6 +8,8 @@ export type GitHttpTestServer = {
   credential: string | null
   /** Sends every request here instead, while set. */
   redirect: string | null
+  /** How many requests arrived. */
+  requests: number
   close(): Promise<void>
 }
 
@@ -48,6 +50,7 @@ function serve(root: string, request: IncomingMessage, response: ServerResponse)
 
 export async function startGitHttpTestServer(root: string, port = 0): Promise<GitHttpTestServer> {
   const server = createServer((request, response) => {
+    handle.requests += 1
     if (handle.redirect) {
       response.writeHead(302, { location: `${handle.redirect}${request.url}` }).end()
       return
@@ -65,6 +68,7 @@ export async function startGitHttpTestServer(root: string, port = 0): Promise<Gi
     url: `http://localhost:${typeof address === 'object' ? address?.port : port}`,
     credential: null,
     redirect: null,
+    requests: 0,
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections()

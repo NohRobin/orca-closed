@@ -22,6 +22,7 @@ import { PluginMarketplaceService } from '../catalog/plugin-marketplace-service'
 import { gitInstallCandidate } from '../cli/plugin-cli-install-candidates'
 import { discoverPlugins, getUserPluginsDir } from '../discovery/plugin-discovery'
 import { installPluginFromGit, readPluginLockfile, removeInstalledPlugin } from './plugin-install'
+import { readPluginGitCommit } from './plugin-git-repository'
 import { resolvePluginGitSource } from './plugin-git-ref-resolution'
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'orca-plugin-http-')))
@@ -231,6 +232,79 @@ it('never sends plain HTTP outside the company network, also through a Git setti
     ok: false,
     reason: 'external-address'
   })
+})
+
+it.each([
+  ['the server', (url: string) => `[http "${new URL(url).origin}"]\n\tfollowRedirects = true\n`],
+  ['the repository', (url: string) => `[http "${url}"]\n\tfollowRedirects = true\n`],
+  [
+    'the server, only inside the download folder',
+    (url: string) => {
+      writeFileSync(
+        join(home, 'more.gitconfig'),
+        `[http "${new URL(url).origin}/team"]\n\tfollowRedirects = true\n`
+      )
+      return '[includeIf "gitdir:**/orca-plugin-*/**"]\n\tpath = ~/more.gitconfig\n'
+    }
+  ]
+])(
+  'contacts no other address when Git is set to follow redirects from %s',
+  async (_name, config) => {
+    const commit = publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') }, 'v1.0.0')
+    const url = `${server.url}/team/notes`
+    const other = await startGitHttpTestServer(served)
+    try {
+      writeFileSync(join(home, '.gitconfig'), config(url))
+      server.redirect = other.url
+      expect(await resolvePluginGitSource({ url, ref: '' })).toMatchObject({ ok: false })
+      for (const ref of ['', 'v1.0.0', commit]) {
+        expect(await installPluginFromGit({ pluginsDir, url, ref, hostVersion })).toMatchObject({
+          ok: false
+        })
+      }
+      // The server starts redirecting only once files are asked for one by one.
+      server.redirect = null
+      await expect(
+        readPluginGitCommit(
+          { url, ref: 'main', workingDirectory: base, maxDownloadBytes: 1e6, blobless: true },
+          async (repository, _commit, blobFetcher) => {
+            server.redirect = other.url
+            await blobFetcher!.fetchObjects([git(repository, 'rev-parse', 'HEAD:orca-plugin.json')])
+          }
+        )
+      ).rejects.toThrow()
+      expect(other.requests).toBe(0)
+
+      server.redirect = null
+      expect(await installPluginFromGit({ pluginsDir, url, ref: '', hostVersion })).toMatchObject({
+        ok: true
+      })
+    } finally {
+      await other.close()
+    }
+  }
+)
+
+it('does not download when the download folder gets another address', async () => {
+  publish('team/notes', { 'orca-plugin.json': manifest('1.0.0') }, 'v1.0.0')
+  const url = `${server.url}/team/notes`
+  const other = await startGitHttpTestServer(served)
+  try {
+    writeFileSync(
+      join(home, 'more.gitconfig'),
+      `[url "${other.url}/"]\n\tinsteadOf = ${server.url}/\n`
+    )
+    writeFileSync(
+      join(home, '.gitconfig'),
+      '[includeIf "gitdir:**/orca-plugin-*/**"]\n\tpath = ~/more.gitconfig\n'
+    )
+    expect(await installPluginFromGit({ pluginsDir, url, ref: '', hostVersion })).toMatchObject({
+      ok: false
+    })
+    expect(other.requests).toBe(0)
+  } finally {
+    await other.close()
+  }
 })
 
 it.each([
