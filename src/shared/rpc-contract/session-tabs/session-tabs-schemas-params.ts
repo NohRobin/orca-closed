@@ -50,6 +50,8 @@ export const ActivateTab = lazyZodSchema(() =>
 export const BotLinkActivateTab = lazyZodSchema(() =>
   ActivateTab.extend({
     person: SessionTabListPerson.optional(),
+    // A removed bot-link request must not fall back to ordinary tab activation.
+    botLinkTarget: z.never().optional(),
     // Sent ungated: older hosts' non-strict schema strips it.
     // A malformed hint is dropped, never the open.
     resumeHint: SessionTabResumeHint.optional().catch(undefined)

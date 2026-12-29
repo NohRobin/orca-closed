@@ -47,11 +47,13 @@
 ### 1. Windows 설치
 
 1. 저장소의 [GitHub Releases](https://github.com/shwhdgns/orca-closed/releases)에서 최신 릴리스의 `orca-windows-setup.exe`와 `SHA256SUMS.txt`를 다운로드합니다.
-2. 필요 시 무결성을 확인한 뒤 `orca-windows-setup.exe`를 실행해 설치합니다.
+2. 설치 전에 아래 명령으로 SHA-256을 계산하고 `SHA256SUMS.txt`의 `orca-windows-setup.exe` 항목과 대조합니다. 값이 일치할 때만 설치 파일을 실행합니다. 체크섬 파일이 없거나 값이 다르면 설치를 중단하고 배포 담당자에게 확인합니다.
    ```powershell
    Get-FileHash .\orca-windows-setup.exe -Algorithm SHA256
    ```
-3. **미서명 NSIS 설치 파일 안내:** 사내 배포용 미서명(unsigned) 빌드이므로 최초 실행 시 Windows Defender SmartScreen 경고가 표시될 수 있습니다. `추가 정보(More info)` → `실행(Run anyway)`을 선택해 진행하세요.
+3. 미서명 빌드라서 Windows Defender SmartScreen 경고가 표시될 수 있습니다. 사내에서 승인한 릴리스인지 배포 담당자에게 확인한 뒤 사내 설치 정책을 따릅니다.
+
+이전 버전으로 돌아가기 전에는 [플러그인과 저장소 문서 확인 절차](docs/closed-network-git-sources.ko.md#이전-버전으로-돌아가기)를 따릅니다.
 
 ---
 
@@ -187,9 +189,13 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
   - **Windows (ARM64):** `pnpm run build:win:arm64`
   - **릴리스 자산만 빌드:** `pnpm run build:release`
 
-### GitHub Actions Windows 설치 파일 빌드 (`workflow_dispatch`)
+### GitHub Actions로 Windows 설치 파일 게시
 
-[`.github/workflows/build-windows-release.yml`](.github/workflows/build-windows-release.yml) 워크플로는 `windows-latest` 러너에서 미서명 Windows x64 NSIS 설치 파일(`orca-windows-setup.exe`)과 `SHA256SUMS.txt`를 빌드한 뒤 Actions 아티팩트 및 GitHub Release에 업로드합니다.
+[`Verify Windows Build`](.github/workflows/verify-windows-build.yml)는 `closed-network`와 이름이 `closed*-integration` 형식인 통합 브랜치에 커밋을 올리면 실행됩니다. Actions에서 수동으로 실행할 수도 있습니다. 단위 시험, React 문서 묶음 확인, Windows에 설치한 앱 시험이 게시할 커밋에서 모두 통과해야 합니다.
+
+[`Build Windows Release`](.github/workflows/build-windows-release.yml)는 그 커밋의 검증 실행이 보관한 설치 파일과 체크섬을 게시합니다. 아티팩트 보관 기간인 14일이 지났다면 동일 커밋으로 검증을 다시 실행합니다. 게시 전 같은 태그의 초안은 다시 준비할 수 있습니다. 이미 게시한 버전의 파일은 바꿀 수 없으므로 새 버전 번호를 사용합니다. 태그가 다른 커밋을 가리키면 게시가 중단됩니다.
+
+사내 코드 서명 인증서를 받으면 `Verify Windows Build`의 패키징 단계에서 서명하고, 서명한 설치 파일을 시험한 뒤 체크섬을 생성합니다.
 
 - **GitHub 웹 UI 실행:**
   1. 저장소의 **Actions** 탭 → **Build Windows Release** 선택
@@ -200,8 +206,8 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
   # 기본 태그(v<releaseVersion>)로 실행
   gh workflow run build-windows-release.yml --ref closed-network
 
-  # 커스텀 릴리스 태그 지정 시
-  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.9
+  # 태그를 입력하려면 새 releaseVersion과 같은 값을 지정
+  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.10
   ```
 - **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.9`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
 

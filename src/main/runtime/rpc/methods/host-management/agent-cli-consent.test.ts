@@ -280,7 +280,7 @@ it.each(['known-failure', 'indeterminate'] as const)(
   }
 )
 
-it('activates only after scheduler commitment and headless continuation, keeping timer-only hosts idle', async () => {
+it('activates receipt tracking after headless continuation without scheduling automatic updates', async () => {
   const { runtime, store, owner, paired } = setup()
   Object.defineProperty(process, 'platform', { value: 'linux', configurable: true })
   vi.spyOn(paths, 'getProfileUserDataPath').mockReturnValue(testState.dir)
@@ -301,7 +301,8 @@ it('activates only after scheduler commitment and headless continuation, keeping
     await service.ready
     await vi.advanceTimersByTimeAsync(0)
     expect(activate).toHaveBeenCalledOnce()
-    expect(vi.getTimerCount()).toBe(before + 1)
+    expect(vi.getTimerCount()).toBe(before)
+    expect(await runner.autoPlan()).toBeNull()
     expect(orcadSchedulersKeepHostBusy(runtime, store)).toBe(false)
     vi.spyOn(runner, 'installing').mockReturnValueOnce(true)
     expect(orcadSchedulersKeepHostBusy(runtime, store)).toBe(true)

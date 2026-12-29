@@ -229,7 +229,7 @@ describe('a worker start cut before its agent ran', () => {
     }
     const failed = starting()
     const expected =
-      'dropped bar line2 Claude Code could not find model foo. The user may need to update their Claude Code CLI.'
+      'dropped bar line2 Claude could not find model foo. The user may need to update their Claude CLI.'
     expect(
       await failWorkerStartWithReceipt({
         ...base,

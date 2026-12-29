@@ -10,160 +10,52 @@ on:
         default: ''
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
-  group: build-windows-release-${{ github.ref }}
+  group: publish-windows-release
   cancel-in-progress: false
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 90
-    env:
-      ORCA_BACKGROUND_LAUNCH: '1'
-      JOBS: max
-      NODE_OPTIONS: --max-old-space-size=4096
-
+  publish-windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Enable parallel checkout and MSBuild optimization
-        shell: bash
-        run: |
-          git config --global checkout.workers 0
-          echo 'TrackFileAccess=false' >> "$GITHUB_ENV"
-
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: ./.github/actions/setup-pnpm
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
-
       - name: Check release tag against package.json releaseVersion
         id: release
-        shell: bash
         env:
           INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: node config/scripts/build-identity/release-version.cjs "$INPUT_RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure Rust toolchain
-        shell: pwsh
-        run: |
-          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-            rustup toolchain install stable --profile minimal
-            rustup default stable
-          }
-          rustc --version
-          cargo --version
-
-      - name: Resolve electron-builder cache key
-        id: eb-versions
-        shell: bash
-        run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
-
-      - name: Cache electron and electron-builder downloads
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~\AppData\Local\electron\Cache
-            ~\AppData\Local\electron-builder\Cache
-          key: electron-builder-win-${{ steps.eb-versions.outputs.versions }}
-          restore-keys: |
-            electron-builder-win-
-
-      - name: Install dependencies
-        uses: nick-fields/retry@v4
-        with:
-          timeout_minutes: 15
-          max_attempts: 3
-          retry_wait_seconds: 30
-          command: pnpm install --frozen-lockfile
-
-      - name: Build Windows desktop and native assets
-        shell: bash
-        run: pnpm run build:release
-
-      - name: Prepare Electron native runtime
-        shell: bash
-        run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-
-      - name: Package Windows NSIS installer
-        shell: bash
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          ORCA_BUILD_COMMIT: ${{ github.sha }}
-          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
-        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
-
-      - name: Verify installer and generate checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          ls -lh dist/
-          if [[ ! -s dist/orca-windows-setup.exe ]]; then
-            echo "::error::Missing or empty dist/orca-windows-setup.exe"
-            exit 1
-          fi
-
-          (
-            cd dist
-            files=(orca-windows-setup.exe)
-            if [[ -s orca-windows-setup.exe.blockmap ]]; then
-              files+=(orca-windows-setup.exe.blockmap)
-            fi
-            sha256sum "${files[@]}" > SHA256SUMS.txt
-            cat SHA256SUMS.txt
-          )
-
-      - name: Upgrade the latest release in place and check version and user data
-        shell: pwsh
-        timeout-minutes: 15
+      - name: Check that the tag can be published
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ steps.release.outputs.version }}
-        run: ./config/scripts/desktop-distribution/windows/verify-windows-release-upgrade.ps1
+          TAG: ${{ steps.release.outputs.tag }}
+        run: bash config/scripts/release/publication/publish-closed-windows-release.sh check
 
-      - name: Upload Windows installer Actions artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: orca-windows-installer-${{ steps.release.outputs.tag }}
-          path: |
-            dist/orca-windows-setup.exe
-            dist/orca-windows-setup.exe.blockmap
-            dist/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-          overwrite: true
+      - name: Find successful Windows verification of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow verify-windows-build.yml \
+            --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$run_id" ]]; then
+            echo "::error::Verify Windows Build must pass for $GITHUB_SHA before publishing."
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+            --name "verified-windows-installer-$GITHUB_SHA" --dir dist
 
-      - name: Publish Windows installer to GitHub Release
-        shell: bash
+      - name: Publish the tested installer
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
           VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          set -euo pipefail
-          files=(dist/orca-windows-setup.exe dist/SHA256SUMS.txt)
-          if [[ -s dist/orca-windows-setup.exe.blockmap ]]; then
-            files+=(dist/orca-windows-setup.exe.blockmap)
-          fi
-
-          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${files[@]}" --repo "${{ github.repository }}" --clobber
-          else
-            gh release create "$TAG" "${files[@]}" \
-              --repo "${{ github.repository }}" \
-              --target "${{ github.sha }}" \
-              --title "Orca 폐쇄망 배포판 ${TAG}" \
-              --notes "폐쇄망(에어갭) 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`${{ github.sha }}\`, 미서명)"
-          fi
-
-          gh release view "$TAG" --repo "${{ github.repository }}" --json url,tagName,assets --jq '{url, tagName, assets: [.assets[] | {name, size}]}'
+        run: bash config/scripts/release/publication/publish-closed-windows-release.sh publish

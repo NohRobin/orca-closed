@@ -67,19 +67,20 @@ describe('session.tabs.activate resume hint', () => {
   })
 
   it('refuses a bot-link caller’s hint', async () => {
-    const hint = await call({
-      intent: 'user',
-      navigation: 'caller',
-      botLinkTarget: {
-        botId: 'bot-1',
-        conversation: { source: 'slack', externalId: 'thread-1' },
-        leadSessionId: 'lead-1',
-        sessionId: 'session-1',
-        worktreeId: 'wt'
-      },
-      resumeHint: HINT
-    })
-    expect(hint).toBeUndefined()
+    await expect(
+      call({
+        intent: 'user',
+        navigation: 'caller',
+        botLinkTarget: {
+          botId: 'bot-1',
+          conversation: { source: 'slack', externalId: 'thread-1' },
+          leadSessionId: 'lead-1',
+          sessionId: 'session-1',
+          worktreeId: 'wt'
+        },
+        resumeHint: HINT
+      })
+    ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['botLinkTarget'] })] })
   })
 
   it('refuses a hint aimed at another person’s list', async () => {
