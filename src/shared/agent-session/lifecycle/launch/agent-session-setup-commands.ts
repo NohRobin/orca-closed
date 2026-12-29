@@ -10,21 +10,18 @@ import {
   resolveSignInOverrideHead
 } from './agent-session-sign-in-override'
 
-/** How a chat host installs and signs in each agent. `installCommand` is a POSIX shell line; `windowsInstallScript` is the official PowerShell installer. */
+/** How a chat host signs in each agent. External internet install commands are removed in closed-network builds. */
 export const AGENT_SESSION_SETUP_COMMANDS = [
   {
     agent: 'claude',
     loginCommand: ['claude', 'auth', 'login'],
-    installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
-    windowsInstallScript: 'https://claude.ai/install.ps1'
+    supportsOfflineInstallGuide: true
   },
   // Why device auth from another device: these browser logins redirect to the host's localhost.
   {
     agent: 'codex',
     loginCommand: ['login'],
-    remoteLoginCommand: ['login', '--device-auth'],
-    installCommand: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
-    windowsInstallScript: 'https://chatgpt.com/codex/install.ps1'
+    remoteLoginCommand: ['login', '--device-auth']
   },
   {
     agent: 'grok',
@@ -34,119 +31,98 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
   {
     agent: 'opencode',
     loginCommand: ['opencode', 'auth', 'login'],
-    installCommand: 'curl -fsSL https://opencode.ai/install | bash'
+    supportsOfflineInstallGuide: true
   },
-  { agent: 'opencode2', loginCommand: ['opencode2', 'auth', 'login'] },
+  {
+    agent: 'opencode2',
+    loginCommand: ['opencode2', 'auth', 'login'],
+    supportsOfflineInstallGuide: true
+  },
   { agent: 'pi', loginCommand: ['pi'], slashCommand: '/login' },
   { agent: 'omp', loginCommand: ['omp'], slashCommand: '/login' },
   {
     agent: 'copilot',
     loginCommand: ['login'],
-    remoteLoginCommand: ['login', '--device-code'],
-    installCommand: 'curl -fsSL https://gh.io/copilot-install | bash'
+    remoteLoginCommand: ['login', '--device-code']
   },
   // `kimi login` is already a device-code login.
   {
     agent: 'kimi',
-    loginCommand: ['kimi', 'login'],
-    installCommand: 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash'
+    loginCommand: ['kimi', 'login']
   },
   {
     agent: 'cursor',
-    loginCommand: ['cursor-agent', 'login'],
-    installCommand: 'curl https://cursor.com/install -fsS | bash'
+    loginCommand: ['cursor-agent', 'login']
   },
   // `hermes model` picks a provider and signs in to it; Hermes has no separate login.
   {
     agent: 'hermes',
-    loginCommand: ['model'],
-    installCommand: 'curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash'
+    loginCommand: ['model']
   },
   {
     agent: 'kiro',
     loginCommand: ['kiro-cli', 'login'],
-    remoteLoginCommand: ['kiro-cli', 'login', '--use-device-flow'],
-    installCommand: 'curl -fsSL https://cli.kiro.dev/install | bash'
+    remoteLoginCommand: ['kiro-cli', 'login', '--use-device-flow']
   },
   // `goose configure` picks a provider and model and stores their keys; Goose has no separate login.
   {
     agent: 'goose',
-    loginCommand: ['goose', 'configure'],
-    installCommand:
-      'curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash',
-    windowsInstallScript: 'https://raw.githubusercontent.com/aaif-goose/goose/main/download_cli.ps1'
+    loginCommand: ['goose', 'configure']
   },
   // `--json` takes the pasted sign-in response instead of the browser's localhost callback.
   {
     agent: 'aug',
     loginCommand: ['auggie', 'auth', 'login', '--headless'],
-    remoteLoginCommand: ['auggie', 'auth', 'login', '--headless', '--json'],
-    installCommand: 'npm install -g @augmentcode/auggie'
+    remoteLoginCommand: ['auggie', 'auth', 'login', '--headless', '--json']
   },
   {
     agent: 'kilo',
-    loginCommand: ['kilo', 'auth', 'login'],
-    installCommand: 'curl -fsSL https://kilo.ai/cli/install | bash'
+    loginCommand: ['kilo', 'auth', 'login']
   },
   {
     agent: 'mimo-code',
-    loginCommand: ['mimo', 'auth', 'login'],
-    installCommand: 'curl -fsSL https://mimo.xiaomi.com/install | bash',
-    windowsInstallScript: 'https://mimo.xiaomi.com/install.ps1'
+    loginCommand: ['mimo', 'auth', 'login']
   },
   { agent: 'gemini', loginCommand: ['gemini'], slashCommand: '/auth' },
   {
     agent: 'droid',
     loginCommand: ['droid'],
-    slashCommand: '/login',
-    installCommand: 'curl -fsSL https://app.factory.ai/cli | sh'
+    slashCommand: '/login'
   },
   // Qwen has no login command; `/auth` in its CLI connects a provider.
   {
     agent: 'qwen-code',
     loginCommand: ['qwen'],
-    slashCommand: '/auth',
-    installCommand:
-      'curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash',
-    windowsInstallScript:
-      'https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1'
+    slashCommand: '/auth'
   },
   // `cline auth` signs in to Cline or connects another provider.
-  { agent: 'cline', loginCommand: ['cline', 'auth'], installCommand: 'npm install -g cline' },
+  { agent: 'cline', loginCommand: ['cline', 'auth'] },
   {
     agent: 'devin',
     loginCommand: ['devin', 'auth', 'login'],
-    remoteLoginCommand: ['devin', 'auth', 'login', '--force-manual-token-flow'],
-    installCommand: 'curl -fsSL https://cli.devin.ai/install.sh | bash',
-    windowsInstallScript: 'https://cli.devin.ai/install.ps1'
+    remoteLoginCommand: ['devin', 'auth', 'login', '--force-manual-token-flow']
   },
   {
     agent: 'codebuddy',
     loginCommand: ['codebuddy'],
-    slashCommand: '/login',
-    installCommand: 'npm install -g @tencent-ai/codebuddy-code'
+    slashCommand: '/login'
   },
   // `dsh web` opens the local Models & credentials UI; users can also set DEEPSEEK_API_KEY.
   {
     agent: 'dsh',
-    loginCommand: ['dsh', 'web'],
-    installCommand: 'npm install -g @deepseek-ai/dsh'
+    loginCommand: ['dsh', 'web']
   },
   {
     agent: 'qoder-cn',
     loginCommand: ['qoderclicn'],
-    slashCommand: '/login',
-    installCommand: 'curl -fsSL https://qoder.com.cn/install | bash',
-    windowsInstallScript: 'https://qoder.com.cn/install.ps1'
+    slashCommand: '/login'
   },
   // An `agy` login signs in only chats on agy's own home (`system`); Orca's homes keep their own.
   {
     agent: 'antigravity',
     loginCommand: [],
     systemLoginCommand: ['agy'],
-    loginEnv: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
-    installCommand: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
-    windowsInstallScript: 'https://antigravity.google/cli/install.ps1'
+    loginEnv: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' }
   }
 ] as const
 
@@ -272,20 +248,18 @@ function claudeSystemSignInCommand(
   return `sh -c ${quoteStartupArg(script, shell)}`
 }
 
-/** The shell line that installs `agent` on a host of `hostPlatform`; null when unknown or without one. */
-export function agentSessionInstallCommand(
-  agent: string | undefined,
-  hostPlatform: string | null | undefined
-): string | null {
+/** Whether `agent` offers the offline company-installer and re-check flow when its CLI is missing. */
+export function agentSessionSupportsInstallGuide(agent: string | undefined): boolean {
   const entry = agentSessionSetupFor(agent)
-  if (!hostPlatform || !entry) {
-    return null
-  }
-  if (hostPlatform === 'win32') {
-    // Why powershell.exe: one line that runs the same from PowerShell, cmd and Git Bash terminals.
-    return 'windowsInstallScript' in entry
-      ? `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm ${entry.windowsInstallScript} | iex"`
-      : null
-  }
-  return 'installCommand' in entry ? entry.installCommand : null
+  return Boolean(
+    entry && 'supportsOfflineInstallGuide' in entry && entry.supportsOfflineInstallGuide
+  )
+}
+
+/** Closed-network builds never run external internet install scripts on any OS. */
+export function agentSessionInstallCommand(
+  _agent: string | undefined,
+  _hostPlatform: string | null | undefined
+): string | null {
+  return null
 }

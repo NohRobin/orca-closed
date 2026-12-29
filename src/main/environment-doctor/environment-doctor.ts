@@ -28,9 +28,14 @@ const DISK_WARN_BYTES = 5 * GIB
 
 // Exit codes only: CLI status wording changes between releases (skill §4).
 const AGENT_SIGN_IN_PROBES: Readonly<
-  Record<string, { command: string; args: string[]; signIn: string }>
+  Record<string, { command: string; args: string[]; remediation: string }>
 > = {
-  claude: { command: 'claude', args: ['auth', 'status'], signIn: 'claude auth login' }
+  claude: {
+    command: 'claude',
+    args: ['auth', 'status'],
+    remediation:
+      'Configure your internal model server (ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN or ~/.claude/settings.json) instead of signing in to an external account.'
+  }
 }
 
 export async function runEnvironmentDoctor(
@@ -117,7 +122,8 @@ async function checkAgents(
   if (agents.length === 0) {
     return [
       check('agents', 'agent.cli', 'warn', 'No coding-agent CLI was found on PATH.', {
-        remediation: 'Install the agent you run here (for example claude or codex).'
+        remediation:
+          'Install Claude Code or OpenCode using the company-provided installer, then check again.'
       })
     ]
   }
@@ -149,9 +155,9 @@ async function checkAgents(
         `agent.${agent}`,
         'warn',
         result.timedOut
-          ? `${name} is installed, but its sign-in check timed out.`
-          : `${name} is installed but not signed in.`,
-        { remediation: `Run \`${probe.signIn}\` in this environment.` }
+          ? `${name} is installed, but its status check timed out.`
+          : `${name} is installed, but internal model settings are not confirmed.`,
+        { remediation: probe.remediation }
       )
     })
   )

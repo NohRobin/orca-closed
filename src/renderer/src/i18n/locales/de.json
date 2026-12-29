@@ -1685,7 +1685,7 @@
       "defaultSurfaceSetAllTerminal": "Alle auf Terminal setzen",
       "modelListFallback": "Integrierte Liste. Orca konnte von diesem Host keine Modellliste abrufen.",
       "chatUnavailableOnWindows": "{{value0}} Chat ist unter Windows noch nicht verfügbar, daher öffnet sich {{value0}} auf diesem Host in einem Terminal. Chats auf einem macOS- oder Linux-Host funktionieren weiterhin.",
-      "undetectedCommandHint": "Falls {{agent}} nicht in PATH liegt, gib den vollständigen Pfad zur ausführbaren Datei auf diesem Host ein.",
+      "undetectedCommandHint": "Wenn {{agent}} bereits auf diesem Computer installiert ist, geben Sie hier den vollständigen Programmpfad ein.",
       "chatCommandTerminalOnly": "„Befehl“ gilt nur für {{agent}} in der CLI. Chats starten {{agent}} mit {{command}}.",
       "newAgentsTitle": "Neue Agenten",
       "permissionModeSurfaceDifference": "Terminals verwenden {{terminal}}; neue Chats verwenden {{mode}}.",
@@ -2783,8 +2783,8 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> ist gesetzt. Gib unten die URL deines Gitea-Servers ein (oder setze <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>), damit Orca deinen Token nur an deinen Gitea-Host sendet.",
-        "configureServerUrlMessage": "Öffentliche Repositorys werden anhand ihres Git-Remotes erkannt. Setze für private Repositorys <tokenEnv>{{tokenEnv}}</tokenEnv> und gib unten die URL deines Gitea-Servers ein (oder setze <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
+        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> ist gesetzt. Geben Sie unten Ihre Gitea-Server-URL ein (oder setzen Sie die Umgebungsvariable <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>), damit Orca Ihr Token nur an Ihren Gitea-Host sendet.",
+        "configureServerUrlMessage": "Die Eingabe der Gitea-Server-URL unten verbindet nur öffentliche Repositories. Für private Repositories oder das Erstellen von Pull Requests setzen Sie zusätzlich die Betriebssystem-Umgebungsvariable <tokenEnv>{{tokenEnv}}</tokenEnv> und starten Sie Orca neu (oder setzen Sie <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
         "invalidServerUrl": "Gib eine gültige Gitea-Server-URL mit http:// oder https:// ein.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea-Server-URL",
@@ -2795,7 +2795,9 @@
         "loadFailed": "Die gespeicherte Gitea-Server-URL für diesen Host konnte nicht geladen werden.",
         "retryLoad": "Erneut versuchen",
         "unreachable": "Keine Verbindung",
-        "unreachableMessage": "Unter {{url}} hat kein Gitea-Server geantwortet. Prüfen Sie, ob die Adresse stimmt und der Server läuft."
+        "unreachableMessage": "Unter {{url}} hat kein Gitea-Server geantwortet. Prüfen Sie, ob die Adresse stimmt und der Server läuft.",
+        "serverUrlOnlyNeedsToken": "Es ist nur die Server-URL gespeichert. Für private Repositories oder das Erstellen von Pull Requests setzen Sie zusätzlich die Betriebssystem-Umgebungsvariable <tokenEnv>{{tokenEnv}}</tokenEnv> und starten Sie Orca neu.",
+        "permissionDeniedMessage": "Ihr Gitea-Token wurde akzeptiert, hat aber nicht genügend Berechtigungen (403). Prüfen Sie Ihre Repository-Berechtigungen und den Token-Bereich."
       }
     },
     "deleteAccount": {
@@ -3070,6 +3072,12 @@
         "readFailed": "Konfiguration konnte nicht gelesen werden: {{message}}",
         "readFileFallback": "Konfigurationsdatei konnte nicht gelesen werden"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurden Einstellungen und API-Schlüssel nicht auf der Festplatte gespeichert. Sie gelten nur, solange Orca geöffnet ist, und müssen nach einem Neustart erneut eingegeben werden."
+    },
+    "credentials": {
+      "sessionOnlyNotice": "Die Betriebssystem-Verschlüsselung ist nicht verfügbar, daher wurde dieser API-Schlüssel nicht auf der Festplatte gespeichert. Er gilt nur, solange Orca geöffnet ist, und muss nach einem Neustart erneut eingegeben werden."
     }
   },
   "menu": {
@@ -8793,7 +8801,7 @@
           "05f5c5ab50": "Agent benötigt Eingabe"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Schlüssel der lokalen Laufzeitumgebung werden in ~/.orca gespeichert, sofern verfügbar mit der verschlüsselten Speicherung von Electron.",
+          "d246b2bdb3": "API-Schlüssel werden nur auf der Festplatte gespeichert, wenn eine Betriebssystem-Verschlüsselung verfügbar ist; andernfalls bleiben sie nur für diese Sitzung im Arbeitsspeicher.",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API-Schlüssel konfiguriert",
           "07ed3e512e": "Audiodaten werden nur an OpenAI gesendet, wenn ein OpenAI-Modell zur Spracherkennung ausgewählt ist.",
@@ -8856,7 +8864,7 @@
           "ffe13e36fb": "Fehlt",
           "1e8f8d8fae": "Bereit",
           "checking": "Installierte Agenten und Skill-Pfade werden geprüft…",
-          "noAgents": "Keine Agenten-CLIs in PATH erkannt. Agenten unter Einstellungen → Agenten installieren und anschließend erneut prüfen.",
+          "noAgents": "Auf diesem Computer wurden keine installierten Agenten gefunden. Installieren Sie Claude Code oder OpenCode mit dem firmeninternen Installationsprogramm und prüfen Sie erneut.",
           "fullCoverage_one": "Der einzige erkannte Agent verfügt über den Skill.",
           "fullCoverage_other": "Alle {{value0}} erkannten Agenten verfügen über den Skill.",
           "noCoverage": "Den Skill oben installieren und anschließend erneut prüfen.",
@@ -11388,7 +11396,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "Erneut prüfen",
-                  "19fb419c12": "Die Gitea-Zugangsdaten sind konfiguriert, die Authentifizierung ist jedoch fehlgeschlagen. Token, API-Basis-URL und Repository-Berechtigungen prüfen und Orca anschließend neu starten, falls Umgebungsvariablen geändert wurden.",
+                  "19fb419c12": "Gitea konnte Ihr Token nicht überprüfen (401). Prüfen Sie die Betriebssystem-Umgebungsvariable ORCA_GITEA_TOKEN sowie die Server-URL und starten Sie Orca neu.",
                   "0613928cb3": "Der Gitea-Status ist in dieser Laufzeitumgebung noch nicht verfügbar.",
                   "05863d2599": "Pull Requests und Commit-Status über die Gitea REST API.",
                   "52f75876be": "Pull Requests und Commit-Status für erkannte Repositorys",
@@ -14653,13 +14661,13 @@
         "AgentStep": {
           "e6a369bd04": "Beliebte Agenten",
           "d7b3ef168b": "Auf dem System erkannt",
-          "1eee1c7bd8": "Keine Agenten im PATH gefunden. Einen Agenten zur späteren Installation auswählen oder mit einem leeren Terminal fortfahren.",
+          "1eee1c7bd8": "Auf diesem Computer wurden noch keine installierten Agenten gefunden. Wählen Sie einen für die Installation mit dem firmeninternen Installationsprogramm aus oder fahren Sie mit einem leeren Terminal fort.",
           "hideAgents": "Agenten ausblenden",
           "yoloModeLabel": "Yolo-Modus",
           "yoloPermissionsDescription": "Agenten führen Befehle aus und bearbeiten Dateien ohne Rückfrage. Einige umgehen dabei auch ihre Sandbox. Nur in vertrauenswürdigen Projekten verwenden.",
           "showMoreAgents_one": "{{count}} weiteren Agenten anzeigen →",
           "showMoreAgents_other": "{{count}} weitere Agenten anzeigen →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> ist noch nicht im PATH. Orca legt ihn als Standard fest; die Installation ist jederzeit möglich.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> ist auf diesem Computer noch nicht installiert. Orca legt es als Standard fest und Sie können es jederzeit über das interne Installationsprogramm installieren.",
           "showMoreAgents": "{{value0}} weitere Agenten anzeigen →"
         },
         "NotificationStep": {
@@ -18285,7 +18293,7 @@
         "terminalAgents": "Als Terminal-Agenten verfügbar",
         "agentsOpenIn": "Agenten starten in der",
         "terminalUi": "Terminal-Oberfläche",
-        "noAgentsForChat": "<em>Keine Agenten in deinem PATH gefunden.</em> Die Chat-Oberfläche funktioniert mit {{agents}}. Installiere einen oder fahre fort und füge später einen Agenten hinzu.",
+        "noAgentsForChat": "<em>Auf diesem Computer wurden keine installierten Agenten gefunden.</em> Die Chat-Oberfläche funktioniert mit {{agents}}. Installieren Sie einen mit dem internen Installationsprogramm oder fahren Sie fort und installieren Sie ihn später.",
         "noChatAgentsDetected": "<em>Keiner deiner Agenten funktioniert in der Chat-Oberfläche.</em> Sie würden alle in einem Terminal geöffnet, daher passt „Terminal“ besser.",
         "opensInTerminalFit": "<em>{{agent}} wird in einem Terminal geöffnet</em>, daher passt „Terminal“ besser.",
         "useTerminalInstead": "Stattdessen Terminal verwenden",
@@ -18329,10 +18337,15 @@
     "native-chat": {
       "install": {
         "checking": "Es wird geprüft, ob {{agent}} auf diesem Host bereit ist…",
-        "cliInstall": "Installieren",
         "cliRecheck": "Erneut prüfen",
         "openAgentSettings": "Einstellungen öffnen",
-        "cliRecheckFailed": "Die installierten Agenten auf diesem Host konnten nicht geprüft werden. Erneut versuchen."
+        "cliRecheckFailed": "Die installierten Agenten auf diesem Host konnten nicht geprüft werden. Erneut versuchen.",
+        "openInstallerLocation": "Installationsordner öffnen",
+        "installerLocationOpened": "Interner Installationsort geöffnet. Klicken Sie nach der Installation auf „Erneut prüfen“.",
+        "installerFileRevealed": "Ordner mit dem Installationsprogramm geöffnet. Führen Sie es selbst aus und klicken Sie dann auf „Erneut prüfen“.",
+        "installerExternalBlocked": "Der konfigurierte Installationsort ist keine interne Adresse und wurde von Orca nicht geöffnet. Bitten Sie Ihren Administrator um das interne Installationsprogramm und klicken Sie dann auf „Erneut prüfen“.",
+        "installerNotFound": "Der konfigurierte Installationsort wurde nicht gefunden. Bitten Sie Ihren Administrator um das interne Installationsprogramm und klicken Sie dann auf „Erneut prüfen“.",
+        "installerOpenFailed": "Der konfigurierte Installationsort konnte nicht geöffnet werden. Bitten Sie Ihren Administrator um das interne Installationsprogramm und klicken Sie dann auf „Erneut prüfen“."
       },
       "reasoning": "Denkprozess",
       "failureWords": {
@@ -18354,10 +18367,10 @@
         "startTimedOut": "{{agent}} hat zu lange zum Starten gebraucht (keine Antwort auf {{method}} nach {{seconds}}s).",
         "startTimedOutKeepsHappening": "Wenn dies wiederholt auftritt, ist der Computer, auf dem dieser Chat läuft, möglicherweise überlastet.",
         "notSignedIn": "{{agent}} ist nicht angemeldet.",
-        "claudeSystemNotSignedIn": "Claude ist nicht angemeldet. `{{loginCommand}}` ausführen oder in den Einstellungen unter Claude-Konten ein Konto auswählen.",
-        "claudeManagedNotSignedIn": "Dieses Claude-Konto ist nicht angemeldet. In den Einstellungen unter Claude-Konten erneut anmelden.",
-        "cliMissing": "{{agent}} wurde auf dem Computer, auf dem dieser Chat läuft, nicht gefunden. Installieren oder den Befehl unter Einstellungen → Agenten prüfen.",
-        "cliMissingInWslDistro": "{{agent}} ist in der WSL-Distribution {{distro}} nicht installiert. In {{distro}} installieren oder den Befehl unter Einstellungen → Agenten prüfen.",
+        "claudeSystemNotSignedIn": "Claude Code benötigt eine interne Modellkonfiguration statt einer externen Kontoanmeldung. Setzen Sie ANTHROPIC_BASE_URL und ANTHROPIC_AUTH_TOKEN (oder ~/.claude/settings.json) auf Ihren internen Modellserver und versuchen Sie es erneut.",
+        "claudeManagedNotSignedIn": "Claude Code benötigt eine interne Modellkonfiguration statt einer externen Kontoanmeldung. Setzen Sie ANTHROPIC_BASE_URL und ANTHROPIC_AUTH_TOKEN (oder ~/.claude/settings.json) auf Ihren internen Modellserver und versuchen Sie es erneut.",
+        "cliMissing": "{{agent}} ist auf diesem Computer nicht installiert. Installieren Sie es mit dem firmeninternen Installationsprogramm und klicken Sie auf „Erneut prüfen“, oder legen Sie den Pfad unter Einstellungen → Agenten fest.",
+        "cliMissingInWslDistro": "{{agent}} ist in WSL ({{distro}}) nicht installiert. Installieren Sie es in {{distro}} mit dem firmeninternen Installationsprogramm und klicken Sie auf „Erneut prüfen“, oder legen Sie den Pfad unter Einstellungen → Agenten fest.",
         "signInFirst": "Zuerst anmelden.",
         "signInThenRunCommand": "Anmelden und anschließend /{{command}} erneut ausführen.",
         "signInThenSend": "Anmelden und anschließend die Nachricht erneut senden.",
@@ -18454,15 +18467,15 @@
         "argumentsMultipleValues": "Die gespeicherten Argumente weisen {{option}} mehr als einen Wert zu.",
         "argumentsPositionalPrompt": "Die gespeicherten Argumente enthalten einen Prompt.",
         "editSavedArguments": "Unter Einstellungen > Agenten > Argumente bearbeiten.",
-        "agentCommandNotSignedIn": "Auf dem Computer, auf dem dieser Chat läuft, mit `{{loginCommand}}` bei {{agent}} anmelden.",
-        "interactiveAgentNotSignedIn": "Auf dem Computer, auf dem dieser Chat läuft, `{{loginCommand}}` ausführen und mit `{{slashCommand}}` bei {{agent}} anmelden.",
-        "agentNotSignedIn": "Bei {{agent}} anmelden.",
+        "agentCommandNotSignedIn": "{{agent}} benötigt eine interne Modellkonfiguration statt einer externen Kontoanmeldung. Konfigurieren Sie Ihren internen Modellserver und Schlüssel in opencode.json oder unter Einstellungen → Agenten und versuchen Sie es erneut.",
+        "interactiveAgentNotSignedIn": "{{agent}} benötigt eine interne Modellkonfiguration statt einer externen Kontoanmeldung. Konfigurieren Sie Ihren internen Modellserver unter Einstellungen → Agenten und versuchen Sie es erneut.",
+        "agentNotSignedIn": "{{agent}} benötigt eine interne Modellkonfiguration statt einer externen Kontoanmeldung. Konfigurieren Sie Ihren internen Modellserver unter Einstellungen → Agenten und versuchen Sie es erneut.",
         "thenSendAgain": "Anschließend die Nachricht erneut senden.",
         "runCommandWhenDone": "Nach Abschluss /{{command}} ausführen.",
         "commandAfterAnswer": "Die Frage oder Genehmigungsanfrage des Agenten beantworten und anschließend /{{command}} ausführen.",
         "pluginInputRequired": "{{agent}} wurde angehalten, weil das Plugin „{{plugin}}“ in einem Terminalbereich auf eine Eingabe wartet. Deaktiviere das Plugin für Chatsitzungen oder führe die Aufgabe in einem {{agent}}-Terminal aus.",
         "modelUnavailableUpdate": "{{agent}} konnte {{detail}} nicht verwenden. Aktualisiere {{agent}} auf {{minimumVersion}} oder neuer, um es nach einem Neustart beizubehalten, oder wähle ein anderes Modell und sende erneut.",
-        "modelNotSelected": "Für {{agent}} ist kein Modell ausgewählt. Prüfe die Modellauswahl und die Anmeldung bei {{agent}} und sende erneut.",
+        "modelNotSelected": "Für {{agent}} ist kein Modell ausgewählt. Prüfen Sie Ihre interne Modellkonfiguration und senden Sie erneut.",
         "claudeBackgroundSessionOwned": "Claude führt diese Unterhaltung bereits in einer Hintergrundsitzung; um hier fortzufahren, suche die Sitzung mit `claude agents` und beende sie, wodurch ihre Arbeit unterbrochen wird.",
         "mcpServerFailed": "Der MCP-Server {{server}} konnte nicht verbunden werden. Verbinde ihn erneut oder entferne ihn.",
         "autoPermissionUnavailable": "{{agent}} bietet „Für mich genehmigen“ auf diesem Computer oder in diesem Konto nicht an. Wähle eine andere Berechtigung und sende deine Nachricht dann erneut.",
@@ -22133,8 +22146,8 @@
       "status": "Verknüpfung mit PR #{{number}} aufgehoben"
     },
     "createReviewFailure": {
-      "authRequiredGitea": "Gitea ist nicht authentifiziert. Nächster Schritt: ORCA_GITEA_TOKEN und die URL deines Gitea-Servers unter Einstellungen > Integrationen (oder ORCA_GITEA_API_BASE_URL) in dieser Umgebung setzen.",
-      "signInHintGitea": "ORCA_GITEA_TOKEN und die URL deines Gitea-Servers unter Einstellungen > Integrationen setzen",
+      "authRequiredGitea": "Gitea konnte Ihr Token nicht überprüfen. Setzen Sie die Betriebssystem-Umgebungsvariable ORCA_GITEA_TOKEN, geben Sie Ihre Gitea-Server-URL unter Einstellungen > Integrationen ein (oder setzen Sie ORCA_GITEA_API_BASE_URL) und starten Sie Orca neu.",
+      "signInHintGitea": "Setzen Sie die Betriebssystem-Umgebungsvariable ORCA_GITEA_TOKEN, geben Sie die Gitea-Server-URL unter Einstellungen > Integrationen ein und starten Sie Orca neu",
       "dirty": "Zuerst lokale Änderungen committen oder verwerfen und dann {{reviewLabel}} erstellen.",
       "detachedHead": "Zuerst zu einem Branch wechseln und dann {{reviewLabel}} erstellen.",
       "defaultBranch": "Zuerst einen Feature-Branch auswählen und dann {{reviewLabel}} erstellen.",
@@ -22178,7 +22191,8 @@
         "stackRegistrationFailed": "Der Pull Request wurde erstellt, aber GitHub konnte ihn nicht zum Stack hinzufügen. Erneut versuchen, um die Stack-Registrierung abzuschließen."
       },
       "baseHeadTitleRequired": "Basis-Branch, Quell-Branch und Titel sind erforderlich.",
-      "baseAndTitleRequired": "Basis-Branch und Titel sind erforderlich."
+      "baseAndTitleRequired": "Basis-Branch und Titel sind erforderlich.",
+      "permissionDenied": "Sie haben keine Berechtigung, eine {{reviewLabel}} in diesem Repository zu erstellen. Prüfen Sie Ihre Repository-Berechtigungen und den Token-Bereich."
     },
     "model": {
       "auto": "Automatisch",
@@ -25438,9 +25452,7 @@
       "wslNoAgent": {
         "field": "Kein Agent in {{distro}}",
         "title": "Installiere einen Agenten in {{distro}}",
-        "body": "Unter Windows installierte Agenten können nicht in WSL laufen. Installiere einen in der Distribution und melde dich an, dann erscheint er hier.",
-        "copied": "Kopiert",
-        "copy": "Kopieren",
+        "body": "Unter Windows installierte Agenten können nicht in WSL ausgeführt werden. Installieren Sie Claude Code oder OpenCode in der Distribution mit dem internen Installationsprogramm, konfigurieren Sie das interne Modell und klicken Sie auf „Erneut prüfen“.",
         "checkAgain": "Erneut prüfen",
         "checking": "Wird erneut geprüft…"
       },

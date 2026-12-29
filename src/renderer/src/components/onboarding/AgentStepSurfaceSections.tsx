@@ -119,7 +119,7 @@ export function NoChatAgentsNotice({
           i18n={i18n}
           defaults={t(
             'components.onboarding.agentStep.noAgentsForChat',
-            '<em>No agents found on your PATH.</em> Chat UI works with {{agents}}. Install one, or continue and add an agent later.',
+            '<em>No installed agents were found on this computer.</em> Chat UI works with {{agents}}. Install one using the company-provided installer, or continue and install later.',
             {
               agents: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
                 chatAgentLabels

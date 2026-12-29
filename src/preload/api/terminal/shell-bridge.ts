@@ -14,6 +14,10 @@ import type {
   ForwardedUrlOpenRequest,
   ForwardedUrlOpenResult
 } from '../../../shared/workspace/ports/forwarded-url-open'
+import type {
+  AgentInstallerLocationInfo,
+  AgentInstallerOpenResult
+} from '../../../shared/agent-launch/installation/agent-installer-location-types'
 
 export const shellApi = {
   openPath: (path: string, ownerHostId: ExecutionHostId): Promise<void> =>
@@ -50,6 +54,12 @@ export const shellApi = {
     ipcRenderer.invoke('shell:pathExists', path, options),
   confirmUncHostAccess: (host: string): Promise<'allow-once' | 'always-allow' | 'cancel'> =>
     ipcRenderer.invoke('shell:confirmUncHostAccess', host),
+
+  getAgentInstallerLocation: (agent: string): Promise<AgentInstallerLocationInfo> =>
+    ipcRenderer.invoke('shell:getAgentInstallerLocation', agent),
+
+  openAgentInstallerLocation: (agent: string): Promise<AgentInstallerOpenResult> =>
+    ipcRenderer.invoke('shell:openAgentInstallerLocation', agent),
 
   pickAttachment: (): Promise<string | null> => ipcRenderer.invoke('shell:pickAttachment'),
 

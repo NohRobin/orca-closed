@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setMainHttpClient } from '../network/http-client'
 import {
   getGiteaAuthConfig,
   giteaApiBaseUrlForRepo,
@@ -13,6 +14,7 @@ import { getDefaultSettings } from '../../shared/orca-profiles/constants'
 describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () => {
   afterEach(() => {
     setGiteaApiBaseUrlResolver(null)
+    setMainHttpClient(null)
     vi.unstubAllEnvs()
   })
 
@@ -74,5 +76,30 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
     Reflect.set(updates, 'giteaApiBaseUrl', 123)
     reconcileSourceControlSettingsUpdate(getDefaultSettings('/home/orca'), updates)
     expect(updates.giteaApiBaseUrl).toBeNull()
+  })
+
+  it('distinguishes 401 unauthorized from 403 forbidden in getGiteaAuthStatus', async () => {
+    vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'http://gitea.internal:3000')
+    vi.stubEnv('ORCA_GITEA_TOKEN', 'tok-test')
+
+    setMainHttpClient({
+      fetch: async () => new Response('Unauthorized', { status: 401 }),
+      proxySession: () => null
+    })
+    await expect(getGiteaAuthStatus()).resolves.toMatchObject({
+      configured: true,
+      authenticated: false,
+      authFailure: 'unauthorized'
+    })
+
+    setMainHttpClient({
+      fetch: async () => new Response('Forbidden', { status: 403 }),
+      proxySession: () => null
+    })
+    await expect(getGiteaAuthStatus()).resolves.toMatchObject({
+      configured: true,
+      authenticated: false,
+      authFailure: 'forbidden'
+    })
   })
 })

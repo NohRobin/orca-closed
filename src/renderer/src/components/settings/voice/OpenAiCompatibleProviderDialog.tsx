@@ -69,6 +69,15 @@ export function OpenAiCompatibleProviderDialog({
     setPending(true)
     try {
       await window.api.speech.saveOpenAiCompatibleProvider({ baseUrl, model, apiKey })
+      const summary = await window.api.speech.getOpenAiCompatibleProvider().catch(() => null)
+      if (summary?.sessionOnly) {
+        toast.warning(
+          t(
+            'settings.credentials.sessionOnlyNotice',
+            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
+          )
+        )
+      }
       onSaved()
       onOpenChange(false)
     } catch (err) {
@@ -150,11 +159,19 @@ export function OpenAiCompatibleProviderDialog({
               onChange={(event) => setApiKey(event.target.value)}
             />
           </div>
+          {saved?.sessionOnly ? (
+            <p className="text-xs text-status-warning-foreground" role="status">
+              {t(
+                'settings.credentials.sessionOnlyNotice',
+                'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
+              )}
+            </p>
+          ) : null}
           <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground/70">
             <Lock className="size-3 shrink-0" />
             {t(
               'auto.components.settings.OpenAiTranscriptionKeyDialog.d246b2bdb3',
-              'Local runtime keys are stored in ~/.orca using Electron encrypted storage when available.'
+              'API keys are only saved to disk when OS encryption is available; otherwise they stay in memory for this session only.'
             )}
           </p>
           <DialogFooter>

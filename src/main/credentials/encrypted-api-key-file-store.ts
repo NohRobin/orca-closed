@@ -18,6 +18,8 @@ type EncryptedApiKeyFileStore = {
   /** Envelope location and prefix used by orcad's plaintext migration. */
   envelopeFile: () => { path: string; envelopePrefix: string }
   protection: () => Promise<SecretAtRestProtection | null>
+  /** True when the current key is kept in memory only because OS encryption was unavailable on save. */
+  isSessionOnly: () => boolean
   has: () => Promise<boolean>
   save: (key: string) => Promise<void>
   read: () => Promise<string | null>
@@ -42,6 +44,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   let cachedApiKey: CachedApiKey | null = null
+  let sessionOnlyValue: string | null = null
   let warnedStatusHardenFailure = false
 
   type ApiKeyEnvelope = {
@@ -120,6 +123,9 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function has(): Promise<boolean> {
+    if (sessionOnlyValue !== null) {
+      return true
+    }
     const keyPath = getApiKeyPath()
     if (!(await credentialFileExists(keyPath))) {
       cachedApiKey = null
@@ -140,6 +146,9 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function protection(): Promise<SecretAtRestProtection | null> {
+    if (sessionOnlyValue !== null) {
+      return null
+    }
     const path = getApiKeyPath()
     if (!(await credentialFileExists(path))) {
       cachedApiKey = null
@@ -161,6 +170,7 @@ export function createEncryptedApiKeyFileStore({
     // Leave cache empty after write so a concurrent writer in another process cannot be pinned to stale plaintext.
     cachedApiKey = null
     if (getSecretStore().isEncryptionAvailable()) {
+      sessionOnlyValue = null
       await stageCredentialFile(
         getApiKeyPath(),
         encodeApiKeyEnvelope('encrypted', getSecretStore().encryptString(trimmed)),
@@ -168,17 +178,45 @@ export function createEncryptedApiKeyFileStore({
       )
       return
     }
+    // Never write a plaintext key to disk; remove any older file and keep this value only for the current session.
     console.warn(
-      `[${logScope}] safeStorage encryption unavailable — storing ${providerLabel} API key in plaintext`
+      `[${logScope}] safeStorage encryption unavailable — keeping ${providerLabel} API key in memory for this session only`
     )
-    await stageCredentialFile(
-      getApiKeyPath(),
-      encodeApiKeyEnvelope('plaintext', Buffer.from(trimmed, 'utf8')),
-      { durable: true, createDirectory: true }
-    )
+    await rm(getApiKeyPath(), { force: true })
+    sessionOnlyValue = trimmed
+  }
+
+  async function migratePlaintextEnvelopeIfPossible(
+    keyPath: string,
+    value: string
+  ): Promise<string | null> {
+    if (!getSecretStore().isEncryptionAvailable()) {
+      return null
+    }
+    try {
+      const sealed = getSecretStore().encryptString(value)
+      if (getSecretStore().decryptString(sealed) !== value) {
+        throw new Error('sealed value did not read back')
+      }
+      await stageCredentialFile(keyPath, encodeApiKeyEnvelope('encrypted', sealed), {
+        durable: true,
+        createDirectory: true
+      })
+      const migrated = await statKeyFile(keyPath)
+      return migrated.exists ? migrated.signature : null
+    } catch (error) {
+      console.warn(
+        `[${logScope}] Failed to re-encrypt legacy plaintext ${providerLabel} API key file`,
+        error
+      )
+      return null
+    }
   }
 
   async function read(): Promise<string | null> {
+    if (sessionOnlyValue !== null) {
+      return sessionOnlyValue
+    }
     const keyPath = getApiKeyPath()
     const current = await statKeyFile(keyPath)
     if (!current.exists) {
@@ -211,10 +249,11 @@ export function createEncryptedApiKeyFileStore({
         return null
       }
       let raw: Buffer | null = null
+      let envelope: ApiKeyEnvelope
       let value: string
       try {
         raw = await readFile(keyPath)
-        const envelope = decodeApiKeyEnvelope(raw)
+        envelope = decodeApiKeyEnvelope(raw)
         value = readEnvelope(envelope)
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
@@ -237,6 +276,15 @@ export function createEncryptedApiKeyFileStore({
         console.error(`[${logScope}] failed to decode/decrypt API key`, error)
         throw new Error(`${providerLabel} API key could not be decrypted`)
       }
+      if (envelope.kind === 'plaintext') {
+        const migratedSignature = await migratePlaintextEnvelopeIfPossible(keyPath, value)
+        if (migratedSignature !== null) {
+          cachedApiKey = { path: keyPath, signature: migratedSignature, value }
+          return value
+        }
+        // Keep unmigrated plaintext uncached when encryption might become available later.
+        return value
+      }
       if (before.signature === null) {
         return value
       }
@@ -256,6 +304,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function clear(): Promise<void> {
+    sessionOnlyValue = null
     cachedApiKey = null
     await rm(getApiKeyPath(), { force: true })
   }
@@ -266,6 +315,7 @@ export function createEncryptedApiKeyFileStore({
     read: () => inCredentialFileOrder(getApiKeyPath(), read),
     clear: () => inCredentialFileOrder(getApiKeyPath(), clear),
     protection: () => inCredentialFileOrder(getApiKeyPath(), protection),
+    isSessionOnly: () => sessionOnlyValue !== null,
     envelopeFile: () => ({ path: getApiKeyPath(), envelopePrefix })
   }
 }

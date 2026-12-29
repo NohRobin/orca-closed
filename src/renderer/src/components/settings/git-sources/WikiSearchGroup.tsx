@@ -161,6 +161,14 @@ export function WikiSearchGroup({
                 : t('settings.wikiSearch.setUp', 'Set up')}
             </Button>
           </div>
+          {status?.sessionOnly ? (
+            <p className="text-xs text-status-warning-foreground" role="status">
+              {t(
+                'settings.wikiSearch.sessionOnlyNotice',
+                'OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart.'
+              )}
+            </p>
+          ) : null}
           {status?.index ? <IndexLines index={status.index} /> : null}
           {settings && !status?.index ? (
             <p className={MUTED}>

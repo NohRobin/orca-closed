@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -96,5 +96,78 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
     await expect(processA.read()).rejects.toThrow('DeepSeek API key could not be decrypted')
     await expect(processA.read()).rejects.toThrow('DeepSeek API key could not be decrypted')
     errorSpy.mockRestore()
+  })
+
+  it('never writes plaintext to disk when OS encryption is unavailable and keeps keys in memory for this session only', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setSecretStore({
+      isEncryptionAvailable: () => false,
+      encryptString: () => {
+        throw new Error('encryption unavailable')
+      },
+      decryptString: () => {
+        throw new Error('encryption unavailable')
+      },
+      describeProtectionGap: () => 'no OS keyring'
+    })
+
+    const store = createStoreInstance()
+    await store.save('sk-session-only-secret')
+
+    // Zero plaintext bytes written to disk.
+    expect(existsSync(store.envelopeFile().path)).toBe(false)
+    expect(store.isSessionOnly()).toBe(true)
+    expect(await store.has()).toBe(true)
+    expect(await store.read()).toBe('sk-session-only-secret')
+
+    // A fresh process (simulating restart) sees no persisted key on disk.
+    const afterRestart = createStoreInstance()
+    expect(afterRestart.isSessionOnly()).toBe(false)
+    expect(await afterRestart.has()).toBe(false)
+    expect(await afterRestart.read()).toBeNull()
+
+    await store.clear()
+    expect(store.isSessionOnly()).toBe(false)
+    expect(await store.has()).toBe(false)
+    warnSpy.mockRestore()
+  })
+
+  it('reads legacy plaintext key files and re-encrypts them in place once OS encryption becomes available', async () => {
+    let encryptionAvailable = false
+    setSecretStore({
+      isEncryptionAvailable: () => encryptionAvailable,
+      encryptString: (plaintext) => Buffer.from(`sealed:${plaintext}`, 'utf8'),
+      decryptString: (ciphertext) => {
+        const text = ciphertext.toString('utf8')
+        if (!text.startsWith('sealed:')) {
+          throw new Error('foreign ciphertext')
+        }
+        return text.slice('sealed:'.length)
+      },
+      describeProtectionGap: () => (encryptionAvailable ? null : 'no OS keyring')
+    })
+
+    const store = createStoreInstance()
+    const keyPath = store.envelopeFile().path
+    mkdirSync(join(homeState.dir, '.orca'), { recursive: true })
+    const legacyPlaintext = `orca-deepseek-api-key:v1:plaintext:${Buffer.from('sk-legacy-plain', 'utf8').toString('base64')}`
+    writeFileSync(keyPath, legacyPlaintext, 'utf8')
+
+    // Still readable while encryption is unavailable.
+    expect(await store.read()).toBe('sk-legacy-plain')
+    expect(readFileSync(keyPath, 'utf8')).toBe(legacyPlaintext)
+
+    // Once OS encryption becomes available, reading migrates the file to encrypted and leaves no plaintext.
+    encryptionAvailable = true
+    expect(await store.read()).toBe('sk-legacy-plain')
+    const migratedOnDisk = readFileSync(keyPath, 'utf8')
+    expect(migratedOnDisk.startsWith('orca-deepseek-api-key:v1:encrypted:')).toBe(true)
+    expect(migratedOnDisk).not.toContain('plaintext:')
+    expect(migratedOnDisk).not.toContain('sk-legacy-plain')
+    expect(await store.protection()).toBe('sealed')
+
+    // Readable after restart from the encrypted file.
+    const afterRestart = createStoreInstance()
+    expect(await afterRestart.read()).toBe('sk-legacy-plain')
   })
 })

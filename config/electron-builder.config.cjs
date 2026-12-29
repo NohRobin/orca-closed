@@ -199,6 +199,14 @@ const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
   to: 'native-chat-visuals'
 }
+// Ship offline Korean setup guides and keyless config examples inside packaged installs.
+const closedNetworkGuideResources = [
+  {
+    from: 'docs',
+    to: 'docs',
+    filter: ['closed-network-*.ko.md', 'closed-network-examples/**/*']
+  }
+]
 // SSH deploy resolves process.resourcesPath/relay; extraResources keeps bundles on real disk.
 const relayExtraResource = {
   from: 'out/relay',
@@ -256,6 +264,7 @@ const commonExtraResources = [
   skillFreshnessResources,
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
+  ...closedNetworkGuideResources,
   emojiShortcodeDatasetResource
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain

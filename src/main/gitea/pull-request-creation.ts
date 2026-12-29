@@ -55,21 +55,26 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
   // Gitea repeats branch names in its errors, and a branch may be called `authentication`.
   const lower = hostedReviewCreateErrorText(message)
   const status = error instanceof HostedReviewApiRequestError ? error.status : null
+  if (status === 403 || (status === null && lower.includes('forbidden'))) {
+    return {
+      ok: false,
+      code: 'permission_denied',
+      error:
+        'Create PR failed: you do not have permission to create a pull request in this repository. Check your repository permissions and token scope.',
+      reason: 'permission_denied'
+    }
+  }
   if (
     status === 401 ||
-    status === 403 ||
     // Gitea hides a private repository from a request with no token behind a 404.
     (status === 404 && !isGiteaReviewCreationAuthenticated()) ||
-    (status === null &&
-      (lower.includes('unauthorized') ||
-        lower.includes('forbidden') ||
-        lower.includes('authentication')))
+    (status === null && (lower.includes('unauthorized') || lower.includes('authentication')))
   ) {
     return {
       ok: false,
       code: 'auth_required',
       error:
-        'Create PR failed: Gitea is not authenticated. Next step: set ORCA_GITEA_TOKEN and configure your Gitea server URL in Settings > Integrations (or set ORCA_GITEA_API_BASE_URL).',
+        'Create PR failed: Gitea could not verify your token. Set the ORCA_GITEA_TOKEN environment variable, configure the Gitea server URL in Settings > Integrations (or set ORCA_GITEA_API_BASE_URL), and restart Orca.',
       reason: 'auth_required'
     }
   }

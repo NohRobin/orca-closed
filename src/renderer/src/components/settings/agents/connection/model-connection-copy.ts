@@ -79,7 +79,7 @@ export function modelConnectionProblemText(
     case 'cliMissing':
       return t(
         'settings.agents.modelConnection.cliMissing',
-        'The program is not installed, or Orca cannot find it. Install it, then check again.'
+        'The program is not installed, or Orca cannot find it. Install it using the company-provided installer, then check again.'
       )
     case 'cliFailed':
       return t(

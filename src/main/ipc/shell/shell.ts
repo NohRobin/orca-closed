@@ -36,6 +36,10 @@ import { localFileUriPath, resolveOwnedPathTarget } from './shell-owned-path-tar
 import { inspectLinkedFile } from './linked-file-inspection'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
 import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-handler'
+import {
+  openAgentInstallerLocation,
+  resolveAgentInstallerLocation
+} from '../../agent-launch/installation/agent-installer-location'
 
 const REPO_ICON_IMAGE_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png'
@@ -211,6 +215,18 @@ export function registerShellHandlers(
 
   registerShellPathExistenceHandlers(ipc, store)
   registerShellUncConfirmationHandler(store, ipc)
+
+  ipc.handle('shell:getAgentInstallerLocation', (_event, agent: unknown) =>
+    resolveAgentInstallerLocation(typeof agent === 'string' ? agent : undefined)
+  )
+
+  ipc.handle('shell:openAgentInstallerLocation', (_event, agent: unknown) =>
+    openAgentInstallerLocation(typeof agent === 'string' ? agent : undefined, {
+      openExternalUrl: (url) => shell.openExternal(url),
+      openDirectory: (dirPath) => shell.openPath(dirPath),
+      revealInFileManager: (targetPath) => shell.showItemInFolder(targetPath)
+    })
+  )
 
   ipc.handle(
     'shell:pickDirectory',

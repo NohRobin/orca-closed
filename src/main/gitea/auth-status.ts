@@ -1,6 +1,8 @@
 import { GiteaHttpError, requestJsonAtBase } from './api-request'
 import { getGiteaAuthConfig } from './auth-config'
 
+export type GiteaAuthFailure = 'unauthorized' | 'forbidden'
+
 export type GiteaAuthStatus = {
   configured: boolean
   authenticated: boolean
@@ -10,18 +12,25 @@ export type GiteaAuthStatus = {
   tokenConfigured: boolean
   /** No Gitea answered at `baseUrl`, so nothing is known about the token. */
   unreachable?: boolean
+  /** Splits 401 (bad/missing token) from 403 (insufficient token permissions). */
+  authFailure?: GiteaAuthFailure
 }
 
 async function askGitea<T>(
   baseUrl: string,
   path: string
-): Promise<{ answer: T | null; unreachable: boolean }> {
+): Promise<{ answer: T | null; unreachable: boolean; authFailure?: GiteaAuthFailure }> {
   try {
     const answer = await requestJsonAtBase<T>(baseUrl, path, { timeoutMs: 4000 }, true)
     return { answer, unreachable: false }
   } catch (error) {
-    const refused = error instanceof GiteaHttpError && [401, 403].includes(error.status)
-    return { answer: null, unreachable: !refused }
+    if (error instanceof GiteaHttpError && error.status === 401) {
+      return { answer: null, unreachable: false, authFailure: 'unauthorized' }
+    }
+    if (error instanceof GiteaHttpError && error.status === 403) {
+      return { answer: null, unreachable: false, authFailure: 'forbidden' }
+    }
+    return { answer: null, unreachable: true }
   }
 }
 
@@ -56,7 +65,11 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
     }
   }
 
-  const { answer: user, unreachable } = await askGitea<{
+  const {
+    answer: user,
+    unreachable,
+    authFailure
+  } = await askGitea<{
     login?: string | null
     username?: string | null
     full_name?: string | null
@@ -68,6 +81,7 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
     baseUrl: config.apiBaseUrl,
     baseUrlFromEnv,
     tokenConfigured,
-    ...(unreachable && { unreachable })
+    ...(unreachable && { unreachable }),
+    ...(authFailure && { authFailure })
   }
 }

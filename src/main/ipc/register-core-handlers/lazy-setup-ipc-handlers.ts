@@ -40,6 +40,8 @@ export const SHELL_IPC_CHANNELS = [
   'shell:pathsExist',
   'shell:pathExists',
   'shell:confirmUncHostAccess',
+  'shell:getAgentInstallerLocation',
+  'shell:openAgentInstallerLocation',
   'shell:pickDirectory',
   'shell:pickAttachment',
   'shell:pickAttachments',

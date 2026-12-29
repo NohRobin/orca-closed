@@ -14,7 +14,7 @@ export function authRequiredDetail(
   // Token alone no longer authenticates: the token is only sent to the configured server origin.
   return t(
     'sourceControl.createReviewFailure.authRequiredGitea',
-    'Gitea is not authenticated. Next step: set ORCA_GITEA_TOKEN and your Gitea server URL in Settings > Integrations (or ORCA_GITEA_API_BASE_URL) in this environment.'
+    'Gitea could not verify your token. Set the ORCA_GITEA_TOKEN OS environment variable, enter your Gitea server URL in Settings > Integrations (or set ORCA_GITEA_API_BASE_URL), and restart Orca.'
   )
 }
 
@@ -25,6 +25,6 @@ export function hostedReviewSignInHint(
 ): string {
   return t(
     'sourceControl.createReviewFailure.signInHintGitea',
-    'Set ORCA_GITEA_TOKEN and your Gitea server URL in Settings > Integrations'
+    'Set the ORCA_GITEA_TOKEN OS environment variable, enter your Gitea server URL in Settings > Integrations, and restart Orca'
   )
 }

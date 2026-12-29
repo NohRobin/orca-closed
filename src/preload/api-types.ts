@@ -158,9 +158,9 @@ export type PreloadApi = {
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
   opencodeGoCredentials: {
-    getStatus: () => Promise<{ apiKeyConfigured: boolean }>
-    saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean }>
-    clearApiKey: () => Promise<{ apiKeyConfigured: boolean }>
+    getStatus: () => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
+    saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
+    clearApiKey: () => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
   }
   ssh: SshApi
   /** Desktop only: an unmanaged ssh login to a host whose move is blocked. */

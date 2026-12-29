@@ -39,6 +39,8 @@ export function createShellApi(): NonNullable<Partial<PreloadApi>['shell']> {
     pathExists: async (path) => pathExistsOnRuntime(path),
     // Without this the fallback proxy answers `undefined` and the caller's batch rejects.
     pathsExist: (paths) => Promise.all(paths.map((path) => pathExistsOnRuntime(path))),
+    getAgentInstallerLocation: () => Promise.resolve({ configured: false }),
+    openAgentInstallerLocation: () => Promise.resolve({ ok: false, reason: 'not-configured' }),
     pickAttachment: () => Promise.resolve(null),
     // Tokens for the picked files, which the chat upload reads; a browser has no file paths.
     pickAttachments: async () => holdBrowserAttachmentFiles(await pickBrowserFiles()),

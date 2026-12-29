@@ -1,19 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { useManagedAccountSignIn } from './native-chat-managed-account-sign-in'
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
-import { readAgentInventoryForTarget } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
-import { runtimeHostPlatform } from '@/components/terminal-pane/pty-transport/host-ownership/pty-owner-machine-platform'
 import {
-  agentSessionInstallCommand,
   agentSessionSignInCommand,
-  agentSessionSignInDisplayCommand
+  agentSessionSignInDisplayCommand,
+  agentSessionSupportsInstallGuide
 } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { isAgentSessionSetupFailureKind } from '../../../../../shared/agent-session/failures/agent-session-visible-failures'
@@ -37,6 +33,7 @@ import {
   activeSignInAccountLabel
 } from './native-chat-sign-in-account'
 import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
+import { useNativeChatInstall, type NativeChatInstall } from './native-chat-install'
 import { nativeChatSignInHostLabel } from '../pane/ownership/use-structured-agent-session-host-label'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
@@ -77,13 +74,6 @@ export type NativeChatSignIn = {
   signedIn?: boolean
   signIn: () => void
   loginCommand?: string
-}
-
-type NativeChatInstall = {
-  /** `recheck` after the installer opened: re-reads the host's agents instead of opening another. */
-  phase: 'install' | 'recheck'
-  busy: boolean
-  run: () => void
 }
 
 export type NativeChatHostSetup = {
@@ -180,76 +170,12 @@ function useNativeChatSignIn(
   const command = agentSessionSignInCommand(input.agent, signInOptions)
   const displayCommand = agentSessionSignInDisplayCommand(input.agent, signInOptions)
   const viaTerminal = useNativeChatTerminalSignIn(input, terminal, command, displayCommand)
+  // Closed-network agents use internal model settings instead of external account sign-in.
+  if (agentSessionSupportsInstallGuide(input.agent)) {
+    return null
+  }
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
   return accountId ? managed : viaTerminal
-}
-
-function useNativeChatInstall(
-  input: NativeChatHostSetupInput,
-  terminal: NativeChatHostCommandTerminal | null
-): NativeChatInstall | null {
-  const { worktreeId, onRechecked } = input
-  const environmentId = input.target.kind === 'environment' ? input.target.environmentId : null
-  const command = agentSessionInstallCommand(
-    input.agent,
-    useAppStoreWithHostStatuses((_s, statuses) =>
-      environmentId ? runtimeHostPlatform(statuses, environmentId) : getRendererAppPlatform()
-    )
-  )
-  const [opened, setOpened] = useState(false)
-  const [rechecking, setRechecking] = useState(false)
-  const recheck = useCallback(() => {
-    const state = useAppStore.getState()
-    const reportFailure = () =>
-      toast.error(
-        translate(
-          'components.native-chat.install.cliRecheckFailed',
-          'Could not check installed agents on this host. Try again.'
-        )
-      )
-    setRechecking(true)
-    void (
-      environmentId
-        ? state.refreshRuntimeDetectedAgents(environmentId, worktreeId, { userInitiated: true })
-        : state.refreshDetectedAgents(worktreeId, { wakeWslDistro: true, userInitiated: true })
-    )
-      .then(() => {
-        // Refreshes can resolve with cached agents after failure; check their explicit outcome.
-        const inventory = readAgentInventoryForTarget(
-          useAppStore.getState(),
-          environmentId
-            ? { kind: 'runtime', environmentId, worktreeId }
-            : { kind: 'local', worktreeId }
-        )
-        if (inventory.state === 'successful') {
-          setOpened(false)
-          onRechecked()
-        } else {
-          reportFailure()
-        }
-      })
-      .catch(reportFailure)
-      .finally(() => setRechecking(false))
-  }, [environmentId, worktreeId, onRechecked])
-  return useMemo(
-    () =>
-      command && terminal
-        ? {
-            phase: opened ? ('recheck' as const) : ('install' as const),
-            busy: terminal.opening || rechecking,
-            run: opened
-              ? recheck
-              : () => {
-                  void terminal.open(command).then((didOpen) => {
-                    if (didOpen) {
-                      setOpened(true)
-                    }
-                  })
-                }
-          }
-        : null,
-    [command, terminal, opened, rechecking, recheck]
-  )
 }
 
 /** Sign-in and install for a chat's own host; each is null where that host can't run it. */
@@ -266,7 +192,7 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
   const signIn = useNativeChatSignIn(input, terminal, accountId)
-  const install = useNativeChatInstall(input, terminal)
+  const install = useNativeChatInstall(input)
   const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   const rows = input.hasSignInNotice ? rowsBesideStreamedText(input.journalItems) : undefined

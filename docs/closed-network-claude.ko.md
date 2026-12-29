@@ -9,11 +9,12 @@ Orca는 Claude Code가 쓸 모델 주소가 사내나 이 컴퓨터일 때만 �
 ```json
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://litellm.internal:4000",
-    "ANTHROPIC_AUTH_TOKEN": "사내에서 받은 키"
+    "ANTHROPIC_BASE_URL": "http://litellm.internal:4000"
   }
 }
 ```
+
+키는 이 파일에 적지 말고 `ANTHROPIC_AUTH_TOKEN` 환경 변수에 넣는 것을 권합니다. 키 이름과 설정 순서는 [설치 및 초기 설정 안내](closed-network-setup.ko.md#2-사내-ai-모델-연결-외부-계정-로그인-대신)에 있습니다.
 
 localhost에서 띄운 모델은 `http://localhost:포트`로 적습니다. 키가 필요 없는 서버라면 키는 생략해도 됩니다.
 

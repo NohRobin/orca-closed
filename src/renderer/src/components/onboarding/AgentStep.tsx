@@ -206,7 +206,7 @@ export function AgentStep({
         <div className="shrink-0 rounded-lg border border-border px-4 py-3 text-xs text-muted-foreground">
           {t(
             'auto.components.onboarding.AgentStep.1eee1c7bd8',
-            'No agents detected on your PATH. Pick one to install later, or continue with a blank terminal.'
+            'No installed agents were found on this computer yet. Pick one to install using the company-provided installer, or continue with a blank terminal.'
           )}
         </div>
       )}
@@ -229,7 +229,7 @@ export function AgentStep({
               i18n={i18n}
               defaults={t(
                 'auto.components.onboarding.AgentStep.agentNotOnPath',
-                "<agent>{{agent}}</agent> isn't on your PATH yet. Orca will set it as your default and you can install it any time.",
+                "<agent>{{agent}}</agent> isn't installed on this computer yet. Orca will set it as your default and you can install it from the company installer any time.",
                 { agent: selectedEntry.label }
               )}
               components={{

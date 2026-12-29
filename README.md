@@ -46,12 +46,14 @@
 
 ### 1. Windows 설치
 
-1. 저장소의 [GitHub Releases](https://github.com/shwhdgns/orca-closed/releases)에서 최신 릴리스의 `orca-windows-setup.exe`와 `SHA256SUMS.txt`를 다운로드합니다.
+1. 사내 배포 위치(공유 폴더 또는 사내 배포 페이지)에서 `orca-windows-setup.exe`와 `SHA256SUMS.txt`를 받습니다. 사내 배포 담당자는 저장소의 [GitHub Releases](https://github.com/shwhdgns/orca-closed/releases)에서 최신 릴리스를 받아 올립니다.
 2. 설치 전에 아래 명령으로 SHA-256을 계산하고 `SHA256SUMS.txt`의 `orca-windows-setup.exe` 항목과 대조합니다. 값이 일치할 때만 설치 파일을 실행합니다. 체크섬 파일이 없거나 값이 다르면 설치를 중단하고 배포 담당자에게 확인합니다.
    ```powershell
    Get-FileHash .\orca-windows-setup.exe -Algorithm SHA256
    ```
 3. 미서명 빌드라서 Windows Defender SmartScreen 경고가 표시될 수 있습니다. 사내에서 승인한 릴리스인지 배포 담당자에게 확인한 뒤 사내 설치 정책을 따릅니다.
+
+설치가 끝나면 앱 설치 폴더의 `resources/docs/`에서 오프라인 한국어 안내([`docs/closed-network-setup.ko.md`](docs/closed-network-setup.ko.md))와 키 없는 설정 예제(`docs/closed-network-examples/`)를 볼 수 있습니다.
 
 이전 버전으로 돌아가기 전에는 [플러그인과 저장소 문서 확인 절차](docs/closed-network-git-sources.ko.md#이전-버전으로-돌아가기)를 따릅니다.
 
@@ -125,7 +127,7 @@ export ANTHROPIC_SMALL_FAST_MODEL="<FAST_MODEL_ID>"
 #### 연결 확인과 느린 응답
 
 - **설정 → 에이전트 → 사내 모델 연결 확인**에서 **연결 확인**을 누르면 주소 연결, 한국어 답변, 예제 파일 읽기를 차례로 시험하고 고칠 곳을 알려 줍니다. 누를 때만 실행됩니다.
-- Claude Code는 처음 보는 모델의 대화 한도를 100만 토큰으로 어림합니다. 서버 한도에 맞춰 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`(예: `32000`)를 넣어야 남은 용량이 바르게 표시됩니다.
+- Claude Code는 처음 보는 모델의 대화 한도를 100만 토큰으로 어림합니다. `CLAUDE_CODE_MAX_CONTEXT_TOKENS`에 vLLM의 문맥 길이(`--max-model-len`, 예: `32000`)와 같은 값을 넣어야 남은 용량이 바르게 표시됩니다.
 - 커밋·변경 요청 문구를 만들 때 60초 안에 답이 오지 않으면 멈춥니다. **설정 → Git 및 리뷰 → 소스 제어 AI**에서 최대 10분까지 늘릴 수 있습니다.
 
 #### 사설 CA 인증서 사용 시 (`NODE_EXTRA_CA_CERTS`)

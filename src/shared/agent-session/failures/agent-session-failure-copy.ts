@@ -57,11 +57,12 @@ export const AGENT_SESSION_FAILURE_COPY = {
   terminalAgentHoldsChat: TERMINAL_AGENT_HOLDS_CHAT,
   quitTerminalAgent: QUIT_TERMINAL_AGENT,
   startNewChat: START_NEW_CHAT,
-  notSignedIn: '{{agent}} is not signed in.',
+  notSignedIn:
+    '{{agent}} needs an internal model configuration instead of an external account sign-in. Configure your company model server in Settings → Agents, then try again.',
   claudeSystemNotSignedIn:
-    "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
+    'Claude Code needs an internal model configuration instead of an external account sign-in. Set ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN (or ~/.claude/settings.json) to your company model server, then try again.',
   claudeManagedNotSignedIn:
-    "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
+    'Claude Code needs an internal model configuration instead of an external account sign-in. Set ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN (or ~/.claude/settings.json) to your company model server, then try again.',
   codexSystemNotSignedIn: "Codex isn't signed in. Run `{{loginCommand}}`.",
   codexManagedNotSignedIn:
     "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
@@ -71,14 +72,15 @@ export const AGENT_SESSION_FAILURE_COPY = {
     "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
   antigravityAuthUnreachable: "Antigravity couldn't reach Google to verify your sign-in.",
   agentCommandNotSignedIn:
-    'Sign in to {{agent}} with `{{loginCommand}}` on the computer running this chat.',
+    '{{agent}} needs an internal model configuration instead of an external account sign-in. Configure your company model server and key in opencode.json or Settings → Agents, then try again.',
   interactiveAgentNotSignedIn:
-    'Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.',
-  agentNotSignedIn: 'Sign in to {{agent}}.',
+    '{{agent}} needs an internal model configuration instead of an external account sign-in. Configure your company model server in Settings → Agents, then try again.',
+  agentNotSignedIn:
+    '{{agent}} needs an internal model configuration instead of an external account sign-in. Configure your company model server in Settings → Agents, then try again.',
   cliMissing:
-    "{{agent}} wasn't found on the computer running this chat. Install it, or check its Command in Settings → Agents.",
+    "{{agent}} isn't installed on this computer. Install it using the company-provided installer and click Check again, or set its path in Settings → Agents.",
   cliMissingInWslDistro:
-    "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
+    "{{agent}} isn't installed in WSL ({{distro}}). Install it inside {{distro}} using the company-provided installer and click Check again, or set its path in Settings → Agents.",
   signInFirst: 'Sign in first.',
   signInThenRunCommand: 'Sign in, then run /{{command}} again.',
   signInThenSend: 'Sign in, then send your message again.',
@@ -146,7 +148,7 @@ export const AGENT_SESSION_FAILURE_COPY = {
   permissionCheckUnavailable:
     "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat.",
   modelNotSelected:
-    '{{agent}} has no model selected. Check your model selection and {{agent}} sign-in, then send again.',
+    '{{agent}} has no model selected. Check your internal model configuration, then send again.',
   modelUnavailableUpdate:
     "{{agent}} couldn't use {{detail}}. Update {{agent}} to {{minimumVersion}} or later to keep it after a restart, or pick another model and send again.",
   providerRejected: "{{agent}} didn't accept this message.",

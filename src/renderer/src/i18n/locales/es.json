@@ -645,7 +645,7 @@
       "defaultSurfaceSetAllTerminal": "Poner todos en Terminal",
       "modelListFallback": "Lista integrada. Orca no pudo obtener una lista de modelos de este host.",
       "chatUnavailableOnWindows": "{{value0}} Chat aún no está disponible en Windows, así que {{value0}} se abre en una terminal en este host. Los chats en un host macOS o Linux siguen funcionando.",
-      "undetectedCommandHint": "Si {{agent}} no está en PATH, introduce la ruta completa de su ejecutable en este host.",
+      "undetectedCommandHint": "Si {{agent}} ya está instalado en este equipo, introduce aquí la ruta completa del programa.",
       "chatCommandTerminalOnly": "Comando solo afecta a {{agent}} en la CLI. Los chats inician {{agent}} con {{command}}.",
       "newAgentsTitle": "Agentes nuevos",
       "permissionModeSurfaceDifference": "Los terminales usan {{terminal}}; los chats nuevos usan {{mode}}.",
@@ -1783,8 +1783,8 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> está configurado. Introduce abajo la URL de tu servidor de Gitea (o configura <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) para que Orca solo envíe tu token a tu host de Gitea.",
-        "configureServerUrlMessage": "Los repositorios públicos se detectan a partir de su repositorio remoto de Git. Para los repositorios privados, configura <tokenEnv>{{tokenEnv}}</tokenEnv> e introduce abajo la URL de tu servidor de Gitea (o configura <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
+        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> está configurado. Introduce la URL de tu servidor Gitea abajo (o configura la variable de entorno <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) para que Orca solo envíe el token a tu host de Gitea.",
+        "configureServerUrlMessage": "Introducir la URL del servidor Gitea abajo solo conecta repositorios públicos. Para repositorios privados o crear solicitudes de extracción, configura por separado la variable de entorno <tokenEnv>{{tokenEnv}}</tokenEnv> del sistema operativo y reinicia Orca (o configura <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
         "invalidServerUrl": "Introduce una URL válida de servidor Gitea con http:// o https://.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "URL del servidor Gitea",
@@ -1795,7 +1795,9 @@
         "loadFailed": "No se pudo cargar la URL del servidor Gitea guardada para este host.",
         "retryLoad": "Reintentar",
         "unreachable": "No se puede conectar",
-        "unreachableMessage": "Ningún servidor de Gitea respondió en {{url}}. Comprueba que la dirección sea correcta y que el servidor esté encendido."
+        "unreachableMessage": "Ningún servidor de Gitea respondió en {{url}}. Comprueba que la dirección sea correcta y que el servidor esté encendido.",
+        "serverUrlOnlyNeedsToken": "Solo se guardó la URL del servidor. Para repositorios privados o crear solicitudes de extracción, configura también la variable de entorno <tokenEnv>{{tokenEnv}}</tokenEnv> del sistema operativo y reinicia Orca.",
+        "permissionDeniedMessage": "Tu token de Gitea fue aceptado, pero no tiene permisos suficientes (403). Revisa los permisos del repositorio y el alcance del token."
       }
     },
     "deleteAccount": {
@@ -2075,6 +2077,12 @@
         "readFailed": "No se pudo leer la configuración: {{message}}",
         "readFileFallback": "No se pudo leer el archivo de configuración"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que la configuración y la clave API no se guardaron en el disco. Solo permanecen activas mientras Orca esté abierto y deberás ingresarlas de nuevo al reiniciar."
+    },
+    "credentials": {
+      "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que esta clave API no se guardó en el disco. Solo permanece activa mientras Orca esté abierto y deberás ingresarla de nuevo al reiniciar."
     }
   },
   "menu": {
@@ -7881,7 +7889,7 @@
           "05f5c5ab50": "El agente necesita tu respuesta"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Las claves del runtime local se almacenan en ~/.orca mediante el almacenamiento cifrado de Electron cuando está disponible.",
+          "d246b2bdb3": "Las claves API solo se guardan en el disco cuando el cifrado del sistema operativo está disponible; de lo contrario, permanecen en memoria solo durante esta sesión.",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "Clave API configurada",
           "07ed3e512e": "El audio se envía a OpenAI solo cuando se selecciona un modelo de voz de OpenAI.",
@@ -7944,7 +7952,7 @@
           "ffe13e36fb": "Falta",
           "1e8f8d8fae": "Listo",
           "checking": "Comprobando agentes instalados y rutas de habilidades...",
-          "noAgents": "No se detectaron CLI de agentes en PATH. Instale agentes en Configuración → Agentes, luego vuelva a verificar.",
+          "noAgents": "No se encontraron agentes instalados en este equipo. Instala Claude Code u OpenCode con el instalador de la empresa y vuelve a comprobar.",
           "fullCoverage_one": "Cada agente detectado tiene la habilidad.",
           "fullCoverage_other": "Todos los agentes {{value0}} detectados tienen la habilidad.",
           "fullCoverage_many": "Todos los agentes {{value0}} detectados tienen la habilidad.",
@@ -10511,7 +10519,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "Volver a comprobar",
-                  "19fb419c12": "Las credenciales de Gitea están configuradas, pero no se pudo autenticar. Comprueba el token, la URL base de la API y los permisos del repositorio; después reinicia Orca si cambiaron las variables de entorno.",
+                  "19fb419c12": "Gitea no pudo verificar tu token (401). Revisa la variable de entorno ORCA_GITEA_TOKEN del sistema operativo y la URL del servidor, y luego reinicia Orca.",
                   "0613928cb3": "El estado de Gitea aún no está disponible en este runtime.",
                   "05863d2599": "Pull requests y estados de commit mediante la API REST de Gitea.",
                   "52f75876be": "Pull requests y estados de commit para los repositorios detectados",
@@ -13838,14 +13846,14 @@
         "AgentStep": {
           "e6a369bd04": "Agentes populares",
           "d7b3ef168b": "Detectados en tu sistema",
-          "1eee1c7bd8": "No se detectaron agentes en tu PATH. Elige uno para instalarlo más tarde o continúa con una terminal en blanco.",
+          "1eee1c7bd8": "Todavía no se encontraron agentes instalados en este equipo. Elige uno para instalar con el instalador de la empresa o continúa con una terminal en blanco.",
           "hideAgents": "Ocultar agentes",
           "yoloModeLabel": "Modo Yolo",
           "yoloPermissionsDescription": "Los agentes ejecutan comandos y editan archivos sin preguntar, y algunos también omiten su sandbox. Úsalo solo en proyectos de confianza.",
           "showMoreAgents_one": "Mostrar {{count}} agente más →",
           "showMoreAgents_other": "Mostrar {{count}} agentes más →",
           "showMoreAgents_many": "Mostrar {{count}} agentes más →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> aún no está en tu PATH. Orca lo usará como predeterminado y podrás instalarlo cuando quieras.",
+          "agentNotOnPath": "<agent>{{agent}}</agent> todavía no está instalado en este equipo. Orca lo establecerá como predeterminado y podrás instalarlo en cualquier momento con el instalador de la empresa.",
           "showMoreAgents": "Mostrar {{value0}} agentes más →"
         },
         "NotificationStep": {
@@ -17480,10 +17488,15 @@
       },
       "install": {
         "checking": "Comprobando si {{agent}} está listo en este host…",
-        "cliInstall": "Instalar",
         "cliRecheck": "Verificar de nuevo",
         "openAgentSettings": "Abrir ajustes",
-        "cliRecheckFailed": "No se pudieron comprobar los agentes instalados en este host. Inténtalo de nuevo."
+        "cliRecheckFailed": "No se pudieron comprobar los agentes instalados en este host. Inténtalo de nuevo.",
+        "openInstallerLocation": "Abrir ubicación del instalador",
+        "installerLocationOpened": "Se abrió la ubicación interna del instalador. Después de instalar, haz clic en Volver a comprobar.",
+        "installerFileRevealed": "Se abrió la carpeta que contiene el instalador. Ejecútalo manualmente y luego haz clic en Volver a comprobar.",
+        "installerExternalBlocked": "La ubicación configurada del instalador no es una dirección interna, por lo que Orca no la abrió. Pide el instalador interno a tu administrador y luego haz clic en Volver a comprobar.",
+        "installerNotFound": "No se encontró la ubicación configurada del instalador. Pide el instalador interno a tu administrador y luego haz clic en Volver a comprobar.",
+        "installerOpenFailed": "No se pudo abrir la ubicación configurada del instalador. Pide el instalador interno a tu administrador y luego haz clic en Volver a comprobar."
       },
       "reasoning": "Razonamiento",
       "contextMenu": {
@@ -17513,10 +17526,10 @@
         "startTimedOut": "{{agent}} tardó demasiado en iniciarse (sin respuesta a {{method}} después de {{seconds}} s).",
         "startTimedOutKeepsHappening": "Si esto sigue ocurriendo, es posible que el equipo que ejecuta este chat esté sobrecargado.",
         "notSignedIn": "{{agent}} no ha iniciado sesión.",
-        "claudeSystemNotSignedIn": "Claude no ha iniciado sesión. Ejecuta `{{loginCommand}}` o elige una cuenta en los ajustes de Cuentas de Claude.",
-        "claudeManagedNotSignedIn": "Esta cuenta de Claude no ha iniciado sesión. Vuelve a iniciar sesión en la configuración de Cuentas de Claude.",
-        "cliMissing": "No se encontró {{agent}} en el equipo que ejecuta este chat. Instálelo o revise su Comando en Configuración → Agentes.",
-        "cliMissingInWslDistro": "{{agent}} no está instalado en la distribución WSL {{distro}}. Instálelo dentro de {{distro}} o revise su Comando en Configuración → Agentes.",
+        "claudeSystemNotSignedIn": "Claude Code requiere configurar un modelo interno en lugar de iniciar sesión en una cuenta externa. Configura ANTHROPIC_BASE_URL y ANTHROPIC_AUTH_TOKEN (o ~/.claude/settings.json) con tu servidor de modelos interno e inténtalo de nuevo.",
+        "claudeManagedNotSignedIn": "Claude Code requiere configurar un modelo interno en lugar de iniciar sesión en una cuenta externa. Configura ANTHROPIC_BASE_URL y ANTHROPIC_AUTH_TOKEN (o ~/.claude/settings.json) con tu servidor de modelos interno e inténtalo de nuevo.",
+        "cliMissing": "{{agent}} no está instalado en este equipo. Instálalo con el instalador interno de la empresa y haz clic en Volver a comprobar, o indica su ruta en Configuración → Agentes.",
+        "cliMissingInWslDistro": "{{agent}} no está instalado en WSL ({{distro}}). Instálalo dentro de {{distro}} con el instalador interno de la empresa y haz clic en Volver a comprobar, o indica su ruta en Configuración → Agentes.",
         "signInFirst": "Inicie sesión primero.",
         "signInThenRunCommand": "Inicie sesión y vuelva a ejecutar /{{command}}.",
         "signInThenSend": "Inicie sesión y vuelva a enviar su mensaje.",
@@ -17612,15 +17625,15 @@
         "usageLimitSendAfterReset": "Envía un mensaje cuando se restablezca para continuar.",
         "previousExitUnverifiable": "No se pudo detener la ejecución anterior de {{agent}}.",
         "sessionNotRestored": "{{agent}} no pudo reabrir su sesión anterior, así que este chat continúa en una nueva. {{agent}} no recuerda los mensajes anteriores.",
-        "agentCommandNotSignedIn": "Inicia sesión en {{agent}} con `{{loginCommand}}` en el equipo donde se ejecuta este chat.",
-        "interactiveAgentNotSignedIn": "Inicia sesión en {{agent}} ejecutando `{{loginCommand}}` y usando `{{slashCommand}}` en el equipo donde se ejecuta este chat.",
-        "agentNotSignedIn": "Inicia sesión en {{agent}}.",
+        "agentCommandNotSignedIn": "{{agent}} necesita una configuración de modelo interno en lugar de iniciar sesión en una cuenta externa. Configura el servidor de modelos interno y la clave en opencode.json o en Configuración → Agentes e inténtalo de nuevo.",
+        "interactiveAgentNotSignedIn": "{{agent}} necesita una configuración de modelo interno en lugar de iniciar sesión en una cuenta externa. Configura tu servidor de modelos interno en Configuración → Agentes e inténtalo de nuevo.",
+        "agentNotSignedIn": "{{agent}} necesita una configuración de modelo interno en lugar de iniciar sesión en una cuenta externa. Configura tu servidor de modelos interno en Configuración → Agentes e inténtalo de nuevo.",
         "thenSendAgain": "Después, envía tu mensaje de nuevo.",
         "runCommandWhenDone": "Ejecute /{{command}} cuando termine.",
         "commandAfterAnswer": "Responda a la pregunta o aprobación del agente y luego ejecute /{{command}}.",
         "pluginInputRequired": "{{agent}} se detuvo porque el complemento «{{plugin}}» espera una entrada en un panel de terminal. Desactiva el complemento para las sesiones de chat o ejecuta la tarea en un terminal de {{agent}}.",
         "modelUnavailableUpdate": "{{agent}} no pudo usar {{detail}}. Actualiza {{agent}} a {{minimumVersion}} o posterior para conservarlo tras un reinicio, o elige otro modelo y vuelve a enviar.",
-        "modelNotSelected": "{{agent}} no tiene ningún modelo seleccionado. Comprueba la selección del modelo y el inicio de sesión de {{agent}}, y vuelve a enviar.",
+        "modelNotSelected": "{{agent}} no tiene ningún modelo seleccionado. Revisa tu configuración de modelo interno y vuelve a enviar.",
         "claudeBackgroundSessionOwned": "Claude ya está ejecutando esta conversación en una sesión en segundo plano; para continuar aquí, búscala con `claude agents` y detenla, lo que interrumpirá su trabajo.",
         "mcpServerFailed": "El servidor MCP {{server}} no pudo conectarse. Vuelve a conectarlo o quítalo.",
         "autoPermissionUnavailable": "{{agent}} no ofrece Aprobar por mí en este equipo o con esta cuenta. Elige otro permiso y vuelve a enviar tu mensaje.",
@@ -20674,7 +20687,7 @@
         "terminalAgents": "Disponibles como agentes de terminal",
         "agentsOpenIn": "Los agentes se abren en",
         "terminalUi": "Interfaz de terminal",
-        "noAgentsForChat": "<em>No se encontraron agentes en tu PATH.</em> La interfaz de chat funciona con {{agents}}. Instala uno, o continúa y agrega un agente más tarde.",
+        "noAgentsForChat": "<em>No se encontraron agentes instalados en este equipo.</em> La interfaz de chat funciona con {{agents}}. Instala uno con el instalador de la empresa o continúa e instálalo más tarde.",
         "noChatAgentsDetected": "<em>Ninguno de tus agentes funciona en la interfaz de chat.</em> Todos se abrirían en un terminal, así que Terminal encaja mejor.",
         "opensInTerminalFit": "<em>{{agent}} se abre en un terminal</em>, así que Terminal encaja mejor.",
         "useTerminalInstead": "Usar Terminal en su lugar",
@@ -23106,8 +23119,8 @@
       "status": "PR #{{number}} desvinculada"
     },
     "createReviewFailure": {
-      "authRequiredGitea": "Gitea no está autenticado. Siguiente paso: define ORCA_GITEA_TOKEN y la URL de tu servidor de Gitea en Configuración > Integraciones (o ORCA_GITEA_API_BASE_URL) en este entorno.",
-      "signInHintGitea": "Define ORCA_GITEA_TOKEN y la URL de tu servidor de Gitea en Configuración > Integraciones",
+      "authRequiredGitea": "Gitea no pudo verificar tu token. Configura la variable de entorno ORCA_GITEA_TOKEN del sistema operativo, introduce la URL del servidor Gitea en Configuración > Integraciones (o configura ORCA_GITEA_API_BASE_URL) y reinicia Orca.",
+      "signInHintGitea": "Configura la variable de entorno ORCA_GITEA_TOKEN del sistema operativo, introduce la URL del servidor Gitea en Configuración > Integraciones y reinicia Orca",
       "dirty": "haz commit de los cambios locales o descártalos antes de crear {{reviewLabel}}.",
       "detachedHead": "cambia a una rama antes de crear {{reviewLabel}}.",
       "defaultBranch": "elige una rama de características antes de crear {{reviewLabel}}.",
@@ -23151,7 +23164,8 @@
         "stackRegistrationFailed": "El pull request se creó, pero GitHub no pudo añadirlo a la pila. Vuelve a intentarlo para completar el registro en la pila."
       },
       "baseHeadTitleRequired": "se requieren la rama base, la rama head y el título.",
-      "baseAndTitleRequired": "la rama base y el título son obligatorios."
+      "baseAndTitleRequired": "la rama base y el título son obligatorios.",
+      "permissionDenied": "no tienes permiso para crear un {{reviewLabel}} en este repositorio. Revisa los permisos del repositorio y el alcance del token."
     },
     "model": {
       "auto": "Automático",
@@ -26063,9 +26077,7 @@
       "wslNoAgent": {
         "field": "No hay ningún agente en {{distro}}",
         "title": "Instala un agente dentro de {{distro}}",
-        "body": "Los agentes instalados en Windows no pueden ejecutarse dentro de WSL. Instala uno en la distribución e inicia sesión, y aparecerá aquí.",
-        "copied": "Copiado",
-        "copy": "Copiar",
+        "body": "Los agentes instalados en Windows no pueden ejecutarse dentro de WSL. Instala Claude Code u OpenCode en la distribución usando el instalador de la empresa, configura el modelo interno y haz clic en Volver a comprobar.",
         "checkAgain": "Comprobar de nuevo",
         "checking": "Comprobando de nuevo…"
       },

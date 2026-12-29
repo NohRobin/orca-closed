@@ -280,7 +280,7 @@ export function AgentCatalogRow({
               <p className="mt-2 text-2xs text-muted-foreground">
                 {t(
                   'settings.agents.undetectedCommandHint',
-                  'If {{agent}} isn’t on PATH, enter its full executable path on this host.',
+                  'If {{agent}} is already installed on this computer, enter its full program path here.',
                   { agent: label }
                 )}
               </p>

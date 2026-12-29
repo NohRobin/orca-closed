@@ -164,6 +164,14 @@ function createFailureCopy(
           vars
         )
       )
+    case 'permission_denied':
+      return detail(
+        t(
+          'sourceControl.createReviewFailure.permissionDenied',
+          'you do not have permission to create a {{reviewLabel}} in this repository. Check your repository permissions and token scope.',
+          vars
+        )
+      )
     case 'repository_not_found':
       return detail(
         t(

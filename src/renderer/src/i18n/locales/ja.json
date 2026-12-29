@@ -639,7 +639,7 @@
       "defaultSurfaceSetAllTerminal": "すべてターミナルにする",
       "modelListFallback": "組み込みのリストです。Orca はこのホストからモデル一覧を取得できませんでした。",
       "chatUnavailableOnWindows": "{{value0}} Chat はまだ Windows では利用できないため、このホストでは {{value0}} がターミナルで開きます。macOS または Linux ホストでのチャットは引き続き利用できます。",
-      "undetectedCommandHint": "{{agent}} が PATH にない場合は、このホスト上の実行ファイルのフルパスを入力してください。",
+      "undetectedCommandHint": "{{agent}} がすでにこのコンピューターにインストールされている場合は、実行ファイルのフルパスを入力してください。",
       "chatCommandTerminalOnly": "コマンドは CLI の {{agent}} にのみ適用します。チャットでは {{command}} で {{agent}} を起動します。",
       "newAgentsTitle": "新しい Agent",
       "permissionModeSurfaceDifference": "ターミナルは {{terminal}}、新規チャットは {{mode}} を使用します。",
@@ -1735,8 +1735,8 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> は設定済みです。Orca がトークンを送信する先をお使いの Gitea ホストに限定するには、下に Gitea サーバーの URL を入力してください（または <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> を設定してください）。",
-        "configureServerUrlMessage": "公開リポジトリは Git のリモートから検出されます。非公開リポジトリの場合は、<tokenEnv>{{tokenEnv}}</tokenEnv> を設定し、下に Gitea サーバーの URL を入力してください（または <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> を設定してください）。",
+        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> が設定されています。対象の Gitea ホストのみにトークンを送信するよう、下に Gitea サーバー URL を入力する（または環境変数 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> を設定する）必要があります。",
+        "configureServerUrlMessage": "下にサーバー URL を入力するだけではパブリックリポジトリの参照のみ可能です。プライベートリポジトリやプルリクエスト作成には、OS の環境変数 <tokenEnv>{{tokenEnv}}</tokenEnv> を別途設定して Orca を再起動してください（サーバー URL は <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> でも指定できます）。",
         "invalidServerUrl": "有効な http:// または https:// の Gitea サーバー URL を入力してください。",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea サーバー URL",
@@ -1747,7 +1747,9 @@
         "loadFailed": "このホストに保存されている Gitea サーバー URL を読み込めませんでした。",
         "retryLoad": "再試行",
         "unreachable": "接続できません",
-        "unreachableMessage": "{{url}} の Gitea サーバーから応答がありません。アドレスが正しいか、サーバーが起動しているか確認してください。"
+        "unreachableMessage": "{{url}} の Gitea サーバーから応答がありません。アドレスが正しいか、サーバーが起動しているか確認してください。",
+        "serverUrlOnlyNeedsToken": "サーバー URL のみが保存されています。プライベートリポジトリの表示やプルリクエストの作成には、OS の環境変数 <tokenEnv>{{tokenEnv}}</tokenEnv> を別途設定して Orca を再起動してください。",
+        "permissionDeniedMessage": "Gitea トークンは認証されましたが、権限が不足しています (403)。リポジトリの権限とトークンのスコープを確認してください。"
       }
     },
     "deleteAccount": {
@@ -2022,6 +2024,12 @@
         "readFailed": "設定を読み取れませんでした: {{message}}",
         "readFileFallback": "設定ファイルを読み取れませんでした"
       }
+    },
+    "wikiSearch": {
+      "sessionOnlyNotice": "OS の暗号化が利用できないため、設定と API キーはファイルに保存されませんでした。Orca を開いている間のみ有効で、再起動後は再入力が必要です。"
+    },
+    "credentials": {
+      "sessionOnlyNotice": "OS の暗号化が利用できないため、この API キーはファイルに保存されませんでした。Orca を開いている間のみ有効で、再起動後は再入力が必要です。"
     }
   },
   "menu": {
@@ -7718,7 +7726,7 @@
           "05f5c5ab50": "Agent が入力を求めている"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "ローカルランタイムキーは、利用可能な場合は Electron 暗号化ストレージを使用して ~/.orca に保存されます。",
+          "d246b2bdb3": "API キーは OS の暗号化が利用できる場合のみディスクに保存されます。利用できない場合は現在のセッション中のみメモリに保持されます。",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "APIキーが設定されました",
           "07ed3e512e": "音声は、OpenAI 音声モデルが選択されている場合にのみ OpenAI に送信されます。",
@@ -7781,7 +7789,7 @@
           "ffe13e36fb": "不足",
           "1e8f8d8fae": "準備完了",
           "checking": "インストールされている Agent とスキルパスを確認しています…",
-          "noAgents": "PATH 上に Agent CLI が検出されませんでした。 「設定」→「Agent」で Agent をインストールし、再確認します。",
+          "noAgents": "このコンピュータにインストールされた Agent が見つかりませんでした。社内配布のインストーラーで Claude Code または OpenCode をインストールしてから再確認してください。",
           "fullCoverage_one": "検出された 1 人の Agent 全員がスキルを持っています。",
           "fullCoverage_other": "検出されたすべての {{value0}} Agent がスキルを持っています。",
           "noCoverage": "上記スキルをインストールして再確認してください。",
@@ -10319,7 +10327,7 @@
               "integration": {
                 "cards": {
                   "793a06e899": "再確認",
-                  "19fb419c12": "Gitea の認証情報は設定されていますが、認証できませんでした。トークン、API ベース URL、リポジトリの権限を確認し、環境変数を変更した場合は Orca を再起動してください。",
+                  "19fb419c12": "Gitea トークンを確認できませんでした (401)。OS の環境変数 ORCA_GITEA_TOKEN とサーバー URL を確認して Orca を再起動してください。",
                   "0613928cb3": "このランタイムでは、Gitea の状態をまだ取得できません。",
                   "05863d2599": "Gitea REST API 経由の PR とコミットステータス。",
                   "52f75876be": "検出されたリポジトリの PR とコミットステータス",
@@ -13591,12 +13599,12 @@
         "AgentStep": {
           "e6a369bd04": "人気の Agent",
           "d7b3ef168b": "システム上で検出されました",
-          "1eee1c7bd8": "PATH 上に Agent が検出されませんでした。後でインストールするものを選択するか、空のターミナルを使用して続行します。",
+          "1eee1c7bd8": "このコンピュータにインストールされた Agent はまだ見つかっていません。社内インストーラーでインストールする Agent を選ぶか、空のターミナルで続行してください。",
           "hideAgents": "Agent を非表示にする",
           "yoloModeLabel": "Yolo モード",
           "yoloPermissionsDescription": "Agent は確認なしでコマンドを実行しファイルを編集します。一部はサンドボックスも回避します。信頼できるプロジェクトでのみ使用してください。",
           "showMoreAgents_other": "Agent をさらに {{count}} 件表示 →",
-          "agentNotOnPath": "<agent>{{agent}}</agent> はまだ PATH にありません。Orca がデフォルトに設定します。インストールはいつでも可能です。",
+          "agentNotOnPath": "<agent>{{agent}}</agent> はまだこのコンピューターにインストールされていません。既定に設定しておき、いつでも社内インストーラーからインストールできます。",
           "showMoreAgents": "{{value0}} 件の Agent をさらに表示 →",
           "showMoreAgents_one": "さらに {{count}} 個の Agent を表示 →"
         },
@@ -17238,7 +17246,7 @@
         "terminalAgents": "ターミナル Agent として利用可能",
         "agentsOpenIn": "Agent を開く場所",
         "terminalUi": "ターミナル UI",
-        "noAgentsForChat": "<em>PATH 上に Agent が見つかりません。</em>チャット UI は {{agents}} で使えます。いずれかをインストールするか、このまま続行して後で Agent を追加してください。",
+        "noAgentsForChat": "<em>このコンピュータにインストールされた Agent が見つかりませんでした。</em>チャット UI は {{agents}} で利用できます。社内インストーラーでインストールするか、後でインストールして続行してください。",
         "noChatAgentsDetected": "<em>チャット UI に対応している Agent がありません。</em>すべてターミナルで開くため、ターミナルのほうが適しています。",
         "opensInTerminalFit": "<em>{{agent}} はターミナルで開く</em>ため、ターミナルのほうが適しています。",
         "useTerminalInstead": "代わりにターミナルを使用",
@@ -17282,10 +17290,15 @@
     "native-chat": {
       "install": {
         "checking": "このホストで {{agent}} の準備ができているか確認しています…",
-        "cliInstall": "インストール",
         "cliRecheck": "再確認",
         "openAgentSettings": "設定を開く",
-        "cliRecheckFailed": "このホストにインストールされている Agent を確認できませんでした。もう一度お試しください。"
+        "cliRecheckFailed": "このホストにインストールされている Agent を確認できませんでした。もう一度お試しください。",
+        "openInstallerLocation": "インストーラーの場所を開く",
+        "installerLocationOpened": "社内のインストーラーの場所を開きました。インストール後に「再確認」をクリックしてください。",
+        "installerFileRevealed": "インストーラーのあるフォルダーを開きました。手動で実行してインストールした後、「再確認」をクリックしてください。",
+        "installerExternalBlocked": "設定されたインストーラーの場所は社内アドレスではないため開きませんでした。管理者から社内インストーラーを受け取ってインストールし、「再確認」をクリックしてください。",
+        "installerNotFound": "設定されたインストーラーの場所が見つかりませんでした。管理者から社内インストーラーを受け取ってインストールし、「再確認」をクリックしてください。",
+        "installerOpenFailed": "設定されたインストーラーの場所を開けませんでした。管理者から社内インストーラーを受け取ってインストールし、「再確認」をクリックしてください。"
       },
       "reasoning": "推論",
       "contextMenu": {
@@ -17315,10 +17328,10 @@
         "startTimedOut": "{{agent}} の起動に時間がかかりすぎました ({{seconds}} 秒経っても {{method}} に応答がありません)。",
         "startTimedOutKeepsHappening": "これが繰り返し起こる場合は、このチャットを実行しているコンピューターが過負荷になっている可能性があります。",
         "notSignedIn": "{{agent}} にサインインしていません。",
-        "claudeSystemNotSignedIn": "Claude にサインインしていません。`{{loginCommand}}` を実行するか、Claude アカウント設定でアカウントを選択してください。",
-        "claudeManagedNotSignedIn": "この Claude アカウントにサインインしていません。設定の Claude アカウントで再度サインインしてください。",
-        "cliMissing": "このチャットを実行しているコンピューターで {{agent}} が見つかりませんでした。インストールするか、[設定] → [Agent] の [コマンド] を確認してください。",
-        "cliMissingInWslDistro": "WSL ディストリビューション {{distro}} に {{agent}} がインストールされていません。{{distro}} 内にインストールするか、[設定] → [Agent] の [コマンド] を確認してください。",
+        "claudeSystemNotSignedIn": "外部アカウントへのログインではなく、社内モデルの設定が必要です。環境変数 ANTHROPIC_BASE_URL と ANTHROPIC_AUTH_TOKEN（または ~/.claude/settings.json）に社内モデルサーバーを設定して再試行してください。",
+        "claudeManagedNotSignedIn": "外部アカウントへのログインではなく、社内モデルの設定が必要です。環境変数 ANTHROPIC_BASE_URL と ANTHROPIC_AUTH_TOKEN（または ~/.claude/settings.json）に社内モデルサーバーを設定して再試行してください。",
+        "cliMissing": "{{agent}} がこのコンピュータにインストールされていません。社内配布のインストーラーでインストールして「再確認」をクリックするか、設定 → Agent でパスを指定してください。",
+        "cliMissingInWslDistro": "WSL ({{distro}}) に {{agent}} がインストールされていません。{{distro}} 内に社内配布のインストーラーでインストールして「再確認」をクリックするか、設定 → Agent でパスを指定してください。",
         "signInFirst": "先にサインインしてください。",
         "signInThenRunCommand": "サインインしてから、/{{command}} をもう一度実行してください。",
         "signInThenSend": "サインインしてから、メッセージをもう一度送信してください。",
@@ -17414,14 +17427,14 @@
         "usageLimitSendAfterReset": "リセット後にメッセージを送信すると続行できます。",
         "previousExitUnverifiable": "以前の {{agent}} を停止できませんでした。",
         "sessionNotRestored": "{{agent}} は以前のセッションを再開できなかったため、このチャットは新しいセッションで続行します。{{agent}} は以前のメッセージを覚えていません。",
-        "agentCommandNotSignedIn": "このチャットを実行しているコンピューターで `{{loginCommand}}` を使って {{agent}} にサインインしてください。",
-        "interactiveAgentNotSignedIn": "このチャットを実行しているコンピューターで `{{loginCommand}}` を起動し、`{{slashCommand}}` を使って {{agent}} にサインインしてください。",
-        "agentNotSignedIn": "{{agent}} にサインインしてください。",
+        "agentCommandNotSignedIn": "{{agent}} は外部アカウントへのログインではなく社内モデルの設定が必要です。opencode.json または設定 → Agent で社内モデルサーバーとキーを設定して再試行してください。",
+        "interactiveAgentNotSignedIn": "{{agent}} は外部アカウントへのログインではなく社内モデルの設定が必要です。設定 → Agent で社内モデルサーバーを設定して再試行してください。",
+        "agentNotSignedIn": "{{agent}} は外部アカウントへのログインではなく社内モデルの設定が必要です。設定 → Agent で社内モデルサーバーを設定して再試行してください。",
         "thenSendAgain": "その後、メッセージをもう一度送信してください。",
         "runCommandWhenDone": "終わったら /{{command}} を実行してください。",
         "commandAfterAnswer": "Agent の質問または承認に回答してから、/{{command}} を実行してください。",
         "modelUnavailableUpdate": "{{agent}} は {{detail}} を使用できませんでした。再起動後も使い続けるには {{agent}} を {{minimumVersion}} 以降に更新するか、別のモデルを選んで再送信してください。",
-        "modelNotSelected": "{{agent}} のモデルが選択されていません。モデルの選択と {{agent}} へのサインインを確認してから再送信してください。",
+        "modelNotSelected": "{{agent}} にモデルが選択されていません。社内モデルの設定を確認してもう一度送信してください。",
         "pluginInputRequired": "{{agent}} は「{{plugin}}」プラグインがターミナルペインで入力を待っているため停止しました。チャットセッションでプラグインを無効にするか、{{agent}} のターミナルでタスクを実行してください。",
         "claudeBackgroundSessionOwned": "この会話はすでに Claude のバックグラウンドセッションで実行中です。ここで続けるには、`claude agents` でそのセッションを見つけて停止してください。停止すると作業は中断されます。",
         "mcpServerFailed": "MCP サーバー「{{server}}」に接続できませんでした。再接続するか削除してください。",
@@ -22111,8 +22124,8 @@
       "unstagedFilesIncludingUntrackedDescription_one": "{{count}} 個のファイルの未ステージ変更を元に戻し、未追跡のファイルを完全に削除します。この操作は元に戻せません。"
     },
     "createReviewFailure": {
-      "authRequiredGitea": "Gitea が認証されていません。次の手順：「設定 > 連携」で ORCA_GITEA_TOKEN と Gitea サーバー URL を設定するか、この環境で ORCA_GITEA_API_BASE_URL を設定してください。",
-      "signInHintGitea": "「設定 > 連携」で ORCA_GITEA_TOKEN と Gitea サーバー URL を設定",
+      "authRequiredGitea": "Gitea トークンを確認できませんでした。OS の環境変数に ORCA_GITEA_TOKEN を設定し、設定 > 連携に Gitea サーバー URL（または ORCA_GITEA_API_BASE_URL 環境変数）を入力して Orca を再起動してください。",
+      "signInHintGitea": "OS の環境変数に ORCA_GITEA_TOKEN を設定し、設定 > 連携に Gitea サーバー URL を入力して Orca を再起動してください",
       "dirty": "{{reviewLabel}} を作成する前に、ローカルの変更をコミットするか破棄してください。",
       "detachedHead": "{{reviewLabel}} を作成する前に、ブランチに切り替えてください。",
       "defaultBranch": "{{reviewLabel}} を作成する前に、フィーチャーブランチを選んでください。",
@@ -22156,7 +22169,8 @@
         "stackRegistrationFailed": "PR は作成されましたが、GitHub がスタックに追加できませんでした。再試行してスタックへの登録を完了してください。"
       },
       "baseHeadTitleRequired": "ベースブランチ、ヘッドブランチ、タイトルは必須です。",
-      "baseAndTitleRequired": "ベースブランチとタイトルは必須です。"
+      "baseAndTitleRequired": "ベースブランチとタイトルは必須です。",
+      "permissionDenied": "このリポジトリに {{reviewLabel}} を作成する権限がありません。リポジトリの権限とトークンのスコープを確認してください。"
     },
     "model": {
       "auto": "自動",
@@ -25616,9 +25630,7 @@
       "wslNoAgent": {
         "field": "{{distro}} に Agent がありません",
         "title": "{{distro}} 内に Agent をインストール",
-        "body": "Windows にインストールされた Agent は WSL 内では実行できません。ディストリビューションに Agent をインストールしてサインインすると、ここに表示されます。",
-        "copied": "コピーしました",
-        "copy": "コピー",
+        "body": "Windows にインストールされた Agent は WSL 内で実行できません。ディストリビューション内に社内インストーラーで Claude Code または OpenCode をインストールし、社内モデルを設定してから「再確認」をクリックしてください。",
         "checkAgain": "再確認",
         "checking": "再確認中…"
       },

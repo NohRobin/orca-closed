@@ -1,0 +1,20 @@
+{
+  "autoupdate": false,
+  "enabled_providers": ["internal-litellm"],
+  "model": "internal-litellm/internal-default-model",
+  "provider": {
+    "internal-litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Internal LiteLLM",
+      "options": {
+        "baseURL": "http://litellm.example.internal:4000/v1",
+        "apiKey": "{env:LITELLM_API_KEY}"
+      },
+      "models": {
+        "internal-default-model": {
+          "name": "Internal Default Model"
+        }
+      }
+    }
+  }
+}
