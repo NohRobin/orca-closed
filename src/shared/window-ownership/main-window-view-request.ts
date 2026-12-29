@@ -1,3 +1,4 @@
+import { isWikiCitationPlace, type WikiCitationNavigation } from '../git-sources/wiki-citations'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import { isNonEmptyString, isPlainObject, parseExactHostId } from './window-claim-codec'
 
@@ -30,6 +31,7 @@ export type MainWindowAutomationBotFilter = {
 export type OpenInMainWindowRequest = {
   readonly view: MainWindowAppView
   readonly settingsTarget?: unknown
+  readonly wikiCitationNavigation?: WikiCitationNavigation
   readonly automationRunNavigation?: MainWindowAutomationRunNavigation
   readonly automationBotFilter?: MainWindowAutomationBotFilter
 }
@@ -66,6 +68,24 @@ function parseAutomationBotFilter(raw: unknown): MainWindowAutomationBotFilter |
   return { workspaceId: raw.workspaceId, name: raw.name, hostId }
 }
 
+function parseWikiCitationNavigation(raw: unknown): WikiCitationNavigation | null {
+  if (
+    !isPlainObject(raw) ||
+    typeof raw.id !== 'string' ||
+    !isWikiCitationPlace(raw.id, raw.path) ||
+    (raw.environmentId !== null && !isNonEmptyString(raw.environmentId)) ||
+    (raw.sourceWindowKey !== undefined && !isNonEmptyString(raw.sourceWindowKey))
+  ) {
+    return null
+  }
+  return {
+    id: raw.id,
+    path: raw.path,
+    environmentId: raw.environmentId,
+    ...(raw.sourceWindowKey ? { sourceWindowKey: raw.sourceWindowKey } : {})
+  }
+}
+
 export function parseOpenInMainWindowRequest(raw: unknown): OpenInMainWindowRequest | null {
   if (!isPlainObject(raw) || !('view' in raw)) {
     return null
@@ -89,8 +109,13 @@ export function parseOpenInMainWindowRequest(raw: unknown): OpenInMainWindowRequ
   if (raw.automationBotFilter !== undefined && !automationBotFilter) {
     return null
   }
+  const wikiCitationNavigation = parseWikiCitationNavigation(raw.wikiCitationNavigation)
+  if (raw.wikiCitationNavigation !== undefined && (view !== 'wiki' || !wikiCitationNavigation)) {
+    return null
+  }
   return {
     view,
+    ...(wikiCitationNavigation ? { wikiCitationNavigation } : {}),
     ...(settingsTarget !== undefined ? { settingsTarget } : {}),
     ...(automationRunNavigation ? { automationRunNavigation } : {}),
     ...(automationBotFilter ? { automationBotFilter } : {})

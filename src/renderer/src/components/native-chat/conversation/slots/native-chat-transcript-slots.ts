@@ -49,6 +49,8 @@ import { chargeNativeChatResponseControls } from './native-chat-response-control
 import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
+import type { WikiCitation } from '../../../../../../shared/git-sources/wiki-citations'
+import { nativeChatWikiCitationsByTurn } from '../../../../../../shared/native-chat/tools/native-chat-wiki-citations'
 import type { Translate } from '../../../../i18n/use-translate'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
@@ -100,6 +102,7 @@ export type NativeChatMessageSlot = {
   /** In a turn: whether this row holds its response actions, even when tools or thoughts follow:
    *  the last drawn response with words, else the last with images. Absent outside a turn. */
   endsResponse?: boolean
+  wikiCitations?: readonly WikiCitation[]
   /** This response is the newest one in the conversation. */
   latestResponse?: boolean
   turnDiff: NativeChatTurnDiff | undefined
@@ -275,8 +278,6 @@ export function buildNativeChatTranscript(
   pushHeadsBefore(undefined)
   // Item notes cluster; a bot's chat folds its background updates instead.
   const drawn = nativeChatGroupedSlots(nativeChatTranscriptWorkRuns(slots, typography), input)
-  // One action holder per turn: its last drawn response with words, else (when folding hid them)
-  // its last drawn image response. Tools and thoughts never hold them.
   const lastWordsByTurn = new Map<string, NativeChatMessageSlot>()
   const lastImageByTurn = new Map<string, NativeChatMessageSlot>()
   let newestOffered: NativeChatMessageSlot | undefined
@@ -303,8 +304,10 @@ export function buildNativeChatTranscript(
       lastImageByTurn.set(slot.turnKey, slot)
     }
   }
-  for (const slot of lastWordsByTurn.values()) {
+  const wikiCitations = nativeChatWikiCitationsByTurn(messages, turnKeys)
+  for (const [turnKey, slot] of lastWordsByTurn) {
     slot.endsResponse = true
+    slot.wikiCitations = wikiCitations.get(turnKey)
   }
   for (const [turnKey, slot] of lastImageByTurn) {
     if (!lastWordsByTurn.has(turnKey)) {

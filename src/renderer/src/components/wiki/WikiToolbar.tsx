@@ -13,6 +13,7 @@ export function WikiToolbar({
   pageUrl,
   onList,
   onBack,
+  backToChat,
   onRefresh,
   refreshEnabled,
   busy,
@@ -26,6 +27,7 @@ export function WikiToolbar({
   pageUrl: string | null
   onList: () => void
   onBack?: () => void
+  backToChat: boolean
   onRefresh: () => void
   refreshEnabled: boolean
   busy: boolean
@@ -35,6 +37,9 @@ export function WikiToolbar({
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
+  const backLabel = backToChat
+    ? t('wiki.backToChat', 'Back to chat')
+    : t('wiki.previous', 'Previous page')
   const refreshLabel = busy
     ? t('wiki.refreshing', 'Refreshing…')
     : t('wiki.refresh', 'Refresh wiki')
@@ -57,8 +62,8 @@ export function WikiToolbar({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={t('wiki.previous', 'Previous page')}
-            title={t('wiki.previous', 'Previous page')}
+            aria-label={backLabel}
+            title={backLabel}
             onClick={onBack}
           >
             <ArrowLeft aria-hidden />

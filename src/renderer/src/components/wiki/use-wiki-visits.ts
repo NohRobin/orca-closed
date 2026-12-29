@@ -6,8 +6,19 @@ type WikiReadingSpot = { place: WikiPlace | null; scroll: { top: number } }
 let remembered: { host: string | null; spot: WikiReadingSpot } | undefined
 
 /** Where the reader is and the way back. It outlives closing the wiki. */
-export function useWikiVisits(host: string | null, home: WikiPlace | null, listed: boolean) {
-  const [initial] = useState(() => (remembered?.host === host ? remembered.spot : null))
+export function useWikiVisits(
+  host: string | null,
+  home: WikiPlace | null,
+  listed: boolean,
+  citation?: WikiPlace
+) {
+  const [initial] = useState(() =>
+    citation
+      ? { place: citation, scroll: { top: 0 } }
+      : remembered?.host === host
+        ? remembered.spot
+        : null
+  )
   const [spot, setSpot] = useState<WikiReadingSpot>(
     () => initial ?? { place: null, scroll: { top: 0 } }
   )

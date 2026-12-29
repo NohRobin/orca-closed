@@ -1,3 +1,4 @@
+import { WIKI_CITATION_HREF_PREFIX } from '../../../../../shared/git-sources/wiki-citations'
 import {
   Children,
   cloneElement,
@@ -269,6 +270,9 @@ function createNativeChatImageExtension(
           <NativeChatMarkdownImageFallback src={src} alt={alt} Anchor={Anchor} />
         ),
       a: (props) => {
+        if (props.href?.trim().startsWith(WIKI_CITATION_HREF_PREFIX)) {
+          return <span>{props.children}</span>
+        }
         const renderAnchor = (children: ReactNode): ReactNode => {
           const anchor =
             typeof Anchor === 'function' ? (

@@ -27607,7 +27607,9 @@
   "wiki": {
     "allLeftOut": "Orca couldn’t download any page of this wiki. Open it in Gitea to read it.",
     "addSource": "Add repository",
+    "backToChat": "Back to chat",
     "backToPage": "Back to page",
+    "citations": "References",
     "choose": "Choose a page to read.",
     "empty": "Add a team repository with a wiki or a folder of Markdown files.",
     "image": {
@@ -27631,7 +27633,8 @@
     "page": {
       "deleted": "This page was removed from the wiki.",
       "deletedOrLeftOut": "This page was removed from the wiki, or was past the download limits. Check it in Gitea.",
-      "failed": "Couldn’t load this page."
+      "failed": "Couldn’t load this page.",
+      "sourceRemoved": "This repository is no longer registered as a wiki."
     },
     "previous": "Previous page",
     "refresh": "Refresh wiki",

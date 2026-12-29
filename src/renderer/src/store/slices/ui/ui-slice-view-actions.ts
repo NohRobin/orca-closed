@@ -1,4 +1,8 @@
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  currentWindowKey,
+  focusWindowByKey,
+  isMainWindow
+} from '@/lib/workspace/ownership/window-ownership-client'
 import { routeAppViewToMainWindow } from '@/lib/workspace/ownership/route-app-view-to-main-window'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { rewindHistoryIndexPastView } from './workspace-navigation-history'
@@ -115,23 +119,36 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeSkills,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'skills')
       })),
-    openWikiPage: () => {
+    wikiCitationNavigation: null,
+    openWikiPage: (citation) => {
       if (!isMainWindow()) {
-        routeAppViewToMainWindow({ view: 'wiki' })
+        routeAppViewToMainWindow({
+          view: 'wiki',
+          ...(citation && {
+            wikiCitationNavigation: { ...citation, sourceWindowKey: currentWindowKey() }
+          })
+        })
         return
       }
       get().recordViewVisit('wiki')
       set((state) => ({
         activeView: 'wiki',
+        wikiCitationNavigation: citation ?? null,
         previousViewBeforeWiki:
           state.activeView === 'wiki' ? state.previousViewBeforeWiki : state.activeView
       }))
     },
-    closeWikiPage: () =>
+    closeWikiPage: () => {
+      const sourceWindowKey = get().wikiCitationNavigation?.sourceWindowKey
       set((state) => ({
         activeView: state.previousViewBeforeWiki,
+        wikiCitationNavigation: null,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'wiki')
-      })),
+      }))
+      if (sourceWindowKey) {
+        void focusWindowByKey(sourceWindowKey).catch(() => {})
+      }
+    },
     botTemplateSelected: null,
     selectBotTemplate: (templateId) => set({ botTemplateSelected: templateId }),
     openSkillShare: (shareId) => {

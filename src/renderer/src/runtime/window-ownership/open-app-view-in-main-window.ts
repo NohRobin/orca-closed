@@ -36,7 +36,7 @@ function applyMainWindowViewRequest(request: OpenInMainWindowRequest): void {
       store.openSkillsPage()
       break
     case 'wiki':
-      store.openWikiPage()
+      store.openWikiPage(request.wikiCitationNavigation)
       break
     case 'artifacts':
       break

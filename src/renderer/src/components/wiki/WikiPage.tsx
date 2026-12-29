@@ -9,7 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import { appStoreActions } from '@/store/actions'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { wikiPageWebAddress, wikiWebAddress } from '../../../../shared/git-sources/wiki-links'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { focusWikiResult, WikiSearchResults } from './list/WikiSearchResults'
@@ -33,10 +33,12 @@ import {
 
 function WikiHostPage({
   host,
-  target
+  target,
+  citation
 }: {
   host: string | null
   target: RuntimeClientTarget
+  citation?: WikiPlace
 }): React.JSX.Element {
   const t = useTranslate()
   const root = useRef<HTMLDivElement>(null)
@@ -50,7 +52,7 @@ function WikiHostPage({
   const list = useMemo(() => wikis ?? [], [wikis])
   const home = useMemo(() => homeWikiPage(list), [list])
   const nodes = useMemo(() => wikiTree(list), [list])
-  const visits = useWikiVisits(host, home, wikis !== null)
+  const visits = useWikiVisits(host, home, wikis !== null, citation)
   const { place, scroll, visit, open } = visits
   const [showList, setShowList] = useState(!visits.initial?.place)
   const current = useMemo(() => (place ? findWikiPage(list, place) : null), [list, place])
@@ -67,7 +69,7 @@ function WikiHostPage({
   const allLeftOut = !hasPages && list.some(({ leftOutPages }) => leftOutPages)
   const listError = wiki?.error ?? list.find((entry) => entry.error)?.error
   const { folders, toggle: toggleFolder } = useWikiFolders(current)
-  const web = wiki ?? list[0]
+  const web = place ? wiki : list[0]
   const pageUrl =
     web && current ? wikiPageWebAddress(web, current.path) : web ? wikiWebAddress(web) : null
 
@@ -172,7 +174,10 @@ function WikiHostPage({
       title={current ? wikiPageName(current) : undefined}
       pageUrl={pageUrl}
       onList={focusSearch}
-      onBack={visits.canGoBack ? visits.goBack : undefined}
+      onBack={
+        visits.canGoBack ? visits.goBack : citation ? appStoreActions.closeWikiPage : undefined
+      }
+      backToChat={Boolean(citation) && !visits.canGoBack}
       onRefresh={onRefresh}
       refreshEnabled={list.length > 0 || !!error}
       busy={busy}
@@ -211,31 +216,38 @@ function WikiHostPage({
         {(wikis || error) && !failed && (!current || view?.text === null) ? (
           <>
             <p>
-              {place
-                ? wiki?.leftOutPages
-                  ? t(
-                      'wiki.page.deletedOrLeftOut',
-                      'This page was removed from the wiki, or was past the download limits. Check it in Gitea.'
-                    )
-                  : t('wiki.page.deleted', 'This page was removed from the wiki.')
-                : error
-                  ? errorText
-                  : !list.length
+              {!wikis && error
+                ? errorText
+                : place
+                  ? !wiki
                     ? t(
-                        'wiki.empty',
-                        'Add a team repository with a wiki or a folder of Markdown files.'
+                        'wiki.page.sourceRemoved',
+                        'This repository is no longer registered as a wiki.'
                       )
-                    : !hasPages
-                      ? allLeftOut
-                        ? t(
-                            'wiki.allLeftOut',
-                            'Orca couldn’t download any page of this wiki. Open it in Gitea to read it.'
-                          )
-                        : t(
-                            'wiki.noWiki',
-                            'The wiki is empty or you don’t have permission to read it.'
-                          )
-                      : t('wiki.choose', 'Choose a page to read.')}
+                    : wiki.leftOutPages
+                      ? t(
+                          'wiki.page.deletedOrLeftOut',
+                          'This page was removed from the wiki, or was past the download limits. Check it in Gitea.'
+                        )
+                      : t('wiki.page.deleted', 'This page was removed from the wiki.')
+                  : error
+                    ? errorText
+                    : !list.length
+                      ? t(
+                          'wiki.empty',
+                          'Add a team repository with a wiki or a folder of Markdown files.'
+                        )
+                      : !hasPages
+                        ? allLeftOut
+                          ? t(
+                              'wiki.allLeftOut',
+                              'Orca couldn’t download any page of this wiki. Open it in Gitea to read it.'
+                            )
+                          : t(
+                              'wiki.noWiki',
+                              'The wiki is empty or you don’t have permission to read it.'
+                            )
+                        : t('wiki.choose', 'Choose a page to read.')}
             </p>
             {allLeftOut ? (
               // A wide page says it below the list.
@@ -369,10 +381,19 @@ function WikiHostPage({
 }
 
 export default function WikiPage(): React.JSX.Element {
-  const host = useAppStoreFields(
+  const citation = useAppStoreKey('wikiCitationNavigation') ?? undefined
+  const selectedHost = useAppStoreFields(
     ['settings'],
     ({ settings }) => settings?.activeRuntimeEnvironmentId ?? null
   )
+  const host = citation ? citation.environmentId : selectedHost
   const target = useMemo(() => runtimeTargetForOwnerEnvironment(host), [host])
-  return <WikiHostPage key={host ?? ''} host={host} target={target} />
+  return (
+    <WikiHostPage
+      key={JSON.stringify([host, citation?.id, citation?.path])}
+      host={host}
+      target={target}
+      citation={citation}
+    />
+  )
 }

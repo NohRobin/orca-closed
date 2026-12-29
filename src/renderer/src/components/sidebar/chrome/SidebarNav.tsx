@@ -201,7 +201,7 @@ const SidebarNav = React.memo(function SidebarNav({
               <ContextMenuTrigger asChild>
                 <button
                   type="button"
-                  onClick={appStoreActions.openWikiPage}
+                  onClick={() => appStoreActions.openWikiPage()}
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
                 >
                   <NotebookText

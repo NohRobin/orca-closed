@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { appStoreActions } from '@/store/actions'
 import { useContext } from 'react'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
@@ -57,6 +60,7 @@ export function NativeChatAssistantMessageRow({
     trailingRun,
     continuesTurn = false,
     endsResponse,
+    wikiCitations,
     latestResponse = true,
     runtimeContext,
     fork
@@ -120,6 +124,30 @@ export function NativeChatAssistantMessageRow({
           // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
           streaming={streaming}
         />
+      ) : null}
+      {showControls && wikiCitations?.length ? (
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-chat-foreground-faint">
+          <span>{t('wiki.citations', 'References')}</span>
+          {wikiCitations.map(({ id, path, title }) => (
+            <Button
+              key={`${id}/${path}`}
+              size="inline"
+              variant="link"
+              className="h-auto whitespace-normal text-start text-chat-foreground underline"
+              onClick={() =>
+                appStoreActions.openWikiPage({
+                  id,
+                  path,
+                  environmentId: runtimeContext
+                    ? runtimeTargetEnvironmentId(runtimeContext.target)
+                    : null
+                })
+              }
+            >
+              {title}
+            </Button>
+          ))}
+        </p>
       ) : null}
       {quiet.nothingToReport ? (
         <p className="text-xs text-chat-foreground-faint">

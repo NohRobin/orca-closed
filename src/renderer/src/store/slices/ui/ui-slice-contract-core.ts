@@ -1,3 +1,4 @@
+import type { WikiCitationNavigation } from '../../../../../shared/git-sources/wiki-citations'
 import type {
   AgentSubjectRead,
   AgentSubjectReadIntent
@@ -222,7 +223,8 @@ export type UISliceCore = {
   closeSpacePage: () => void
   openSkillsPage: () => void
   closeSkillsPage: () => void
-  openWikiPage: () => void
+  wikiCitationNavigation: WikiCitationNavigation | null
+  openWikiPage: (citation?: WikiCitationNavigation) => void
   closeWikiPage: () => void
   /** The template Bot templates last showed; it reopens on it. Null shows the first. */
   botTemplateSelected: string | null

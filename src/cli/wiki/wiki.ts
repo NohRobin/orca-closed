@@ -4,6 +4,11 @@ import type {
   GitWikiPageResult,
   GitWikiSearchResult
 } from '../../shared/git-sources/git-wiki'
+import {
+  isWikiCitationPlace,
+  wikiCitationLink,
+  wikiReadCitationLine
+} from '../../shared/git-sources/wiki-citations'
 import { wikiSearchMethodLine } from './wiki-search-method'
 import {
   getOptionalNonNegativeIntegerFlag,
@@ -25,15 +30,19 @@ function words(flags: Map<string, string | boolean>, name: string): string {
   return text
 }
 
-function hitText({ ref, title, snippet, sections }: GitWikiHit): string {
+function hitText({ ref, title, snippet, sections, place }: GitWikiHit): string {
+  const link =
+    place && isWikiCitationPlace(place.id, place.path)
+      ? `\n  Orca wiki link: ${wikiCitationLink({ ...place, title })}`
+      : ''
   return sections
     ? [
-        `\n=== ${title}\nref: ${ref}`,
+        `\n=== ${title}\nref: ${ref}${link}`,
         ...sections.map(
           ({ heading, text, offset }) => `[${heading || title}, --offset ${offset}]\n${text.trim()}`
         )
       ].join('\n\n')
-    : `\n${title}\n  ref: ${ref}\n  ${snippet}`
+    : `\n${title}\n  ref: ${ref}${link}\n  ${snippet}`
 }
 
 /** Told with the results, so an agent doesn't take a wiki with pages missing for the whole of it. */
@@ -65,8 +74,11 @@ function searchText(result: GitWikiSearchResult): string {
   ].join('\n')
 }
 
-function pageText({ title, ref, text, nextOffset, leftOut }: GitWikiPageResult): string {
+function pageText({ title, ref, text, nextOffset, leftOut, place }: GitWikiPageResult): string {
   return [
+    ...(text.trim() && place && isWikiCitationPlace(place.id, place.path)
+      ? [wikiReadCitationLine({ ...place, title })]
+      : []),
     MATERIAL,
     `Page: ${title} (${ref})`,
     '',
@@ -82,7 +94,7 @@ export const WIKI_HANDLERS: Record<string, CommandHandler> = {
   'wiki search': async ({ client, flags, json }) => {
     const query = words(flags, 'query')
     printResult(
-      await client.call<GitWikiSearchResult>('gitSources.wiki.search', { query }),
+      await client.call<GitWikiSearchResult>('gitSources.wiki.search', { query, places: true }),
       json,
       searchText
     )

@@ -131,9 +131,10 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     )
   }
   const source = wikiPageSource(page)
-  const { leftOut } = wikis.find((wiki) => refOf(wiki, page) === page.ref) ?? {}
+  const { id, leftOut } = wikis.find((wiki) => refOf(wiki, page) === page.ref)!
   const end = offset + GIT_WIKI_READ_CHARS
   return {
+    place: { id, path: page.path },
     ref: page.ref,
     title: page.title,
     text: source.slice(offset, end),

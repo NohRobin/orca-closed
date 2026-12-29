@@ -54,6 +54,8 @@ export type GitWikiSearchResult = {
 }
 
 export type GitWikiPageResult = {
+  /** Older hosts return only the human-readable ref. */
+  place?: Pick<GitWikiPlace, 'id' | 'path'>
   ref: string
   title: string
   text: string

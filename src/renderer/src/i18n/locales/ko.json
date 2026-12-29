@@ -27522,7 +27522,9 @@
   "wiki": {
     "allLeftOut": "이 위키의 문서를 하나도 받지 못했습니다. Gitea에서 열어 확인하세요.",
     "addSource": "저장소 추가",
+    "backToChat": "채팅으로 돌아가기",
     "backToPage": "본문으로 돌아가기",
+    "citations": "참고 문서",
     "choose": "왼쪽에서 읽을 문서를 고르세요.",
     "empty": "위키나 .md 문서 폴더가 있는 사내 저장소를 추가하세요.",
     "image": {
@@ -27546,7 +27548,8 @@
     "page": {
       "deleted": "위키에서 삭제된 문서입니다.",
       "deletedOrLeftOut": "위키에서 삭제되었거나 제한을 넘어 받지 못한 문서입니다. Gitea에서 확인하세요.",
-      "failed": "문서를 불러오지 못했습니다."
+      "failed": "문서를 불러오지 못했습니다.",
+      "sourceRemoved": "이 저장소는 위키로 등록되어 있지 않습니다."
     },
     "previous": "이전 문서",
     "refresh": "위키 새로고침",
