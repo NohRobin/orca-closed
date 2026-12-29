@@ -137,6 +137,7 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     place: { id, path: page.path },
     ref: page.ref,
     title: page.title,
+    ...(page.heading ? { heading: page.heading } : {}),
     text: source.slice(offset, end),
     offset,
     ...(end < source.length ? { nextOffset: end } : {}),

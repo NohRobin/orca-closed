@@ -22,7 +22,11 @@ description: 사내 위키에서 업무 규정, 절차, 가이드, 용어를 찾
 
 # 사내 위키
 
-\`ORCA\` 자리에는 환경 변수 ORCA_CLI_COMMAND의 값을 넣고, 값이 없으면 \`orca\`를 쓴다.
+아래 \`ORCA\`는 도구가 사용하는 셸에 맞게 바꾼다. Claude Code와 OpenCode 모두 같은 규칙을 따른다.
+
+- Bash, Zsh, sh: \`"\${ORCA_CLI_COMMAND:-orca}"\`
+- PowerShell: 환경 변수가 있으면 \`& $env:ORCA_CLI_COMMAND\`, 없으면 \`orca\`
+- cmd: 환경 변수가 있으면 \`"%ORCA_CLI_COMMAND%"\`, 없으면 \`orca\`
 
 1. 사용자의 질문을 줄이거나 바꾸지 말고 그대로 넣어 찾는다: \`ORCA wiki search "<질문 원문>"\`
 2. 출력 첫 줄의 \`검색 방식\`에 따라 이어간다.

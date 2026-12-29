@@ -1,3 +1,4 @@
+import { wikiCitationLabels } from '../../../../../../shared/git-sources/wiki-citations'
 import { Button } from '@/components/ui/button'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { appStoreActions } from '@/store/actions'
@@ -91,6 +92,8 @@ export function NativeChatAssistantMessageRow({
     (words.length > 0 || hasImages) &&
     activeTurnIsWorking !== true
 
+  const wikiLabels = wikiCitations && wikiCitationLabels(wikiCitations)
+
   return (
     <div
       ref={rowRef}
@@ -128,7 +131,7 @@ export function NativeChatAssistantMessageRow({
       {showControls && wikiCitations?.length ? (
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-chat-foreground-faint">
           <span>{t('wiki.citations', 'References')}</span>
-          {wikiCitations.map(({ id, path, title }) => (
+          {wikiCitations.map(({ id, path }, index) => (
             <Button
               key={`${id}/${path}`}
               size="inline"
@@ -144,7 +147,7 @@ export function NativeChatAssistantMessageRow({
                 })
               }
             >
-              {title}
+              {wikiLabels?.[index]}
             </Button>
           ))}
         </p>

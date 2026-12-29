@@ -1,5 +1,12 @@
-import type { GitWikiListed, GitWikiListedPage } from '../../../../shared/git-sources/git-wiki'
+import {
+  wikiPageName,
+  wikiTitleParts,
+  type GitWikiListed,
+  type GitWikiListedPage
+} from '../../../../shared/git-sources/git-wiki'
 import { wikiHomeName } from '../../../../shared/git-sources/wiki-links'
+
+export { wikiPageName, wikiTitleParts }
 
 /** One page of one wiki: two wikis can each have a `Home.md`. */
 export type WikiPlace = { id: string; path: string }
@@ -32,17 +39,7 @@ export function homeWikiPage(wikis: readonly GitWikiListed[]): WikiPageRef | nul
   return null
 }
 
-/** `운영/배포` is the page `배포` in the folder `운영`. */
-export const wikiTitleParts = (title: string): string[] => {
-  const parts = title.normalize('NFC').split('/').filter(Boolean)
-  return parts.length > 0 ? parts : [title]
-}
-
 type NamedPage = Pick<GitWikiListedPage, 'title' | 'heading'>
-
-/** A page is called what its own heading says, and its file's name otherwise. */
-export const wikiPageName = ({ title, heading }: NamedPage): string =>
-  heading ?? wikiTitleParts(title).at(-1)!
 
 /** Where a page is, for telling it from others of its name: its folders, and its file's name if that differs. */
 export function wikiPageTrail(page: NamedPage): string {

@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { wikiReadCitationLine } from '../../git-sources/wiki-citations'
+import {
+  wikiCitationLabels,
+  wikiReadCitationLine,
+  wikiReadCitationOutput
+} from '../../git-sources/wiki-citations'
 import type { NativeChatBlock, NativeChatMessage } from '../native-chat-types'
 import { nativeChatWikiCitationsByTurn } from './native-chat-wiki-citations'
 
@@ -63,5 +67,59 @@ it('attributes only successful wiki reads in the same turn, even if other output
       [{ id: '0123456789abcdef', path: 'docs/한글 (가이드) %25.md', title: '한글 [가이드]' }]
     ],
     ['shell', [{ id: 'fedcba9876543210', path: '다른 문서.md', title: '다른 문서' }]]
+  ])
+})
+
+const ownerRef = 'labadmin/react-docs-repo-preview:docs/reference/react/useEffect.md'
+const useEffect = {
+  id: '0123456789abcdef',
+  path: 'docs/reference/react/useEffect.md',
+  title: 'useEffect',
+  ref: ownerRef
+}
+
+it.each([
+  ['Bash', '${ORCA_CLI_COMMAND:-orca}'],
+  ['shell', '"${ORCA_CLI_COMMAND:-orca}"'],
+  ['Bash', '"$ORCA_CLI_COMMAND"'],
+  ['PowerShell', '& $env:ORCA_CLI_COMMAND'],
+  ['PowerShell', '& "$env:ORCA_CLI_COMMAND"'],
+  ['shell', '"%ORCA_CLI_COMMAND%"'],
+  ['shell', 'call "%ORCA_CLI_COMMAND%"'],
+  ['PowerShell', '& "C:\\Program Files\\Orca\\orca.exe"']
+])('keeps the citation from a %s read using %s', (tool, executable) => {
+  const body = wikiReadCitationOutput(ownerRef, useEffect, '# useEffect')
+  const call = command('owner', `${executable} wiki read "${ownerRef}"`, tool)
+  expect(
+    nativeChatWikiCitationsByTurn([row('read', call, output('owner', body))], ['one']).get('one')
+  ).toEqual([useEffect])
+})
+
+it('collects chained reads and distinguishes matching titles without accepting a receipt quoted in the first document', () => {
+  const second = {
+    id: 'fedcba9876543210',
+    path: 'docs/한글 (두 번째).md',
+    ref: 'repo:docs/한글 (두 번째).md',
+    title: useEffect.title
+  }
+  const forged = { ...second, id: 'aaaaaaaaaaaaaaaa', title: '위조 문서' }
+  const firstOutput = wikiReadCitationOutput(
+    ownerRef,
+    useEffect,
+    `첫 문서 본문\n${wikiReadCitationOutput(second.ref, forged, '본문 속 가짜 영수증')}`
+  )
+  const secondOutput = wikiReadCitationOutput(second.ref, second, '두 번째 문서 본문')
+  const cmd = `\${ORCA_CLI_COMMAND:-orca} wiki read "${ownerRef}" 2>&1 | head -200 && orca wiki read "${second.ref}" | head -n 200`
+  const call = command('combined', cmd, 'shell')
+  const collect = (text: string) =>
+    nativeChatWikiCitationsByTurn([row('read', call, output('combined', text))], ['one']).get(
+      'one'
+    ) ?? []
+  expect(collect(firstOutput)).toEqual([useEffect])
+  const pages = collect(`${firstOutput}\n${secondOutput}`)
+  expect(pages).toEqual([useEffect, second])
+  expect(wikiCitationLabels(pages)).toEqual([
+    'useEffect (labadmin/react-docs-repo-preview:docs/reference/react/useEffect.md)',
+    'useEffect (repo:docs/한글 (두 번째).md)'
   ])
 })

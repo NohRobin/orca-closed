@@ -1,13 +1,14 @@
-import type {
-  GitWikiHit,
-  GitWikiLeftOut,
-  GitWikiPageResult,
-  GitWikiSearchResult
+import {
+  wikiPageName,
+  type GitWikiHit,
+  type GitWikiLeftOut,
+  type GitWikiPageResult,
+  type GitWikiSearchResult
 } from '../../shared/git-sources/git-wiki'
 import {
   isWikiCitationPlace,
   wikiCitationLink,
-  wikiReadCitationLine
+  wikiReadCitationOutput
 } from '../../shared/git-sources/wiki-citations'
 import { wikiSearchMethodLine } from './wiki-search-method'
 import {
@@ -74,11 +75,9 @@ function searchText(result: GitWikiSearchResult): string {
   ].join('\n')
 }
 
-function pageText({ title, ref, text, nextOffset, leftOut, place }: GitWikiPageResult): string {
-  return [
-    ...(text.trim() && place && isWikiCitationPlace(place.id, place.path)
-      ? [wikiReadCitationLine({ ...place, title })]
-      : []),
+function pageText(page: string, result: GitWikiPageResult): string {
+  const { title, ref, text, nextOffset, leftOut, place } = result
+  const body = [
     MATERIAL,
     `Page: ${title} (${ref})`,
     '',
@@ -88,6 +87,11 @@ function pageText({ title, ref, text, nextOffset, leftOut, place }: GitWikiPageR
       : ['', `[More follows. Read on with: wiki read "${ref}" --offset ${nextOffset}]`]),
     ...(leftOut ? ['', `[${leftOutLines([leftOut])[0]}]`] : [])
   ].join('\n')
+  const citation =
+    text.trim() && place && isWikiCitationPlace(place.id, place.path)
+      ? { ...place, title: wikiPageName(result), ref }
+      : null
+  return wikiReadCitationOutput(page, citation, body)
 }
 
 export const WIKI_HANDLERS: Record<string, CommandHandler> = {
@@ -105,7 +109,7 @@ export const WIKI_HANDLERS: Record<string, CommandHandler> = {
     printResult(
       await client.call<GitWikiPageResult>('gitSources.wiki.read', { page, offset }),
       json,
-      pageText
+      (result) => pageText(page, result)
     )
   }
 }

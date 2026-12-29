@@ -1,6 +1,7 @@
+import { wikiPageName } from './git-wiki'
 import { encodeWellFormedURIComponent } from '../text/well-formed-uri-component'
 
-export type WikiCitation = { id: string; path: string; title: string }
+export type WikiCitation = { id: string; path: string; title: string; ref?: string }
 export type WikiCitationNavigation = Pick<WikiCitation, 'id' | 'path'> & {
   environmentId: string | null
   sourceWindowKey?: string
@@ -8,6 +9,82 @@ export type WikiCitationNavigation = Pick<WikiCitation, 'id' | 'path'> & {
 
 export const WIKI_CITATION_HREF_PREFIX = '#orca-wiki='
 const READ_LINK = 'Orca wiki link: '
+const READ_RECEIPT = 'Orca wiki read: '
+
+export function hasWikiReadCitation(output: string): boolean {
+  return output.startsWith(READ_RECEIPT) || output.startsWith(READ_LINK)
+}
+
+/** The CLI writes the receipt before the page, keeping receipt lines reserved for Orca. */
+export function wikiReadCitationOutput(
+  page: string,
+  citation: (WikiCitation & { ref: string }) | null,
+  body: string
+): string {
+  const receipt = JSON.stringify(citation ? { ...citation, page } : null)
+  const link = citation ? `${wikiReadCitationLine(citation)}\n` : ''
+  return `${READ_RECEIPT}${receipt}\n${link}${body.replaceAll(READ_RECEIPT, 'Orca wiki read\\: ')}`
+}
+
+function wikiReadReceipt(line: string, pages: ReadonlySet<string>): WikiCitation | null {
+  try {
+    const value: unknown = JSON.parse(line.slice(READ_RECEIPT.length))
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      !(
+        'page' in value &&
+        typeof value.page === 'string' &&
+        pages.has(value.page.normalize('NFC').trim())
+      ) ||
+      !(
+        'id' in value &&
+        typeof value.id === 'string' &&
+        'path' in value &&
+        isWikiCitationPlace(value.id, value.path)
+      ) ||
+      !('title' in value && typeof value.title === 'string') ||
+      !('ref' in value && typeof value.ref === 'string' && value.ref.endsWith(`:${value.path}`))
+    ) {
+      return null
+    }
+    return { id: value.id, path: value.path, title: value.title, ref: value.ref }
+  } catch {
+    return null
+  }
+}
+
+export function readWikiCitations(output: string, pages: readonly string[]): WikiCitation[] {
+  if (!output.startsWith(READ_RECEIPT)) {
+    const legacy = readWikiCitation(output)
+    return legacy ? [{ ...legacy, title: wikiPageName(legacy) }] : []
+  }
+  const requested = new Set(pages.map((page) => page.normalize('NFC').trim()))
+  const citations: WikiCitation[] = []
+  for (const line of output.split('\n')) {
+    if (line.startsWith(READ_RECEIPT)) {
+      const citation = wikiReadReceipt(line, requested)
+      if (citation) {
+        citations.push(citation)
+      }
+    }
+  }
+  return citations
+}
+
+export function wikiCitationLabels(citations: readonly WikiCitation[]): string[] {
+  const titles = new Set<string>()
+  const duplicates = new Set<string>()
+  for (const { title } of citations) {
+    if (titles.has(title)) {
+      duplicates.add(title)
+    }
+    titles.add(title)
+  }
+  return citations.map(({ title, ref, path, id }) =>
+    duplicates.has(title) ? `${title} (${ref ?? `${path} · ${id}`})` : title
+  )
+}
 
 export function isWikiCitationPlace(id: unknown, path: unknown): path is string {
   return (
@@ -32,7 +109,7 @@ export function wikiReadCitationLine(citation: WikiCitation): string {
   return READ_LINK + wikiCitationLink(citation)
 }
 
-export function readWikiCitation(output: string): WikiCitation | null {
+function readWikiCitation(output: string): WikiCitation | null {
   if (!output.startsWith(READ_LINK)) {
     return null
   }

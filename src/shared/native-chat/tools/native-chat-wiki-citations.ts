@@ -1,5 +1,8 @@
-import { tokenizeStartupCommand } from '../../agent-launch/startup/tui-agent-startup-shell'
-import { readWikiCitation, type WikiCitation } from '../../git-sources/wiki-citations'
+import {
+  hasWikiReadCitation,
+  readWikiCitations,
+  type WikiCitation
+} from '../../git-sources/wiki-citations'
 import type {
   NativeChatBlock,
   NativeChatMessage,
@@ -9,67 +12,35 @@ import type {
 import { isCommandToolName } from './native-chat-tool-activity'
 import { nativeChatFullCommand } from './native-chat-tool-input-text'
 import { pairToolBlocks } from './native-chat-tool-pairs'
+import { nativeChatWikiReadPages } from './native-chat-wiki-read-command'
 
-function runsWikiRead(call: NativeChatToolCallBlock): boolean {
+function wikiReadPages(call: NativeChatToolCallBlock): string[] | null {
   if (!isCommandToolName(call.name) || (call.state !== undefined && call.state !== 'completed')) {
-    return false
+    return null
   }
   const command = nativeChatFullCommand(call.input)
-  if (!command || !command.includes('wiki')) {
-    return false
-  }
-  return (['posix', 'powershell', 'cmd'] as const).some((shell) => {
-    const parsed = tokenizeStartupCommand(
-      shell === 'powershell' ? command.replace(/^&\s+/, '') : command,
-      shell
-    )
-    if (
-      !parsed.ok ||
-      parsed.spans.some((span) => span.unquotedShellSyntax || span.divergesFromShell)
-    ) {
-      return false
-    }
-    const [executable, group, action, page, more, offset, extra] = parsed.tokens
-    return (
-      Boolean(
-        executable &&
-        (/(?:^|[/\\])orca(?:-dev|-ide)?(?:\.(?:exe|cmd))?$/i.test(executable) ||
-          /^(?:\$\{?ORCA_CLI_COMMAND\}?|\$env:ORCA_CLI_COMMAND|%ORCA_CLI_COMMAND%)$/.test(
-            executable
-          ))
-      ) &&
-      group === 'wiki' &&
-      action === 'read' &&
-      Boolean(page && !page.startsWith('-')) &&
-      (more === undefined ||
-        (more === '--offset' && /^\d+$/.test(offset ?? '') && extra === undefined))
-    )
-  })
+  return command ? nativeChatWikiReadPages(command) : null
 }
 
 export function nativeChatWikiCitationsByTurn(
   messages: readonly NativeChatMessage[],
   turnKeys: readonly (string | undefined)[]
 ): Map<string, WikiCitation[]> {
-  const readsByTurn = new Map<string, Map<NativeChatToolResultBlock, WikiCitation>>()
+  const readsByTurn = new Map<string, Set<NativeChatToolResultBlock>>()
   for (const [index, message] of messages.entries()) {
     const key = turnKeys[index]
     if (key === undefined) {
       continue
     }
     for (const block of message.blocks) {
-      if (block.type !== 'tool-result' || block.isError) {
-        continue
-      }
-      const page = readWikiCitation(block.output)
-      if (!page) {
+      if (block.type !== 'tool-result' || block.isError || !hasWikiReadCitation(block.output)) {
         continue
       }
       const reads = readsByTurn.get(key)
       if (reads) {
-        reads.set(block, page)
+        reads.add(block)
       } else {
-        readsByTurn.set(key, new Map([[block, page]]))
+        readsByTurn.set(key, new Set([block]))
       }
     }
   }
@@ -97,9 +68,14 @@ export function nativeChatWikiCitationsByTurn(
   for (const [key, blocks] of toolsByTurn) {
     const pages = new Map<string, WikiCitation>()
     for (const { call, result } of pairToolBlocks(blocks)) {
-      const page = result && readsByTurn.get(key)?.get(result)
-      if (page && call && runsWikiRead(call)) {
-        pages.set(`${page.id}/${page.path}`, page)
+      if (!call || !result || !readsByTurn.get(key)?.has(result)) {
+        continue
+      }
+      const read = wikiReadPages(call)
+      if (read) {
+        for (const page of readWikiCitations(result.output, read)) {
+          pages.set(`${page.id}/${page.path}`, page)
+        }
       }
     }
     if (pages.size > 0) {

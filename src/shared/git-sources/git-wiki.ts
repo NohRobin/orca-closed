@@ -58,6 +58,7 @@ export type GitWikiPageResult = {
   place?: Pick<GitWikiPlace, 'id' | 'path'>
   ref: string
   title: string
+  heading?: string
   text: string
   offset: number
   /** Where to go on reading; absent at the end. */
@@ -118,3 +119,17 @@ export type WikiRelation = { path: string; title: string } & (
   | { kind: 'incoming' | 'outgoing'; evidence: WikiRelationLocation & { excerpt: string } }
   | { kind: 'similar'; evidence: { from: WikiRelationLocation; to: WikiRelationLocation } }
 )
+
+/** `운영/배포` is the page `배포` in the folder `운영`. */
+export function wikiTitleParts(title: string): string[] {
+  const parts = title.normalize('NFC').split('/').filter(Boolean)
+  return parts.length > 0 ? parts : [title]
+}
+
+/** A page is called what its own heading says, and its file's name otherwise. */
+export function wikiPageName({
+  title,
+  heading
+}: Pick<GitWikiListedPage, 'title' | 'heading'>): string {
+  return heading ?? wikiTitleParts(title).at(-1)!
+}
