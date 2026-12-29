@@ -4,7 +4,6 @@ import { getCommitMessageAiPaneSearchEntries } from '@/components/settings/sourc
 import { getFloatingWorkspaceSearchEntries } from '@/components/settings/floating-workspaces/floating-workspace-search'
 
 import { getGitPaneSearchEntries } from '@/components/settings/source-control/git-search'
-import { getMobileEmulatorSearchEntries } from '@/components/settings/mobile/emulator/mobile-emulator-search'
 import { getQuickCommandsPaneSearchEntries } from '@/components/settings/quick-commands/quick-commands-search'
 
 import { translate } from '@/i18n/i18n'
@@ -17,8 +16,7 @@ import {
   Globe,
   PanelsTopLeft,
   Play,
-  SquareTerminal,
-  TabletSmartphone
+  SquareTerminal
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
@@ -104,21 +102,6 @@ export function buildWorkflowSettingsSections(
             ),
             icon: Globe,
             searchEntries: getBrowserPaneCombinedSearchEntries(),
-            group: 'workflows'
-          }
-        ]
-      : []),
-    ...(showDesktopOnlySettings
-      ? [
-          {
-            id: 'mobile-emulator',
-            title: t('auto.hooks.useSettingsNavigationMetadata.1e761cff2b', 'Mobile Emulator'),
-            description: t(
-              'auto.hooks.useSettingsNavigationMetadata.3d65d3f1b9',
-              'Configure mobile emulator support for Orca and coding agents.'
-            ),
-            icon: TabletSmartphone,
-            searchEntries: getMobileEmulatorSearchEntries(),
             group: 'workflows'
           }
         ]

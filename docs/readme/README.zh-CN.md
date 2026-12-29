@@ -212,13 +212,6 @@ brew upgrade --cask stablyai/orca/orca
 yay -S stably-orca-bin
 ```
 
-### 移动 Companion 应用 — iOS、Android
-
-与桌面应用配对，用手机监控并指挥你的智能体。
-
-- **iOS:** [从 App Store 下载](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [下载 APK](https://orca.dev/download/android)
-
 ---
 
 ## 社区与支持

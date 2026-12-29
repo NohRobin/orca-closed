@@ -7,3 +7,15 @@ it('drops the retired first-bot card skip flag and keeps Enable bots as saved', 
     expect(stripRetiredGlobalSettings(stored)).toEqual({ botsEnabled })
   }
 })
+
+it('drops the removed phone and emulator settings and keeps the rest', () => {
+  const stored = {
+    botsEnabled: true,
+    experimentalMobile: true,
+    mobileEmulatorEnabled: true,
+    mobileEmulatorRecentDevices: [{ id: 'udid' }],
+    androidSdkPath: '/opt/android',
+    mobilePairingCustomAddresses: ['100.64.0.1']
+  }
+  expect(stripRetiredGlobalSettings(stored)).toEqual({ botsEnabled: true })
+})

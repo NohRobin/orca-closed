@@ -19,8 +19,6 @@ import type { PluginMarketplaceService } from '../plugins/catalog/plugin-marketp
 import type { PluginMarketplaceInstaller } from '../plugins/catalog/plugin-marketplace-installer'
 import type { KeybindingService } from '../keybindings/keybinding-service'
 import type { DesktopPairingNotification } from '../../shared/remote-runtime/pairing/desktop-pairing-notification'
-import type { MobileRelayStatusDetail } from '../../shared/remote-runtime/relay/mobile-relay-status'
-import type { EmulatorBridge } from '../emulator/emulator-bridge'
 import type { Store } from '../persistence/loading-store/store'
 import type { RendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
 import { ServeReadinessPublisher } from '../server/serve-readiness'
@@ -41,7 +39,6 @@ export class DesktopCore {
   installRemoteManagedAgentHooks?: () => void
   readonly serveReadinessPublisher = new ServeReadinessPublisher()
   relayHost: RelayHost | null = null
-  desktopRelayStatus: MobileRelayStatusDetail = { status: 'offline' }
   pendingUnpairedDeviceAuthFailure = false
   pendingDesktopPairingNotifications: DesktopPairingNotification[] = []
   starNag: StarNagService | null = null
@@ -75,7 +72,6 @@ export class DesktopCore {
   pluginAutoUpdater: Pick<PluginAutoUpdater, 'getState' | 'dispose'> | null = null
   pluginUpdateReviewNotices: Pick<PluginUpdateReviewNotices, 'take'> | null = null
   keybindings: KeybindingService | null = null
-  emulatorBridge: EmulatorBridge | null = null
   skillTransactionRecovery: Promise<unknown> = Promise.resolve()
   rendererCheckpoint: RendererShutdownCheckpointService | null = null
 

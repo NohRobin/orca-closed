@@ -29,6 +29,7 @@
    - 사내 **Gitea** 연동은 유지하고, 에이전트와 봇이 직접 사용할 수 있는 `orca gitea` CLI 명령 9종을 추가하여 봇 프롬프트([`bot-preamble.ts`](src/main/bots/bot-preamble.ts), [`bot-look-around-prompt.ts`](src/main/bots/bot-look-around-prompt.ts))에 반영했습니다.
 3. **모바일 앱 삭제**
    - `mobile/` 앱과 모바일 전용 CI·푸시 알림·데스크톱 페어링 UI를 제거했습니다.
+   - 모바일 에뮬레이터(설정·탭·`orca emulator`·내장 스킬)와 휴대폰 페어링(`orca pair --mobile`, `orca serve --mobile-pairing`)을 제거했습니다. 전에 등록된 휴대폰은 새 버전을 처음 켤 때 목록에서 지워집니다.
    - 로컬/사내 LAN 원격 서버(`orcad`) 직접 연결 및 페어링 기능은 그대로 유지됩니다.
 4. **외부 호출 전수 차단**
    - PostHog 텔레메트리, 자동업데이트(`electron-updater`), Orca Cloud 로그인·중계·CDN, 공개 공유(`artifacts share`), 외부 링크 미리보기, star-nag, 내장 브라우저의 외부 기본 검색 엔진을 제거했습니다.

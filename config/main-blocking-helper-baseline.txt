@@ -72,7 +72,6 @@
 1 src/main/bots/sharing/bot-share-client.ts
 1 src/main/bots/sharing/bot-share-picks-store.ts
 3 src/main/bots/sharing/bot-share-sources.ts
-1 src/main/bots/team-share/bot-share-phone-credentials.ts # per phone key removal writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 4 src/main/bots/tool-oauth/bot-tool-credential-source.ts
 1 src/main/bots/tool-oauth/bot-tool-oauth-revoke.ts
 4 src/main/bots/tool-oauth/bot-tool-oauth-sign-in.ts
@@ -282,18 +281,6 @@
 2 src/main/daemon/transport/stream/daemon-stream-droppable-membership.ts
 1 src/main/daemon/transport/stream/daemon-stream-keep-tail-drop.ts
 2 src/main/diagnostics/main-thread-churn-probe.ts
-2 src/main/emulator/android/android-avd-boot.ts
-2 src/main/emulator/android/android-command-runner.ts
-1 src/main/emulator/android/android-sdk-host-discovery.ts
-1 src/main/emulator/android/android-sdk-state.ts
-1 src/main/emulator/android/scrcpy-server-download.ts
-10 src/main/emulator/android/scrcpy-stream-session.ts
-3 src/main/emulator/backends/android-emulator-backend.ts
-4 src/main/emulator/backends/ios-emulator-backend.ts
-2 src/main/emulator/emulator-probe.ts
-4 src/main/emulator/serve-sim-execution.ts
-9 src/main/emulator/serve-sim-runtime-materializer.ts
-1 src/main/emulator/simctl-simulator-devices.ts
 1 src/main/environment-doctor/environment-doctor-host.ts
 4 src/main/environment-providers/shell-recipe-driver.ts
 2 src/main/ephemeral-vm/failed-start-cleanup.ts
@@ -352,7 +339,6 @@
 2 src/main/ipc/computer-use-permissions.ts
 2 src/main/ipc/custom-app-icon.ts
 22 src/main/ipc/diagnostics.ts
-1 src/main/ipc/emulator/emulator-video-stream.ts
 4 src/main/ipc/ephemeral-vm/ephemeral-vm-provision-handler.ts # split out of ephemeral-vm.ts; runs only on invoked provisions, never at boot
 1 src/main/ipc/ephemeral-vm/ephemeral-vm-recipe-context.ts
 7 src/main/ipc/ephemeral-vm/ephemeral-vm-runtime-handlers.ts
@@ -884,7 +870,6 @@
 1 src/main/runtime/repositories/runtime-repository-issue-command.ts
 2 src/main/runtime/repositories/runtime-repository-registration-controller.ts
 1 src/main/runtime/repositories/runtime-repository-settings-controller.ts
-2 src/main/runtime/rpc/dispatcher.ts
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 5 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState
 1 src/main/runtime/rpc/methods/browser/browser-identity-rpc.ts

@@ -55,8 +55,6 @@ export async function attachOrcadRuntimeServices(args: {
     await import('../../ipc/worktrees/listing/lazy-folder-repo-git-upgrade')
   startLazyFolderRepoGitUpgradeWatch(store, null)
   registerCleanup(stopLazyFolderRepoGitUpgradeWatch)
-  const { installOrcadEmulatorBridge } = await import('./orcad-emulator-bridge')
-  installOrcadEmulatorBridge(runtime, registerCleanup)
   const relay = await installOrcadRelayAndAccount(runtime, registerCleanup)
   const { configureSharedBotShareClient } =
     await import('../../backend/shared-runtime-construction')

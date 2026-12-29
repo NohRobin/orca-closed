@@ -25,7 +25,7 @@ function readHostNotificationSettings(
     : undefined
 }
 
-/** A server's own switches: they decide which of its agents' alerts it sends, including phone pushes. */
+/** A server's own switches: they decide which of its agents' alerts it sends. */
 export function ServerNotificationsPane({
   environmentId
 }: {
@@ -81,7 +81,7 @@ export function ServerNotificationsPane({
               )
             : t(
                 'components.settings.notifications.server.enabledDescription',
-                'Alerts {{host}} sends for its agents and terminals, including pushes to your phones.',
+                'Alerts {{host}} sends for its agents and terminals.',
                 { host }
               )
         }

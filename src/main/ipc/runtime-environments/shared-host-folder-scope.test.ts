@@ -480,9 +480,7 @@ describe('shared-host folder identity seam', () => {
     const answerHereSeen: unknown[] = []
     setSharedHostsOwner({
       ready: async () => {},
-      settled: async () => {},
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: phone grants are unused in answerSharedHostFirst test.
-      phones: {} as never,
       endedAnswer: async () => null,
       answerHere: async (_sel, method, params) => {
         answerHereSeen.push({ method, params })

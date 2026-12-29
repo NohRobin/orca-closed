@@ -159,6 +159,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     let deviceRegistry: DeviceRegistry
     try {
       deviceRegistry = new DeviceRegistry(this.userDataPath)
+      deviceRegistry.removePairedPhones()
     } catch (error) {
       console.error('[runtime] Failed to initialize pairing registry:', error)
       return {

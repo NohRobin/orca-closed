@@ -212,13 +212,6 @@ brew upgrade --cask stablyai/orca/orca
 yay -S stably-orca-bin
 ```
 
-### モバイル Companion — iOS, Android
-
-デスクトップアプリとペアリングして、スマートフォンからエージェントを監視・操作できます。
-
-- **iOS:** [App Store からダウンロード](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK をダウンロード](https://orca.dev/download/android)
-
 ---
 
 ## コミュニティとサポート

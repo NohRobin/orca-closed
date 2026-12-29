@@ -126,6 +126,21 @@ type RetiredGlobalSettings = {
 }
 
 // Orca's own agy and its retired ACP server lived here; users install agy themselves now.
+// The phone app and mobile emulator were removed.
+const RETIRED_MOBILE_SETTINGS: ReadonlySet<string> = new Set([
+  'experimentalMobile',
+  'mobileEmulatorEnabled',
+  'mobileEmulatorDefaultDeviceUdid',
+  'mobileEmulatorAndroidClipboardSync',
+  'mobileEmulatorOpeningMode',
+  'mobileEmulatorRecentDevices',
+  'androidSdkPath',
+  'mobilePairingConnectionMode',
+  'mobilePairingCustomAddress',
+  'mobilePairingCustomAddresses',
+  'mobilePairingRelayLocalPath'
+])
+
 export function stripRetiredGlobalSettings(
   settings: Partial<GlobalSettings> | undefined
 ): Partial<GlobalSettings> {
@@ -152,6 +167,11 @@ export function stripRetiredGlobalSettings(
     experimentalRustTerminalHost: _retiredRustTerminalHostExperiment,
     ...rest
   } = (settings ?? {}) as Partial<GlobalSettings> & RetiredGlobalSettings
+  for (const key of Object.keys(rest)) {
+    if (RETIRED_MOBILE_SETTINGS.has(key)) {
+      Reflect.deleteProperty(rest, key)
+    }
+  }
   void _retiredChatPermissionCopies
   void _legacySetupScriptLaunchMode
   void _legacyScrollbackBytes

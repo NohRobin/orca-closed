@@ -40,7 +40,7 @@ function rowGroups(messages: readonly NativeChatMessage[]): NativeChatMessage[][
   return groups
 }
 
-/** Outside mobile stream frames only OpenCode's database pages are bounded; JSONL tails are windowed by row count. */
+/** Only OpenCode's database pages are byte-bounded; JSONL tails are windowed by row count. */
 export function openCodeHistoryBudget(agent: NativeChatTranscriptAgent | null): number | undefined {
   return agent === 'opencode' ? HISTORY_PAGE_CONTENT_BUDGET_BYTES : undefined
 }

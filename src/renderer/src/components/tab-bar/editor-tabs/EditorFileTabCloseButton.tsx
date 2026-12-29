@@ -24,7 +24,7 @@ export function EditorFileTabCloseButton({
           : INACTIVE_TAB_CLOSE_BUTTON_CLASSES
       }`}
       type="button"
-      // Share the real close affordance with simulator tabs so E2E exercises their actual button.
+      // E2E clicks the real close button through this hook.
       data-tab-close-button="true"
       aria-label={t('auto.components.tab.bar.EditorFileTabCloseButton.4655cf570e', 'Close tab')}
       {...keepFocusPressProps}

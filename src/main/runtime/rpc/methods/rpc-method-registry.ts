@@ -9,7 +9,6 @@ import { WORKTREE_METHODS } from './workspaces/worktree'
 import { SESSION_TAB_METHODS } from './session-tabs/session-tabs'
 import { BOT_RPC_METHODS } from './bot-rpc-methods'
 import { SPEECH_METHODS } from './speech/speech'
-import { EMULATOR_METHODS } from './emulator/emulator'
 import { GIT_SOURCE_METHODS } from './git-sources'
 import { GITEA_METHODS } from './source-control/gitea'
 import { HOSTED_REVIEW_METHODS } from './source-control/reviews/hosted-review'
@@ -122,7 +121,6 @@ const SERVICE_RPC_METHODS = [
   ...SIDEBAR_REPO_ICON_METHODS,
   ...SESSION_TAB_METHODS,
   ...SPEECH_METHODS,
-  ...EMULATOR_METHODS,
   ...GIT_SOURCE_METHODS,
   ...GITEA_METHODS,
   ...HOSTED_REVIEW_METHODS,

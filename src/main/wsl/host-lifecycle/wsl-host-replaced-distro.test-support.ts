@@ -49,8 +49,7 @@ export function serverLaunch(
             endpoint: 'ws://127.0.0.1:6800',
             deviceId: 'device',
             webClientUrl: null,
-            scope: 'runtime',
-            qr: null
+            scope: 'runtime'
           }
   }
   return {

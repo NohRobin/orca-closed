@@ -39,8 +39,7 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
       folderWorkspaceIds: () => store.getFolderWorkspaces().map((home) => home.id),
       deleteFolderWorkspace: (id) =>
         runtime.deleteFolderWorkspace(id, { discardUnsavedDrafts: true })
-    },
-    phoneSharesChanged: () => runtime.notifySharedBotsChanged()
+    }
   })
   setMainProcessSharedBotHosts(sharedBotHosts)
   onSystemResume(() => {

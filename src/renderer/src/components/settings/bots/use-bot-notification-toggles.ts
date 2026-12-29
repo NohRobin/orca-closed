@@ -12,7 +12,7 @@ export type BotNotificationToggle = {
 export function useBotNotificationToggles(bot: Bot): BotNotificationToggle[] {
   const t = useTranslate()
   const host = useBotHostLabel(bot.hostId)
-  return [
+  const toggles: BotNotificationToggle[] = [
     {
       key: 'needsPermission',
       label: t('settings.bots.notifyNeedsPermission', 'Needs permission'),
@@ -33,14 +33,12 @@ export function useBotNotificationToggles(bot: Bot): BotNotificationToggle[] {
     {
       key: 'couldNotFinish',
       label: t('settings.bots.notifyCouldNotFinish', 'Couldn’t finish'),
-      // A server sends these as push only, so this computer never shows them.
-      description: host
-        ? t(
-            'settings.bots.notifyCouldNotFinishOnHostDescription',
-            'An automation run or worker fails. Only phones paired to {{host}} hear of it.',
-            { host }
-          )
-        : t('settings.bots.notifyCouldNotFinishDescription', 'An automation run or worker fails.')
+      description: t(
+        'settings.bots.notifyCouldNotFinishDescription',
+        'An automation run or worker fails.'
+      )
     }
   ]
+  // A server never tells a desktop of these, so its switch would do nothing.
+  return host ? toggles.filter(({ key }) => key !== 'couldNotFinish') : toggles
 }

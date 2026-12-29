@@ -106,13 +106,6 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['servers', 'ssh']
   },
   {
-    id: 'mobile',
-    group: 'connections',
-    titleKey: 'settings.pages.mobile',
-    titleDefault: 'Mobile',
-    members: ['mobile', 'mobile-emulator']
-  },
-  {
     id: 'integrations',
     group: 'connections',
     titleKey: 'settings.pages.integrations',

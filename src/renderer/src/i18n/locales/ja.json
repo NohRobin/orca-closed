@@ -61,7 +61,6 @@
       "browserComputerUse": "ブラウザとコンピュータ操作",
       "skillsMcp": "スキルと MCP",
       "remoteHosts": "リモートホスト",
-      "mobile": "モバイル",
       "integrations": "連携",
       "workspacesInput": "ワークスペースと入力",
       "terminal": "ターミナル",
@@ -1284,7 +1283,6 @@
         "runAfter": "実行時刻",
         "neverAnyTime": "まだ実行されていません。新規チャット後に初回が実行されます。"
       },
-      "notifyCouldNotFinishOnHostDescription": "オートメーションの実行またはワーカーが失敗したとき。{{host}} とペアリングされているスマートフォンにのみ通知されます。",
       "group": {
         "updateNeeded": "{{host}} の Orca を更新すると、ここでそのボットを管理できます",
         "offline": "{{host}} に接続できません",
@@ -2515,13 +2513,6 @@
         "unsupportedVersion": "このアクセスリンクは非対応のバージョンを使用しています。両方のデバイスで Orca を更新し、新しいリンクを生成してください。",
         "incompatiblePayload": "このアクセスリンクは無効か、このバージョンの Orca と互換性がありません。別のホストで新しいリンクを生成してください。"
       },
-      "ensure": {
-        "simulator": {
-          "tab": {
-            "372d21d428": "モバイルエミュレータ"
-          }
-        }
-      },
       "fix": {
         "checks": {
           "agent": {
@@ -2601,13 +2592,6 @@
               "f8b8ca2711": "Zed",
               "d62b12e98a": "Cursor",
               "173553f73a": "VS Code"
-            }
-          }
-        },
-        "mobile": {
-          "emulator": {
-            "tab": {
-              "bf4f2a8a72": "エミュレータを起動できませんでした。 iOS または Android エミュレータの設定を確認し、別のデバイスを試す。"
             }
           }
         }
@@ -3072,17 +3056,6 @@
         "linkedIssue": "リンクされた Issue",
         "listeningPort": "待ち受けポート"
       },
-      "simulator": {
-        "runtime": {
-          "emulatorRuntimeAttach": {
-            "serverAndroid": "{{host}} の Android エミュレータにはまだ対応していません。iOS シミュレーターを選択してください。",
-            "updateServer": "{{host}} のシミュレーターをここに表示できませんでした。{{host}} の Orca を更新してから、もう一度お試しください。"
-          },
-          "emulatorRuntimeTarget": {
-            "ambiguousOwner": "このワークスペースを実行しているコンピュータを特定できませんでした。開き直して、もう一度お試しください。"
-          }
-        }
-      },
       "agentSkillCliPrerequisite": {
         "registrationToastDescription": "スキルのセットアップで Orca CLI コマンドを使用できるよう、システムプロンプトを承認してください。",
         "registrationToastTitle": "Orca CLI を PATH に登録する必要があります。"
@@ -3091,9 +3064,7 @@
         "floatingBrowserUnavailable": "Web クライアントのフローティングワークスペースでは管理ブラウザタブを使用できません。",
         "localBrowserUnavailable": "Web クライアントの管理ブラウザタブは、対応するペアリング済みランタイムから作成する必要があります。",
         "managedBrowserUnavailable": "この Web クライアントのペアリング済みランタイムがブラウザストリーミングに対応していないため、管理ブラウザタブを使用できません。",
-        "mobileEmulatorUnavailable": "Web クライアントではモバイルエミュレータを使用できません。",
-        "runtimeBrowserUnavailable": "ペアリング済みランタイムがブラウザストリーミングに対応していないため、管理ブラウザタブを使用できません。",
-        "sharedHostEmulatorUnavailable": "モバイルエミュレータを使用するには、この共有ワークスペースのコンピュータに新しいバージョンの Orca が必要です。"
+        "runtimeBrowserUnavailable": "ペアリング済みランタイムがブラウザストリーミングに対応していないため、管理ブラウザタブを使用できません。"
       },
       "editor": {
         "fileOperations": {
@@ -3161,9 +3132,9 @@
         "f000b2ff76": "アクティブなワークツリーがありません",
         "7a64b31991": "リモートランタイムがアクティブな間は、ローカルターミナルの作成は利用できません",
         "ef223fbb6b": "接続を試みたデバイスがペアリングされていません",
-        "11992d0337": "お使いのスマートフォンや別の Orca クライアントの場合は、[設定] → [モバイル] から再度ペアリングしてください。",
-        "6573cfe955": "モバイル設定を開く",
-        "unresolvedTerminalWorktreeOwner": "ワークツリーの所有者を特定できないため、ターミナルを作成できません"
+        "unresolvedTerminalWorktreeOwner": "ワークツリーの所有者を特定できないため、ターミナルを作成できません",
+        "unpairedClientHint": "別の Orca クライアントの場合は、[設定] → [リモート Orca サーバー] から新しいリンクを共有してください。",
+        "openServerSettings": "サーバー設定を開く"
       },
       "useSettingsNavigationMetadata": {
         "4a728cd56b": "まだ形になりつつある新機能。試してみてください。",
@@ -3187,8 +3158,6 @@
         "93d88d20bf": "外観",
         "2d0659f6f0": "グローバルターミナル、ブラウザ、および markdown タブ。",
         "65b19f5bde": "フローティングワークスペース",
-        "3d65d3f1b9": "Orca およびコーディング Agent のモバイルエミュレータのサポートを構成します。",
-        "1e761cff2b": "モバイルエミュレータ",
         "e815fd01bd": "ホームページ、リンクルーティング、およびセッション Cookie。",
         "8c197f74a1": "ブラウザ",
         "42ae40842f": "グローバルまたはプロジェクトごとにスコープ設定された、保存されたターミナルコマンド。",
@@ -3447,7 +3416,6 @@
         "b781ae05e3": "入力してワークツリー、設定、タブ、操作を検索します。",
         "f60f8730be": "他に切り替えるワークツリーがない",
         "2c38630a01": "ワークスペースはもう存在しません",
-        "7726ce9970": "「モバイルエミュレータ」タブは存在しません",
         "d7d496a451": "ブラウザページはもう存在しません",
         "50a1d11d5b": "開いているタブ",
         "088d66d980": "操作と設定",
@@ -4139,8 +4107,6 @@
             "b1a132357f": "新規タブ",
             "4f327c8b3d": "Markdown を開く…",
             "3d5d6c960d": "新規 Markdown",
-            "fd2b42aaa3": "新規モバイルエミュレータ",
-            "b426bb2615": "モバイルエミュレータに移動",
             "4833fb2cbe": "新規ブラウザタブ",
             "d364f3c8d4": "新規ターミナル",
             "7c1313d237": "新規ターミナル:",
@@ -4162,7 +4128,6 @@
             "2c38630a01": "ワークスペースは存在しません",
             "4f0d9a71c2": "タブは存在しません",
             "d7d496a451": "ブラウザページは存在しません",
-            "7726ce9970": "モバイルエミュレータのタブは存在しません",
             "chooseAction": "アクションを選択してください。"
           },
           "TabBarQuickCommandsButton": {
@@ -4218,14 +4183,7 @@
                   "6d8b6b4117": "新規ファイル",
                   "b330f72434": "mark",
                   "37ff3ddca1": "Markdown を開く",
-                  "164c394bab": "ファイルを開く",
-                  "bbaf4f85a4": "モバイルエミュレータ",
-                  "3784b83bd4": "エミュレータ",
-                  "a63847a742": "シミュレータ",
-                  "1baeb07c17": "iOS シミュレータ",
-                  "8a580f88cf": "iPhone",
-                  "7ecdc5ef08": "iPad",
-                  "14965cc123": "モバイル"
+                  "164c394bab": "ファイルを開く"
                 }
               }
             }
@@ -7657,41 +7615,6 @@
           "detectedServers_other": "{{detected}} 件検出 · サーバー {{count}} 件",
           "283bebb198": "MCP 構成"
         },
-        "MobileEmulatorAgentControlRow": {
-          "8af7a8bc38": "コマンドは、現在のワークツリーのアクティブなエミュレータをターゲットとします。座標は 0..1 で正規化されます。",
-          "c7f3fe0a6e": "よく使うエミュレータコマンド",
-          "d94ca6a623": "Agent がモバイルエミュレータ制御を含む Orca CLI コマンドを使用できるようにします。",
-          "67e19ee03c": "Orca CLI スキル",
-          "ff4b7e65d6": "コーディング Agent が Orca CLI コマンドを使用してアクティブなモバイルエミュレータを制御できるようにします。",
-          "10243e70ff": "Agent モバイルエミュレータ制御"
-        },
-        "MobileEmulatorExamples": {
-          "edf13dd03b": "コピー",
-          "c12b253997": "プロンプトの例をコピーする",
-          "d151e25078": "」",
-          "b525ff2b12": "「",
-          "4daa95f25a": "これらのいずれかを、Orca CLI スキルがインストールされているプロジェクトの Claude Code、Codex、または別の Agent に貼り付けます。",
-          "0820b3f84f": "試してみてください — プロンプトの例",
-          "1f608e7d60": "プロンプトのコピーに失敗しました。",
-          "2b077b5544": "プロンプトをコピーしました。"
-        },
-        "MobileEmulatorSettingsPane": {
-          "19d39113b6": "コーディング Agent が Orca CLI コマンドを使用してアクティブなモバイルエミュレータを制御できるようにします。",
-          "8aec2f99a0": "エミュレータの利用可能性を更新する",
-          "ae1612c58c": "可用性",
-          "f9af91ea26": "「新規モバイルエミュレータ」を表示し、Agent がアクティブなエミュレータに接続できるようにします。",
-          "bc39d0f115": "Orca およびコーディング Agent のモバイルエミュレータのサポートを構成します。",
-          "a4f1c82d90": "無効",
-          "b5e2d93e01": "確認中…",
-          "c6f3ea4f12": "準備完了",
-          "d704fb5023": "設定が必要",
-          "06b06429c6": "Android SDK と iOS シミュレーターのサポートを確認しています。",
-          "6d1483d4a0": "1 つのエミュレータデバイスが検出されました。",
-          "0a452d4d3b": "{{value0}} エミュレータデバイスが検出されました。",
-          "d2d8632e0d": "モバイルエミュレータ",
-          "b1e5af97e9": "モバイルエミュレータを有効にする",
-          "fd698d2d47": "Agent モバイルエミュレータ制御"
-        },
         "NotificationsPane": {
           "2772d2f257": "トリガー元のワークツリーがすでに表示されている場合は、通知をスキップします。",
           "2a42dd8d6f": "音量",
@@ -7699,7 +7622,7 @@
           "c258cb96dc": "通知音を選択する",
           "2a2033c388": "デスクトップ通知が配信されたときに Orca が再生するアラートを選択します。",
           "b6fc369244": "バックグラウンドターミナルはベルの文字を発します。",
-          "e4b5e909ff": "オフにすると、サイドバーの「非表示」スイッチで隠したワークスペースのデスクトップ・スマートフォンへの通知と未読マークを無効にします。",
+          "e4b5e909ff": "オフにすると、サイドバーの「非表示」スイッチで隠したワークスペースのデスクトップ通知と未読マークを無効にします。",
           "55f901a59b": "コーディング Agent が終了し、アイドル状態になります。",
           "deff6d30da": "バックグラウンドイベントのネイティブシステム通知。",
           "0fadad17ce": "通知音が再生できませんでした",
@@ -8155,7 +8078,6 @@
           "6d1a27e193": "テーマ、ズーム、アプリとターミナルの外観、サイドバー、ステータスバー。",
           "2b4474780a": "外観",
           "3d9adfe6a5": "グローバルターミナル、ブラウザ、および markdown タブ。",
-          "01f9d36292": "Orca およびコーディング Agent のモバイルエミュレータのサポートを構成します。",
           "ad9788036f": "ホームページ、リンクルーティング、およびセッション Cookie。",
           "c46215ea03": "ブラウザ",
           "6742c7932c": "グローバルまたはプロジェクトごとにスコープ設定された、保存されたターミナルコマンド。",
@@ -8182,7 +8104,6 @@
           "remoteServersDescription": "別のマシンで Orca を実行し、ここから作業します。",
           "noSettingsFoundForQuery": "検索条件に一致する設定が見つかりませんでした:「{{value0}}」",
           "045db77e21": "SSH ホスト",
-          "129ae9859c": "モバイルエミュレータ",
           "022effa46f": "リモート Orca サーバー",
           "d09b9d8f00": "Git とソース管理",
           "3eac6fb97f": "開発者ツール",
@@ -9548,46 +9469,6 @@
           }
         },
         "mobile": {
-          "emulator": {
-            "search": {
-              "2348045036": "Orca がデフォルトで開くエミュレータデバイスを選択します。",
-              "2bb2e09225": "モバイルスキル",
-              "bbe4267416": "エミュレータの種類",
-              "64494f03c3": "エミュレータを接続する",
-              "6f728f1456": "エミュレータタップ",
-              "f8b871d655": "agent CLI",
-              "2e0b45b2ba": "Orca CLI コマンドを使用して、モバイルエミュレータをリスト、アタッチ、タップ、入力します。",
-              "8ef0f08d36": "ランタイム",
-              "27397fe8e9": "xcodeコマンドラインツール",
-              "7650063d17": "simctl",
-              "3211e7acf9": "エクスクルン",
-              "42bfab45d8": "可用性",
-              "ea1f51b980": "Xcode、simctl、serve-sim、およびエミュレータデバイスの準備ができているかどうかを確認します。",
-              "04c5f5d901": "デバイス",
-              "25d7bfbcd4": "ウディド",
-              "ec3c4043fd": "デフォルトのiPad",
-              "1dc8c52ffa": "デフォルトのiPhone",
-              "ab4814f3c5": "デフォルトのシミュレータ",
-              "b8ddd13195": "Agent エミュレータ",
-              "1ad6fb6230": "デフォルトのデバイス",
-              "ac0a985873": "エミュレータスキル",
-              "9353854ff3": "orca emulator",
-              "d4b7833894": "orca cli",
-              "84e5706975": "serve-sim",
-              "7c5a8a2bee": "xcode",
-              "bec7231663": "iPad",
-              "49727355a3": "iPhone",
-              "6b6407dc1f": "エミュレータ",
-              "2d67f708ce": "シミュレータ",
-              "c5eca29310": "iOS シミュレータ",
-              "25159de808": "モバイルエミュレータ",
-              "9595354cff": "Orca およびコーディング Agent のモバイルエミュレータのサポートを構成します。",
-              "de556a0911": "エミュレータの可用性",
-              "b8c9f903eb": "デフォルトのエミュレータデバイス",
-              "0d6e7dba38": "Agent CLI 制御",
-              "f8468700d1": "モバイルエミュレータ"
-            }
-          },
           "pane": {
             "search": {
               "5e8fda4d7f": "ペアになった"
@@ -10491,18 +10372,6 @@
           "wslUnavailable": "このマシンでは WSL を利用できません。",
           "distroRequired": "プロジェクトが WSL を継承できるようにするには、先に WSL ディストリビューションを選択してください。",
           "wslDescription": "プロジェクトで別のランタイムを指定しない限り、WSL の {{value0}} を使います。"
-        },
-        "MobileEmulatorSdkStatus": {
-          "027cbf668a": "Android SDK",
-          "f6d080d128": "設定されたパスの使用",
-          "7fe4bd5907": "で検出されました",
-          "2784f0b22d": "見つかりません。Android Studio をインストールしてから、仮想デバイスを作成してください。",
-          "18925b082d": "SDK フォルダーを選択",
-          "8c52684db8": "クリア",
-          "76eb88b88e": "iOS Simulator (Xcode)",
-          "c6f3ea4f12": "準備完了",
-          "e4f14b50d7": "Xcode をインストールし、iOS シミュレーターランタイムを追加します。",
-          "63fe73a1ea": "Android SDK フォルダーを更新できませんでした。"
         },
         "AppearanceAdvancedDisclosure": {
           "advanced": "詳細設定"
@@ -13784,9 +13653,7 @@
           "revokedTitle": "アクセス権を取り消しました",
           "revokedOfferBody": "このペアリングリンクは使用できなくなりました。",
           "revokedDeviceBody": "{{deviceName}} を切断しました。今後は接続できません。",
-          "cliMobileTitle": "モバイルペアリングリンクを作成しました",
           "cliRuntimeTitle": "リモートアクセスリンクを作成しました",
-          "pairedMobileTitle": "スマートフォンをペアリングしました",
           "pairedRuntimeTitle": "リモートクライアントをペアリングしました",
           "cliBadge": "CLI",
           "localBadge": "このコンピューター",
@@ -14266,90 +14133,6 @@
             "34a189ae0f": "アプリの残りの部分はまだ実行されています。このサーフェスを再試行するか、切り替えて戻ってきてください。",
             "ab855c11f4": "Orca のこの部分でエラーが発生しました。"
           }
-        }
-      },
-      "emulator": {
-        "pane": {
-          "EmulatorPane": {
-            "59b08fa031": "エミュレータが接続されていません"
-          },
-          "emulator": {
-            "device": {
-              "frame": {
-                "9406c15775": "エミュレータ画面",
-                "8f25ffaf8a": "エミュレータ画面、キーボードがキャプチャされました。 Esc キーを押して解放します。"
-              }
-            },
-            "pane": {
-              "toolbar": {
-                "06e10d7356": "エミュレータをシャットダウンする",
-                "e7a0d1897e": "ホーム",
-                "6bd8dff42a": "回転",
-                "81b3571a07": "接続",
-                "868c0f2938": "処理中…",
-                "statusConnected": "接続済み",
-                "statusNotConnected": "未接続"
-              }
-            },
-            "screen": {
-              "stream": {
-                "content": {
-                  "8b1a0d8694": "エミュレータのプレビュー",
-                  "36841af608": "ストリームが切断されました",
-                  "5f818f12ab": "エミュレータを接続中…",
-                  "5ee64cd44e": "エミュレータ画面"
-                }
-              }
-            }
-          },
-          "use": {
-            "emulator": {
-              "frame": {
-                "stream": {
-                  "f1c0179002": "ストリームはフレームを生成していません。"
-                }
-              }
-            },
-            "mobile": {
-              "emulator": {
-                "agent": {
-                  "setup": {
-                    "state": {
-                      "35dea1ae12": "Agent 制御の準備ができました。",
-                      "c94ff11e91": "セットアップ状況を再確認できませんでした。",
-                      "skillNotInstalled": "Orca CLI スキルはまだインストールされていません。"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "MobileEmulatorAgentSetupGuide": {
-            "2fda9ff015": "Agent 制御をセットアップ",
-            "0ac0fef514": "Agent 制御の準備ができました。",
-            "2bdfff8763": "Agent 制御（オプション）。",
-            "d10ae98046": "完了",
-            "3756cbeca7": "後で",
-            "6d950431d2": "非表示",
-            "ebceac65a4": "セットアップ",
-            "3f003507f4": "セットアップを開く",
-            "installSkillPrompt": "Agent にこのシミュレーターを操作させたいときは、Orca CLI スキルをインストールしてください。"
-          },
-          "MobileEmulatorAgentSetupGuideSteps": {
-            "21f5687c07": "Orca CLI スキル",
-            "64fb057667": "このワークツリーの orca エミュレータコマンドを Agent に教えます。"
-          },
-          "MobileEmulatorTabIntroCallout": {
-            "1924982130": "閉じる",
-            "5789936d9a": "Agent が画面を操作している間に iOS シミュレーターをプレビューできます。",
-            "8014b4b80b": "保持",
-            "6e051a40b7": "非表示"
-          },
-          "useEmulatorScreenKeyboard": {
-            "pasteTooLarge": "貼り付ける内容が大きすぎて、エミュレータのキーボード入力では扱えません。",
-            "pasteTargetUnavailable": "デバイスの準備ができていないため、エミュレータへのキーボード貼り付けに失敗しました。"
-          },
-          "manualLaunchFailed": "エミュレータを起動できませんでした。"
         }
       },
       "editor": {
@@ -20040,7 +19823,7 @@
           "fallbackHost": "このサーバー",
           "updateFailed": "{{host}} の通知を更新できませんでした。",
           "unsupported": "ここで通知を変更するには、{{host}} の Orca を更新してください。",
-          "enabledDescription": "{{host}} がその Agent とターミナルについて送信する通知です（スマートフォンへのプッシュ通知を含む）。",
+          "enabledDescription": "{{host}} がその Agent とターミナルについて送信する通知です。",
           "sectionDescription": "{{host}} がその Agent とターミナルについて送信する通知です。",
           "loadFailed": "{{host}} の通知を読み込めませんでした。",
           "retry": "再試行"
@@ -20309,7 +20092,7 @@
         "boldBrightDescription": "太字に 8 つの基本 ANSI カラーの明るい色を使います。"
       },
       "terminalThemes": {
-        "serverDescription": "スマートフォンやヘッドレス端末で {{host}} が使用するターミナルテーマ。",
+        "serverDescription": "ヘッドレス端末で {{host}} が使用するターミナルテーマ。",
         "serverLoadFailed": "{{host}} からターミナルテーマを読み込めませんでした。",
         "retry": "再試行"
       },
@@ -20495,7 +20278,6 @@
         "closePane": "ペインを閉じる",
         "files": "ファイル",
         "markdown": "Markdown",
-        "mobileEmulator": "モバイルエミュレータ",
         "new": "新規",
         "newAgent": "新規 Agent",
         "newNamedAgent": "新規 {{agent}} Agent",
@@ -20706,11 +20488,6 @@
     "integrations": {
       "statusUnavailable": "利用不可",
       "hostUnreachable": "{{host}} に接続できませんでした。"
-    },
-    "mobile": {
-      "web": {
-        "pairFromTerminal": "スマートフォンをこのサーバーとペアリングするには、ターミナルを開いて `orca pair --mobile` を実行してください。"
-      }
     }
   },
   "dashboardPopout": {
@@ -23587,7 +23364,6 @@
       "tabNewTerminal": "新規ターミナルタブ",
       "tabNewAgent": "新規 Agent タブ（デフォルト Agent）",
       "tabNewBrowser": "新規ブラウザタブ",
-      "tabNewSimulator": "新規モバイルエミュレータタブ",
       "tabNewMarkdown": "新規 Markdown タブ",
       "tabOpenMarkdown": "Markdown タブを開く",
       "tabClose": "アクティブなタブを閉じる",
@@ -24746,80 +24522,6 @@
   "setupScriptPrompt": {
     "candidateLabels": {
       "packageManager": "パッケージマネージャー"
-    }
-  },
-  "emulator": {
-    "errors": {
-      "disabled": "モバイルエミュレータは設定で無効になっています。",
-      "notAvailable": "モバイルエミュレータは利用できません。",
-      "noSession": "アクティブなエミュレータセッションがありません",
-      "noDeviceSpecified": "エミュレータのデバイスが指定されていません。設定 > モバイルエミュレータでデフォルトのデバイスを選択するか、デバイスを指定してください。",
-      "workspaceChanged": "エミュレータの起動中にワークスペースが変更されました。エミュレータを再接続してください。",
-      "noIosSimulators": "iOS シミュレーターが見つかりません。Xcode Settings > Platforms で追加してください。",
-      "simctlUnavailable": "xcrun simctl を利用できません。",
-      "simulatorToolsUnavailable": "Xcode Simulator のツールを利用できません。Xcode の完全版をインストールし、一度開いてから `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer` で選択してください。",
-      "requiresMacosXcode": "iOS シミュレーターには、Xcode Command Line Tools をインストールした macOS が必要です。",
-      "simulatorNotFound": "シミュレーター {{udid}} が見つかりません。Xcode > Window > Devices and Simulators で作成してください。",
-      "serveSimUnavailable": "serve-sim を利用できません。",
-      "serveSimNoEndpoints": "serve-sim からストリームのエンドポイントが返されませんでした。",
-      "serveSimEndpointUnreachable": "serve-sim は起動しましたが、ストリームのエンドポイントにアクセスできません。",
-      "deviceHubInputBlocked": "Xcode の Device Hub がこのシミュレータの入力を占有しているため、タップや文字入力が届きません。Device Hub を終了してから、シミュレータを再接続してください。",
-      "androidSdkMissing": "Android SDK が見つかりません。Android Studio をインストールし、ANDROID_HOME を設定してください。",
-      "adbUnavailable": "adb を利用できません。",
-      "noAndroidDevices": "Android デバイスも AVD も見つかりません。Android Studio で作成してください。",
-      "androidDeviceNotRunning": "Android デバイス「{{device}}」は起動していません。先に起動してください。",
-      "unknownDeviceOrAvd": "「{{device}}」は起動中のデバイスでも既知の AVD でもありません。",
-      "avdBootTimeout": "AVD「{{avdName}}」の起動が時間内に完了しませんでした。",
-      "avdExitedBeforeBoot": "AVD「{{avdName}}」は起動が完了する前に停止しました: {{detail}}",
-      "scrcpyDownloadFailed": "scrcpy サーバーをダウンロードできませんでした: {{detail}}",
-      "scrcpyServerInvalid": "ダウンロードした scrcpy サーバーは無効または不完全でした。"
-    },
-    "pane": {
-      "listDevicesFailed": "エミュレータのデバイス一覧を取得できませんでした。",
-      "noDevices": "エミュレータのデバイスが見つかりません。Xcode で iOS シミュレーターを追加するか、Android Studio で Android 仮想デバイスを追加してください。",
-      "startFailed": "エミュレータを起動できませんでした。Xcode（iOS）または Android Studio（Android）が設定されていることを確認してから、別のデバイスを試してください。",
-      "shutdownFailed": "エミュレータを終了できませんでした。再試行するか、エミュレータマネージャーから停止してください。"
-    },
-    "settings": {
-      "availabilityCheckFailed": "エミュレータが利用可能か確認できませんでした。"
-    },
-    "opening": {
-      "when": "起動時",
-      "description": "この設定を使うのは、このコンピュータで新しく開くエミュレータタブのみです。",
-      "lastUsed": "前回使用したデバイス",
-      "ask": "毎回確認する",
-      "specific": "特定のデバイス",
-      "fixed": "デフォルトデバイス",
-      "fixedDescription": "デバイスを選択してください。利用できない場合、Orca は別のデバイスを選ぶよう求めます。",
-      "choose": "デバイスを選択",
-      "notFound": "見つかりません",
-      "missing": "保存されたデバイスはこのコンピューターに存在しません。別のデバイスを選択してください。",
-      "unavailable": "保存されたデバイスのランタイムを使用できません。別のデバイスを選択するか、ランタイムをインストールしてください。",
-      "askPrompt": "開くデバイスを選択してください。",
-      "firstUse": "最初のデバイスを選択してください。Orca はこのコンピューターで正常に選択されたデバイスを記憶します。",
-      "missingOnServer": "保存されたデバイスは {{host}} にありません。別のデバイスを選んでください。",
-      "firstUseOnServer": "最初のデバイスを選んでください。選択に成功すると、Orca は {{host}} での選択を記憶します。"
-    },
-    "picker": {
-      "choose": "エミュレーターを選択",
-      "search": "デバイスを検索…",
-      "empty": "一致するデバイスがありません",
-      "used": "使用したデバイス",
-      "other": "このコンピューター上の他のデバイス",
-      "unavailable": "使用できないランタイム",
-      "runtimeUnavailable": "ランタイムを使用できません",
-      "running": "実行中",
-      "starting": "起動中",
-      "stopped": "停止中",
-      "otherOnServer": "{{host}} のその他のデバイス"
-    },
-    "clipboard": {
-      "description": "新しく開くデバイスで、Android でコピーしたテキストをこのコンピュータに同期します。Android はコピーのたびに通知を表示します。",
-      "label": "Android からこのコンピューターにコピー",
-      "searchDescription": "Android でコピーしたテキストをこのコンピューターのクリップボードに送ります。",
-      "keywordClipboard": "クリップボード",
-      "keywordCopy": "コピー",
-      "keywordAndroid": "Android"
     }
   },
   "ephemeralVm": {
@@ -26900,20 +26602,10 @@
       "hide": "非表示",
       "show": "表示",
       "customize": "カスタマイズ",
-      "featureOff": "オフ",
-      "turnOn": "オフになっています。表示するとオンに戻ります。",
       "moreOptions": "その他のオプション"
     },
     "createEntry": {
       "outsideGit": "Git 外に作成"
-    }
-  },
-  "emulatorPane": {
-    "tabIntro": {
-      "hiddenFromMenu": "モバイルエミュレータを + メニューから削除しました",
-      "hiddenFromMenuHint": "アイコン列の末尾にある歯車から元に戻せます。",
-      "undoHide": "元に戻す",
-      "saveFailed": "+ メニューを更新できませんでした。"
     }
   },
   "languages": {

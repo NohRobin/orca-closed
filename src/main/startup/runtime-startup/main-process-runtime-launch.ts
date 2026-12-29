@@ -10,7 +10,6 @@ import { isOrcadSidecarLaunch } from '../../window/activation/foreground-activat
 import type { MainWindowOpenOptions } from '../../window/main-window/main-window-contracts'
 import { registerLazyMobileHandlers } from '../../ipc/register-lazy-mobile-handlers'
 import { createRuntimeEnvironmentMobileRelayHosts } from '../../ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts'
-import { getDesktopRelayStatus } from '../cloud-startup/main-process-relay-status'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
 import type { ServeOptions } from '../serve-launch/serve-options'
 import {
@@ -101,7 +100,6 @@ function installRuntimeRpc(
     createRuntimeEnvironmentMobileRelayHosts(() => state.nativeSettings ?? state.store)
   )
   registerLazyMobileHandlers(runtimeRpc, {
-    getRelayStatus: getDesktopRelayStatus,
     consumePendingUnpairedDeviceAuthFailure: (webContentsId) => {
       if (
         mainWindowWebContents()?.id !== webContentsId ||

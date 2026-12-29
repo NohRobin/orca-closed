@@ -48,8 +48,6 @@ type PairedDeviceContext = Pick<
   | 'mobileRelayHosts'
   | 'peerDesktops'
   | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairedDesktopMobileOffers'
   | 'pairingDirectEndpoints'
 >
 
@@ -58,19 +56,6 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
     () => this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ?? null
   )
-
-  protected delegatedPhoneServerOffers(
-    _device: DeviceEntry
-  ): RpcDispatchStreamingOptions['delegatedPhoneServerOffers'] {
-    return undefined
-  }
-
-  protected pairedDesktopMobileOffers(
-    _device: DeviceEntry,
-    _authenticatedSocket: AuthenticatedMobileSocket | undefined
-  ): RpcDispatchStreamingOptions['pairedDesktopMobileOffers'] {
-    return undefined
-  }
 
   /** What only a full pairing gets: its own credential and account, its phones, its peers. */
   protected pairedDeviceContext(
@@ -125,9 +110,7 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
           connectionId: ws ? this.mobileSocketWiring?.getConnectionId(ws) : undefined,
           clientInstanceId: id
         })
-      ),
-      delegatedPhoneServerOffers: this.delegatedPhoneServerOffers(device),
-      pairedDesktopMobileOffers: this.pairedDesktopMobileOffers(device, authenticatedSocket)
+      )
     }
   }
 

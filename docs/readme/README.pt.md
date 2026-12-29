@@ -214,13 +214,6 @@ brew upgrade --cask stablyai/orca/orca
 yay -S stably-orca-bin
 ```
 
-### Companion móvel — iOS, Android
-
-Conecte ao app desktop para monitorar e conduzir seus agentes pelo celular.
-
-- **iOS:** [Baixar na App Store](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Baixar APK](https://orca.dev/download/android)
-
 ---
 
 ## Comunidade e suporte

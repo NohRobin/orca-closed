@@ -35,7 +35,6 @@ const LazyTabBarCreateRowCustomizer = lazyWithRetry(
 )
 import { useCreateRowScroller } from './use-create-row-scroller'
 import { isPressedPointer, useCreateRowHoverTooltip } from './use-create-row-hover-tooltip'
-import type { IntroArrowAnchor } from '../../emulator-pane/tab-intro/use-intro-arrow'
 import { appStoreActions } from '@/store/actions'
 
 const EMPTY_LAYOUT: NewTabMenuLayout = { order: [], hidden: [] }
@@ -48,14 +47,11 @@ const EMPTY_LAYOUT: NewTabMenuLayout = { order: [], hidden: [] }
 export function TabBarCreateRow({
   items,
   customizable,
-  layoutSetting,
-  renderBelow
+  layoutSetting
 }: {
   items: readonly TabBarCreateRowItem[]
   customizable: boolean
   layoutSetting: keyof NewTabMenuSettings
-  /** Content tied to shown items, e.g. an intro for an icon the user has not hidden. */
-  renderBelow?: (shownIds: ReadonlySet<string>, anchor: IntroArrowAnchor) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const closeMenu = useDropdownMenuClose()
@@ -66,9 +62,7 @@ export function TabBarCreateRow({
   const [pendingLayout, setPendingLayout] = useState<NewTabMenuLayout | null>(null)
   const layout = pendingLayout ?? savedLayout
   const arranged = arrangeNewTabMenuItems(items, customizable ? layout : undefined)
-  // A turned-off feature is never in the row; it waits under Hidden until shown again.
-  const visible = arranged.visible.filter((item) => !item.enable)
-  const hidden = [...arranged.hidden, ...arranged.visible.filter((item) => item.enable)]
+  const { visible, hidden } = arranged
   const [activeIndex, setActiveIndex] = useState(0)
   const [rowFocused, setRowFocused] = useState(false)
   // Why: the active-icon highlight is a keyboard cursor; pointer users get plain hover.
@@ -76,13 +70,11 @@ export function TabBarCreateRow({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const pointerInside = useRef(false)
   const hoverTooltip = useCreateRowHoverTooltip()
-  const { scrollerRef, scroller, attachScroller, overflow, revealIcon } = useCreateRowScroller()
+  const { scrollerRef, attachScroller, overflow, revealIcon } = useCreateRowScroller()
   const [recordingActionId, setRecordingActionId] = useState<KeybindingActionId | null>(null)
   const customizeIndex = visible.length
   const active = Math.min(activeIndex, customizeIndex)
   const keyboardActive = rowFocused && keyboardNav
-  const visibleIds = visible.map((item) => item.id)
-  const below = renderBelow?.(new Set(visibleIds), { scroller, order: visibleIds.join(' ') })
 
   useShortcutRecorderFocus(recordingActionId !== null)
 
@@ -106,7 +98,6 @@ export function TabBarCreateRow({
             </DropdownMenuItem>
           )
         })}
-        {below}
       </>
     )
   }
@@ -246,19 +237,7 @@ export function TabBarCreateRow({
               recordingActionId={recordingActionId}
               onRecordingChange={setRecordingActionId}
               onArrange={(visibleIds, hiddenIds) => {
-                const next = buildNewTabMenuLayout(visibleIds, hiddenIds, layout)
-                // A turned-off item sits under Hidden only while off; don't save that as a user choice.
-                const offIds = new Set(hidden.filter((item) => item.enable).map((item) => item.id))
-                const keptHidden = new Set(layout?.hidden)
-                saveLayout({
-                  ...next,
-                  hidden: next.hidden.filter((id) => !offIds.has(id) || keptHidden.has(id))
-                })
-                for (const item of hidden) {
-                  if (item.enable && visibleIds.includes(item.id)) {
-                    void item.enable()
-                  }
-                }
+                saveLayout(buildNewTabMenuLayout(visibleIds, hiddenIds, layout))
               }}
               onReset={() => saveLayout(EMPTY_LAYOUT)}
               onOpenShortcutSettings={() => {
@@ -275,7 +254,6 @@ export function TabBarCreateRow({
       <span className="sr-only" aria-live="polite">
         {keyboardActive ? (activeItem?.label ?? customizeLabel) : ''}
       </span>
-      {below}
     </>
   )
 }

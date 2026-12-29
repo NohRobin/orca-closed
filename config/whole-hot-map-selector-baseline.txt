@@ -137,7 +137,6 @@
 3 src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx:wildcard
 2 src/renderer/src/components/editor/rich-markdown/citations/useRichMarkdownSuperscriptLinkSetup.ts:wildcard
 2 src/renderer/src/components/editor/save/bytes/editor-bytes-documents.ts:wildcard
-1 src/renderer/src/components/emulator-pane/session/use-configured-default-emulator-udid.ts:wildcard
 1 src/renderer/src/components/feature-wall/setup/browser/FeatureWallBrowserAction.tsx:wildcard
 1 src/renderer/src/components/feature-wall/setup/integrations/use-feature-wall-task-source-presentation.ts:wildcard
 2 src/renderer/src/components/file-actions/OpenInContextSubmenu.tsx:wildcard
@@ -412,7 +411,6 @@
 5 src/renderer/src/components/terminal-pane/titles/use-pane-header-title.ts:wildcard
 1 src/renderer/src/components/terminal/provider-snapshots/use-terminal-provider-snapshot-capability.ts:wildcard
 1 src/renderer/src/components/terminal/tab-lifecycle/use-terminal-window-lifecycle.ts:wildcard
-1 src/renderer/src/components/terminal/workbench/TerminalTitlebarTabs.tsx:wildcard
 4 src/renderer/src/components/terminal/workbench/use-terminal-workspace-foundation.ts:wildcard
 1 src/renderer/src/components/terminal/workbench/use-terminal-workspace-store-bindings.ts:activeGroupIdByWorktree
 1 src/renderer/src/components/terminal/workbench/use-terminal-workspace-store-bindings.ts:activeTabIdByWorktree

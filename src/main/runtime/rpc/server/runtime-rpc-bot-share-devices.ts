@@ -24,15 +24,6 @@ export class RuntimeRpcBotShareDevices extends RuntimeRpcMobileDevices {
     return ended
   }
 
-  /** Ends the phone `deviceId` its teammate's computer `parentDeviceId` asked for, and no other. */
-  async revokeBotSharePhone(parentDeviceId: string, deviceId: string): Promise<boolean> {
-    const store = this.botShareDevices
-    const phone = store?.get(deviceId)
-    return store && phone?.parentDeviceId === parentDeviceId
-      ? await this.endBotShareDevices(store, [phone])
-      : false
-  }
-
   private async endBotShareDevices(
     store: BotShareDeviceStore,
     roots: readonly BotShareDevice[]
@@ -42,9 +33,6 @@ export class RuntimeRpcBotShareDevices extends RuntimeRpcMobileDevices {
       for (const device of plan) {
         // Keep the row until its Relay cleanup is durable, so a retry finds it again.
         if (device.relayBinding && !this.queueRelayDeviceRevoke(device.relayBinding)) {
-          return false
-        }
-        if (!(await this.queuePhoneCredentialRemoval(device))) {
           return false
         }
         await store.remove(device.deviceId)
@@ -78,23 +66,5 @@ export class RuntimeRpcBotShareDevices extends RuntimeRpcMobileDevices {
     const device = share ? null : this.deviceRegistry?.getDevice(deviceId)
     const scope = share ? botShareCallerScopeOf(share, undefined) : device && callerScopeOf(device)
     return scope?.kind === 'bot-share' ? { botId: scope.botId, accountId: scope.accountId } : null
-  }
-
-  /** A phone's share credential leaves Orca Cloud too, retried from its outbox until it does. */
-  private async queuePhoneCredentialRemoval(device: BotShareDevice): Promise<boolean> {
-    if (!device.shareId) {
-      return true
-    }
-    try {
-      await this.phoneCredentialOutbox.remove({
-        botId: device.botId,
-        shareId: device.shareId,
-        deviceId: device.deviceId
-      })
-      return true
-    } catch (error) {
-      console.error('[runtime] Failed to persist a phone share credential removal:', error)
-      return false
-    }
   }
 }

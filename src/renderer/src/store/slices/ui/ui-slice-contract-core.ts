@@ -130,7 +130,6 @@ export type UiViewHistory =
   | 'wiki'
   | 'plugins'
   | 'artifacts'
-  | 'mobile'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -178,7 +177,6 @@ export type UISliceCore = {
   previousViewBeforeSpace: Exclude<UiViewHistory, 'space'>
   previousViewBeforeSkills: Exclude<UiViewHistory, 'skills'>
   previousViewBeforeWiki: Exclude<UiViewHistory, 'wiki'>
-  previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   setActiveView: (view: UISliceCore['activeView']) => void
@@ -237,8 +235,6 @@ export type UISliceCore = {
   openSkillsSharedLinks: () => void
   clearPendingSkillsSharedView: () => void
   closeArtifactsPage: () => void
-  openMobilePage: () => void
-  closeMobilePage: () => void
   openPluginsPage: () => void
   closePluginsPage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void

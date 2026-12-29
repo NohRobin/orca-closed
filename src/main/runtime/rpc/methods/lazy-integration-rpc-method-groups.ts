@@ -28,10 +28,6 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
     ['gitSources.'],
     async () => (await import('./git-sources')).GIT_SOURCE_METHODS
   ),
-  prefixRpcMethodGroup(
-    ['emulator.'],
-    async () => (await import('./emulator/emulator')).EMULATOR_METHODS
-  ),
   prefixRpcMethodGroup(['speech.'], async () => (await import('./speech/speech')).SPEECH_METHODS),
   prefixRpcMethodGroup(
     ['gitea.'],

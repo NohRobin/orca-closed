@@ -15,8 +15,8 @@ import {
   packagedExecutableMissing,
   PACKAGED_EXECUTABLE_ENV
 } from './helpers/packaged-old-orca'
-import { createDesktopMobilePairingOffer } from './helpers/paired-electron-client'
-import { pairMobileClient } from './helpers/paired-mobile-client'
+import { createRuntimeDesktopPairingOffer } from './helpers/paired-electron-client'
+import { pairObserverClient } from './helpers/paired-observer-client'
 import { readPersistedProfileState } from './helpers/persisted-profile-state'
 import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
 import { waitForActiveTerminalManager } from './helpers/terminal'
@@ -95,8 +95,9 @@ test('Source Control split and chat chooser: Cmd+W, Cmd+T, drag tab in, and move
   const worktreeId = await waitForActiveWorktree(orcaPage)
   await waitForActiveTerminalManager(orcaPage, 30_000)
   const worktree = `id:${worktreeId}`
-  const phone = pairMobileClient(await createDesktopMobilePairingOffer(orcaPage))
-  const list = () => phone.call<RuntimeMobileSessionTabsResult>('session.tabs.list', { worktree })
+  const observer = pairObserverClient(await createRuntimeDesktopPairingOffer(orcaPage))
+  const list = () =>
+    observer.call<RuntimeMobileSessionTabsResult>('session.tabs.list', { worktree })
   let pinned = false
   const frameFromMain = async (source: string) => {
     pinned = !pinned
@@ -290,7 +291,7 @@ test('Source Control split and chat chooser: Cmd+W, Cmd+T, drag tab in, and move
       heldBesideSource
     )
   } finally {
-    phone.dispose()
+    observer.dispose()
   }
 })
 

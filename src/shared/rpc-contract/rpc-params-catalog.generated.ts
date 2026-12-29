@@ -22,12 +22,6 @@ import {
 } from '../bots/bot-group'
 import { BotOfferAnswerParams } from '../bots/bot-offer-answers'
 import {
-  BotShareProvisionPhoneParams,
-  BotShareRevokePhoneParams,
-  SharedBotsPhoneAnswerParams,
-  SharedBotsPhoneProvisionParams
-} from '../bots/bot-share-phone'
-import {
   BrowserClientFileChannelAbortParams,
   BrowserClientFileChannelBeginParams,
   BrowserClientFileChannelReadParams,
@@ -72,14 +66,8 @@ import {
 } from '../remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
 import { OrcadTerminalCensusParamsSchema } from '../remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { DelegatedMobileDeviceSyncParamsSchema } from '../remote-runtime/pairing/delegated-mobile-device-contract'
-import { DelegatedPhoneServerOfferParamsSchema } from '../remote-runtime/pairing/delegated-phone-server-offer-contract'
 import { RegisterDeviceKeyParamsSchema } from '../remote-runtime/pairing/device-key-registration-contract'
 import { DeclareOrcaAccountParamsSchema } from '../remote-runtime/pairing/paired-desktop-account-contract'
-import {
-  DesktopOpenMobilePairingParamsSchema,
-  PairedDesktopCreateMobileOfferParamsSchema,
-  PairedDesktopRevokeMobileParamsSchema
-} from '../remote-runtime/pairing/paired-desktop-mobile-offer-contract'
 import { PairingCreateOfferParamsSchema } from '../remote-runtime/pairing/pairing-create-offer-contract'
 import { PairingRevokeDeviceParamsSchema } from '../remote-runtime/pairing/pairing-device-admin-contract'
 import { PairingGetDirectEndpointsParamsSchema } from '../remote-runtime/pairing/pairing-direct-endpoints-contract'
@@ -376,26 +364,6 @@ import {
   SetValue,
   TypeText
 } from './computer/computer-schemas-params'
-import {
-  AttachParams as AttachParamsOfEmulatorParams,
-  AxParams,
-  ButtonParams,
-  EmulatorAvailabilityParams,
-  EmulatorListDevicesParams,
-  EmulatorListSimulatorsParams,
-  EmulatorUnregisterActiveParams,
-  ExecParams,
-  GestureParams,
-  KillParams,
-  LaunchParams,
-  ListParams,
-  LogcatParams,
-  PermissionsParams,
-  RotateParams,
-  ShutdownParams,
-  TapParams,
-  TypeParams
-} from './emulator/emulator-params'
 import {
   FileCommitUpload,
   FileCopy,
@@ -1128,8 +1096,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'automation.runs': AutomationRuns,
   'automation.show': AutomationId,
   'automation.update': AutomationUpdate,
-  'botShare.provisionPhone': BotShareProvisionPhoneParams,
-  'botShare.revokePhone': BotShareRevokePhoneParams,
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
   'bots.asks': BotAsks,
@@ -1393,7 +1359,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'computer.scroll': ScrollOfComputerSchemasParams,
   'computer.setValue': SetValue,
   'computer.typeText': TypeText,
-  'desktop.openMobilePairing': DesktopOpenMobilePairingParamsSchema,
   'desktop.openWindowInBackground': null,
   'desktopBrowserBridge.attach': DesktopBrowserBridgeAttachParams,
   'desktopBrowserBridge.downloadAbort': DesktopBrowserBridgeDownloadAbortParams,
@@ -1402,26 +1367,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.result': DesktopBrowserBridgeResultParams,
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
   'diagnostics.memory': DiagnosticsMemoryParams,
-  'emulator.attach': AttachParamsOfEmulatorParams,
-  'emulator.availability': EmulatorAvailabilityParams,
-  'emulator.ax': AxParams,
-  'emulator.button': ButtonParams,
-  'emulator.checkInput': ListParams,
-  'emulator.exec': ExecParams,
-  'emulator.gesture': GestureParams,
-  'emulator.kill': KillParams,
-  'emulator.launch': LaunchParams,
-  'emulator.list': ListParams,
-  'emulator.listDevices': EmulatorListDevicesParams,
-  'emulator.listSimulators': EmulatorListSimulatorsParams,
-  'emulator.logcat': LogcatParams,
-  'emulator.permissions': PermissionsParams,
-  'emulator.rotate': RotateParams,
-  'emulator.shutdown': ShutdownParams,
-  'emulator.syncKeyboardLayout': ListParams,
-  'emulator.tap': TapParams,
-  'emulator.type': TypeParams,
-  'emulator.unregisterActive': EmulatorUnregisterActiveParams,
   'environment.doctor': EnvironmentDoctorParams,
   'files.browseServerDir': ServerDirectoryBrowse,
   'files.commitUpload': FileCommitUpload,
@@ -1704,15 +1649,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'pairedServerAsks.servers': PairedServerServersParams,
   'pairedServerAsks.setServerAccess': PairedServerSetAccessParams,
   'pairing.createOffer': PairingCreateOfferParamsSchema,
-  'pairing.delegatedMobileDevice.createOffer': DelegatedPhoneServerOfferParamsSchema,
   'pairing.delegatedMobileDevice.sync': DelegatedMobileDeviceSyncParamsSchema,
   'pairing.exchangeTicket': ExchangePairingTicketParamsSchema,
   'pairing.getDirectEndpoints': PairingGetDirectEndpointsParamsSchema,
   'pairing.getEndpoints': PairingGetEndpointsParamsSchema,
   'pairing.listDevices': null,
-  'pairing.pairedDesktop.createMobileOffer': PairedDesktopCreateMobileOfferParamsSchema,
-  'pairing.pairedDesktop.listMobile': null,
-  'pairing.pairedDesktop.revokeMobile': PairedDesktopRevokeMobileParamsSchema,
   'pairing.provisionRelay': PairingProvisionRelayParamsSchema,
   'pairing.registerDeviceKey': RegisterDeviceKeyParamsSchema,
   'pairing.revokeDevice': PairingRevokeDeviceParamsSchema,
@@ -1834,10 +1775,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'settings.update': SettingsUpdate,
   'settings.updatePRBotAuthorOverride': PRBotAuthorOverrideUpdate,
   'settings.updateTerminalQuickCommands': TerminalQuickCommandsUpdate,
-  'sharedBots.phone.accept': SharedBotsPhoneAnswerParams,
-  'sharedBots.phone.decline': SharedBotsPhoneAnswerParams,
-  'sharedBots.phone.list': null,
-  'sharedBots.phone.provision': SharedBotsPhoneProvisionParams,
   'sidebarInputs.activityFacts': null,
   'sidebarInputs.desktopFacts': null,
   'sidebarInputs.pairedServerRows': null,
@@ -2012,7 +1949,6 @@ export const RPC_PARAMS_BY_METHOD = {
 // Why: these methods bind a schema the shared contract cannot hold because its value
 // graph reaches into src/main. Listing them keeps the gap visible instead of absent.
 export const RPC_METHODS_WITHOUT_SHARED_PARAMS: readonly string[] = [
-  'emulator.install',
   'orchestration.send',
   'orchestration.taskUpdate'
 ]

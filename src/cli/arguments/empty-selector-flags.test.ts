@@ -178,35 +178,6 @@ describe('empty selector flags', () => {
     ['set offline', 'state', ['set', 'offline'], []],
     ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']]],
     ['webhooks calls', 'call', ['webhooks', 'calls'], [['hook', 'hk_1']], '   '],
-    [
-      'emulator tap',
-      'device',
-      ['emulator', 'tap'],
-      [
-        ['x', '0.5'],
-        ['y', '0.5']
-      ]
-    ],
-    [
-      'emulator tap',
-      'emulator',
-      ['emulator', 'tap'],
-      [
-        ['x', '0.5'],
-        ['y', '0.5']
-      ]
-    ],
-    ['emulator kill', 'device', ['emulator', 'kill'], []],
-    ['emulator list', 'worktree', ['emulator', 'list'], []],
-    ['emulator attach', 'device', ['emulator', 'attach'], []],
-    ['emulator launch', 'activity', ['emulator', 'launch'], [['package', 'com.example.app']]],
-    [
-      'emulator launch',
-      'activity',
-      ['emulator', 'launch'],
-      [['package', 'com.example.app']],
-      '   '
-    ],
     ['jira issue', 'site', ['jira', 'issue'], [['key', 'PROJ-1']]],
     ['jira list', 'site', ['jira', 'list'], []],
     [

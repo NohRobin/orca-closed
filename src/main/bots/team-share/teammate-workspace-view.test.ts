@@ -437,7 +437,7 @@ describe('a workspace teammate’s calls', () => {
   }
 
   it('keeps every call a chats-only teammate already makes', async () => {
-    for (const method of ['pairing.getEndpoints', 'botShare.provisionPhone', 'bots.list']) {
+    for (const method of ['pairing.getEndpoints', 'bots.list']) {
       expect(await call(TEAMMATE, method, {})).not.toMatchObject({ code: 'forbidden' })
     }
   })

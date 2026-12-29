@@ -214,13 +214,6 @@ brew upgrade --cask stablyai/orca/orca
 yay -S stably-orca-bin
 ```
 
-### Мобильное приложение — iOS, Android
-
-Подключите его к настольному приложению, чтобы следить за агентами и направлять их работу с телефона.
-
-- **iOS:** [Скачать в App Store](https://apps.apple.com/us/app/orca-ide/id6766130217)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Скачать APK](https://orca.dev/download/android) · [Руководство по установке](https://orca.dev/docs/android-apk)
-
 ---
 
 ## Сообщество и поддержка

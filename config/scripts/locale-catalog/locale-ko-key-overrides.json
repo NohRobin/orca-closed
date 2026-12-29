@@ -821,9 +821,6 @@
   "auto.components.editor.rich.markdown.slash.commands.f82c78a2ee": {
     "ko": "토글 텍스트"
   },
-  "auto.components.emulator.pane.emulator.pane.toolbar.868c0f2938": {
-    "ko": "작업 중…"
-  },
   "auto.components.feature.tips.FeatureTipActions.eb04abece8": {
     "ko": "나중에"
   },
@@ -1144,18 +1141,6 @@
   },
   "auto.components.linear.scope.selector.89f6580dbf": {
     "ko": "팀 검색..."
-  },
-  "auto.components.mobile.MobilePage.e17393c6a3": {
-    "ko": "휴대폰 미리보기"
-  },
-  "auto.components.mobile.PhoneCarousel.93217b41c1": {
-    "ko": "워크트리 목록"
-  },
-  "auto.components.mobile.slides.TerminalSlide.8d6516312d": {
-    "ko": "터미널 2개 · claude 활성"
-  },
-  "auto.components.mobile.slides.WorktreeListSlide.17f9e0d226": {
-    "ko": "최근"
   },
   "auto.components.new.workspace.ProjectCombobox.empty": {
     "ko": "검색과 일치하는 프로젝트가 없습니다."
@@ -1726,15 +1711,6 @@
   },
   "auto.components.settings.McpConfigSection.6bac9ddfc6": {
     "ko": "SSH 저장소는 원격 파일 시스템을 통해 읽힙니다. 스타터 생성은 워크스페이스 루트 구성으로 제한됩니다."
-  },
-  "auto.components.settings.MobileEmulatorExamples.4daa95f25a": {
-    "ko": "Orca CLI 스킬이 설치된 프로젝트의 Claude Code, Codex 또는 다른 에이전트에 이들 중 하나를 붙여넣으세요."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.a4f1c82d90": {
-    "ko": "비활성화됨"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.ae1612c58c": {
-    "ko": "가용성"
   },
   "auto.components.settings.NotificationsPane.4aa5085cd7": {
     "ko": "사용자 지정:"
@@ -2552,77 +2528,8 @@
   "auto.components.settings.integrations.search.f16e41cc72": {
     "ko": "GitHub 연동"
   },
-  "auto.components.settings.mobile.emulator.search.25d7bfbcd4": {
-    "ko": "udid"
-  },
-  "auto.components.settings.mobile.emulator.search.27397fe8e9": {
-    "ko": "Xcode 명령줄 도구"
-  },
-  "auto.components.settings.mobile.emulator.search.3211e7acf9": {
-    "ko": "xcrun"
-  },
-  "auto.components.settings.mobile.emulator.search.42bfab45d8": {
-    "ko": "가용성"
-  },
-  "auto.components.settings.mobile.emulator.search.7c5a8a2bee": {
-    "ko": "Xcode"
-  },
-  "auto.components.settings.mobile.emulator.search.84e5706975": {
-    "ko": "serve-sim"
-  },
-  "auto.components.settings.mobile.emulator.search.8ef0f08d36": {
-    "ko": "런타임"
-  },
-  "auto.components.settings.mobile.emulator.search.d4b7833894": {
-    "ko": "orca cli"
-  },
-  "auto.components.settings.mobile.emulator.search.ea1f51b980": {
-    "ko": "Xcode, simctl, serve-sim 및 에뮬레이터 기기가 준비되었는지 확인하세요."
-  },
-  "auto.components.settings.mobile.pane.search.16bff559a0": {
-    "ko": "tailnet"
-  },
-  "auto.components.settings.mobile.pane.search.1f70d63998": {
-    "ko": "IP"
-  },
-  "auto.components.settings.mobile.pane.search.2128a21096": {
-    "ko": "스캔"
-  },
-  "auto.components.settings.mobile.pane.search.3a5e31e84b": {
-    "ko": "나가기"
-  },
-  "auto.components.settings.mobile.pane.search.4a0c826f3d": {
-    "ko": "코드"
-  },
   "auto.components.settings.mobile.pane.search.5e8fda4d7f": {
     "ko": "페어링됨"
-  },
-  "auto.components.settings.mobile.pane.search.70f505f3c3": {
-    "ko": "LAN"
-  },
-  "auto.components.settings.mobile.pane.search.7b37c2e557": {
-    "ko": "네트워크"
-  },
-  "auto.components.settings.mobile.pane.search.8015fd9523": {
-    "ko": "유지"
-  },
-  "auto.components.settings.mobile.pane.search.d0c89bc4a9": {
-    "ko": "오버레이"
-  },
-  "auto.components.settings.mobile.pane.search.e518cbd61c": {
-    "ko": "페어링"
-  },
-  "auto.components.settings.mobile.pane.search.fadcbfdd99": {
-    "ko": "맞춤"
-  },
-  "auto.components.settings.mobile.settings.search.0b7e585cb9": {
-    "ko": "스캔"
-  },
-  "auto.components.settings.mobile.settings.search.59b1d75fd1": {
-    "ko": "코드"
-  },
-  "auto.components.settings.mobile.settings.search.cf2c93b479": {
-    "ko": "페어링"
   },
   "auto.components.settings.notifications.search.3014ad1b8f": {
     "ko": "딩"
@@ -3701,9 +3608,6 @@
   "auto.components.tab.bar.tab.create.menu.options.164c394bab": {
     "ko": "파일 열기"
   },
-  "auto.components.tab.bar.tab.create.menu.options.1baeb07c17": {
-    "ko": "iOS 시뮬레이터"
-  },
   "auto.components.tab.bar.tab.create.menu.options.37ff3ddca1": {
     "ko": "Markdown 열기"
   },
@@ -3715,9 +3619,6 @@
   },
   "auto.components.tab.bar.tab.create.menu.options.a094576900": {
     "ko": "새 터미널"
-  },
-  "auto.components.tab.bar.tab.create.menu.options.bbaf4f85a4": {
-    "ko": "모바일 에뮬레이터"
   },
   "auto.components.tab.bar.tab.create.menu.options.c87ad57785": {
     "ko": "브라우저 탭"
@@ -3823,9 +3724,6 @@
   },
   "auto.hooks.useSettingsNavigationMetadata.31e57d1c70": {
     "ko": "SSH를 통해 기존 머신의 파일, 터미널, Git, 워크스페이스를 사용합니다."
-  },
-  "auto.hooks.useSettingsNavigationMetadata.3d65d3f1b9": {
-    "ko": "Orca 및 코딩 에이전트의 모바일 에뮬레이터 지원을 구성합니다."
   },
   "auto.hooks.useSettingsNavigationMetadata.40d80bad8a": {
     "ko": "베타"
@@ -4718,45 +4616,6 @@
   "auto.components.settings.orchestration.search.c34045764e": {
     "ko": "에이전트 오케스트레이션"
   },
-  "auto.components.settings.MobileEmulatorAgentControlRow.d94ca6a623": {
-    "ko": "에이전트가 모바일 에뮬레이터 제어를 포함하여 Orca CLI 명령을 사용할 수 있도록 합니다."
-  },
-  "auto.components.settings.MobileEmulatorAgentControlRow.ff4b7e65d6": {
-    "ko": "코딩 에이전트가 Orca CLI 명령을 사용하여 활성 모바일 에뮬레이터를 제어하도록 합니다."
-  },
-  "auto.components.settings.MobileEmulatorAgentControlRow.2a674aa810": {
-    "ko": "에이전트 모바일 에뮬레이터 제어"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.f2f8d97bb6": {
-    "ko": "에이전트 모바일 에뮬레이터 제어"
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.f9af91ea26": {
-    "ko": "새 모바일 에뮬레이터를 표시하고 에이전트가 활성 에뮬레이터에 연결하도록 허용합니다."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.bc39d0f115": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.MobileEmulatorSettingsPane.b2fd62ea75": {
-    "ko": "새 에뮬레이터 탭 및 에이전트 연결 명령을 위한 기본 장치입니다. 자동 선택은 이미 실행 중인 장치를 선호합니다."
-  },
-  "auto.components.settings.Settings.01f9d36292": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.mobile.emulator.search.f8b871d655": {
-    "ko": "에이전트 CLI"
-  },
-  "auto.components.settings.mobile.emulator.search.ea3eac39bb": {
-    "ko": "에이전트 CLI 제어"
-  },
-  "auto.components.settings.mobile.emulator.search.b8ddd13195": {
-    "ko": "에이전트 에뮬레이터"
-  },
-  "auto.components.settings.mobile.emulator.search.9595354cff": {
-    "ko": "Orca 및 코딩 에이전트에 대한 모바일 에뮬레이터 지원을 구성합니다."
-  },
-  "auto.components.settings.MobileEmulatorSdkStatus.b94ff260e6": {
-    "ko": "Android Studio 다운로드"
-  },
   "auto.components.settings.BaseRefPicker.086ce7f369": {
     "ko": "기본 브랜치를 따르는 중({{value0}})"
   },
@@ -5141,20 +5000,8 @@
   "auto.components.skills.SkillFreshnessStatusPill.needsAttention": {
     "ko": "스킬 검토"
   },
-  "auto.components.settings.MobilePane.2e3dd0bc29": {
-    "ko": "기기의 연결 권한을 해제했습니다."
-  },
-  "auto.components.settings.MobilePane.5e2c7a1f84": {
-    "ko": "레이아웃 재배치를 방지하려면 휴대폰 크기를 유지하거나 데스크톱 크기로 복원하세요. 나중에 배너의 복원 또는 모두 복원으로 크기를 조절할 수 있습니다."
-  },
   "auto.components.settings.Settings.c6c01ac209": {
     "ko": "휴대폰에서 터미널과 에이전트를 제어하세요."
-  },
-  "auto.components.settings.MobileRelayBetaNotice.notice": {
-    "ko": "Orca Relay는 베타 버전입니다."
-  },
-  "auto.components.settings.MobilePairingConnectionOptions.relaySignInDetail": {
-    "ko": "이 데스크톱에서 Orca에 로그인하고 휴대폰 연결을 Orca 서버를 통해 전달합니다. LAN 연결에는 계정이 필요하지 않습니다."
   },
   "auto.components.settings.SshPassphraseDialog.ce4fdf7914": {
     "ko": "다음 연결 대상에 사용할 SSH 키의 암호 문구를 입력하세요:"
@@ -5176,9 +5023,6 @@
   },
   "auto.components.right.sidebar.GitHubPRStackMap.838aadf512": {
     "ko": "체크 실패"
-  },
-  "auto.components.mobile.NetworkInterfacePicker.custom-section": {
-    "ko": "사용자 지정"
   },
   "auto.components.settings.EphemeralVmRuntimesSection.failed": {
     "ko": "실패"
@@ -5395,9 +5239,6 @@
   },
   "auto.components.status.bar.RuntimeHostStatusRow.access_revoked_summary": {
     "ko": "이 서버가 이 컴퓨터의 액세스 권한을 해제했습니다."
-  },
-  "auto.components.settings.mobile.pane.search.905c65a308": {
-    "ko": "해제"
   },
   "auto.components.settings.shareSkills.manageTitle": {
     "ko": "링크 관리 또는 무효화"

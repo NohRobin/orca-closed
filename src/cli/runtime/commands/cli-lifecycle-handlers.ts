@@ -163,7 +163,6 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
     const projectRootValue = flags.get('project-root')
     const projectRoot = typeof projectRootValue === 'string' ? projectRootValue : null
     const noPairing = flags.get('no-pairing') === true
-    const mobilePairing = flags.get('mobile-pairing') === true
     const grantDesktopControl = flags.get('grant-desktop-control') === true
     const allowPublic = flags.get('allow-public') === true
     const refusePublic = flags.get('refuse-public') === true
@@ -176,9 +175,7 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
     }
     const bind = getOptionalServeBind(flags) ?? null
     const validationError = getServeOptionValidationError({
-      bind,
       noPairing,
-      mobilePairing,
       grantDesktopControl,
       allowPublic,
       refusePublic,
@@ -197,7 +194,6 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
       bind,
       pairingAddress: typeof pairingAddressValue === 'string' ? pairingAddressValue : null,
       noPairing,
-      mobilePairing,
       grantDesktopControl,
       recipeJson,
       projectRoot,

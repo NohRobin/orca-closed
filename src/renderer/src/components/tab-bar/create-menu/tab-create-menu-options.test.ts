@@ -32,26 +32,26 @@ describe('findMatchingTabCreateMenuOptions', () => {
   it('matches a Turkish query typed with an uppercase dotted I', () => {
     const options: TabCreateMenuOption[] = [
       {
-        id: 'new-simulator',
-        kind: 'new-simulator',
+        id: 'new-markdown',
+        kind: 'new-markdown',
         label: 'Yeni Mobil Emülatör',
         keywords: ['mobil', 'iphone']
       }
     ]
-    expect(matchingIds('MOBİL', options)).toEqual(['new-simulator'])
-    expect(matchingIds('İPHONE', options)).toEqual(['new-simulator'])
+    expect(matchingIds('MOBİL', options)).toEqual(['new-markdown'])
+    expect(matchingIds('İPHONE', options)).toEqual(['new-markdown'])
   })
 
   it('matches an accented query pasted in decomposed form', () => {
     const options: TabCreateMenuOption[] = [
       {
-        id: 'new-simulator',
-        kind: 'new-simulator',
+        id: 'new-markdown',
+        kind: 'new-markdown',
         label: 'Nouvel émulateur mobile',
         keywords: ['émulateur']
       }
     ]
-    expect(matchingIds('e\u0301mulateur', options)).toEqual(['new-simulator'])
+    expect(matchingIds('e\u0301mulateur', options)).toEqual(['new-markdown'])
   })
 
   it('matches a Windows shell by its executable name when its label is translated', () => {
@@ -59,8 +59,6 @@ describe('findMatchingTabCreateMenuOptions', () => {
       hasNewBrowser: false,
       hasNewMarkdown: false,
       hasOpenMarkdown: false,
-      hasSimulator: false,
-      simulatorIsGoTo: false,
       terminalOnly: false,
       windowsShellEntries: [
         { label: 'PowerShell', shell: 'powershell.exe' },
