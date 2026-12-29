@@ -8,6 +8,7 @@ import {
   hardenExistingSecureFile,
   writeSecureFile
 } from '../../../shared/secure-storage/secure-file'
+import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { writeCredentialFileAtomic } from '../../credentials/integration-credential-file'
 import { getOpenAiKeyPath } from '../../speech/openai-api-key-store'
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
@@ -37,7 +38,14 @@ function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
   ]
 }
 
-async function sealTarget(store: SecretStore, target: PlaintextCredentialTarget): Promise<boolean> {
+// Holds the lock the desktop app saves these files under, so neither replaces the other's change.
+const sealTarget = (store: SecretStore, target: PlaintextCredentialTarget): Promise<boolean> =>
+  withFileTransactionLock(target.path, () => sealLockedTarget(store, target))
+
+async function sealLockedTarget(
+  store: SecretStore,
+  target: PlaintextCredentialTarget
+): Promise<boolean> {
   const original = readFileSync(target.path)
   // Restrict permissions even when sealing fails.
   hardenExistingSecureFile(target.path)

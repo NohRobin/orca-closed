@@ -55,7 +55,7 @@ export async function summarizeOpenAiCompatibleSpeechProvider(): Promise<OpenAiC
         baseUrl: provider.baseUrl,
         model: provider.model,
         hasApiKey: provider.apiKey !== '',
-        ...(store.isSessionOnly() ? { sessionOnly: true } : {})
+        ...store.sessionOnlyStatus()
       }
     : null
 }

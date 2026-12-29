@@ -1,6 +1,6 @@
 import type { BigIntStats } from 'node:fs'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
-import { readFile, rm, stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import {
   credentialFileExists,
   hardenCredentialFile,
@@ -12,14 +12,16 @@ import { join } from 'node:path'
 import { isUnreadableError } from '../../shared/secure-storage/secure-file'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
 import { fileStatSignature } from '../filesystem/file-stat-signature'
+import { withFileTransactionLock } from '../filesystem/file-transaction-lock'
+import type { SessionOnlyCredentialStatus } from '../../shared/secure-storage/session-only-credential'
 import { ApiKeyFileUnreadableError } from './api-key-file-unreadable-error'
+import { createSessionOnlyCredential, removeCredentialFile } from './session-only-credential'
 
 type EncryptedApiKeyFileStore = {
   /** Envelope location and prefix used by orcad's plaintext migration. */
   envelopeFile: () => { path: string; envelopePrefix: string }
   protection: () => Promise<SecretAtRestProtection | null>
-  /** True when the current key is kept in memory only because OS encryption was unavailable on save. */
-  isSessionOnly: () => boolean
+  sessionOnlyStatus: () => SessionOnlyCredentialStatus
   has: () => Promise<boolean>
   save: (key: string) => Promise<void>
   read: () => Promise<string | null>
@@ -44,7 +46,9 @@ export function createEncryptedApiKeyFileStore({
   }
 
   let cachedApiKey: CachedApiKey | null = null
-  let sessionOnlyValue: string | null = null
+  const session = createSessionOnlyCredential(getApiKeyPath, (raw) =>
+    raw.toString('utf8').startsWith(`${envelopePrefix}plaintext:`)
+  )
   let warnedStatusHardenFailure = false
 
   type ApiKeyEnvelope = {
@@ -123,7 +127,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function has(): Promise<boolean> {
-    if (sessionOnlyValue !== null) {
+    if (session.value() !== null) {
       return true
     }
     const keyPath = getApiKeyPath()
@@ -146,7 +150,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function protection(): Promise<SecretAtRestProtection | null> {
-    if (sessionOnlyValue !== null) {
+    if (session.value() !== null) {
       return null
     }
     const path = getApiKeyPath()
@@ -170,52 +174,55 @@ export function createEncryptedApiKeyFileStore({
     // Leave cache empty after write so a concurrent writer in another process cannot be pinned to stale plaintext.
     cachedApiKey = null
     if (getSecretStore().isEncryptionAvailable()) {
-      sessionOnlyValue = null
-      await stageCredentialFile(
-        getApiKeyPath(),
-        encodeApiKeyEnvelope('encrypted', getSecretStore().encryptString(trimmed)),
-        { durable: true, createDirectory: true }
+      const envelope = encodeApiKeyEnvelope('encrypted', getSecretStore().encryptString(trimmed))
+      await withFileTransactionLock(getApiKeyPath(), () =>
+        stageCredentialFile(getApiKeyPath(), envelope, { durable: true, createDirectory: true })
       )
+      session.forget()
       return
     }
-    // Never write a plaintext key to disk; remove any older file and keep this value only for the current session.
     console.warn(
       `[${logScope}] safeStorage encryption unavailable — keeping ${providerLabel} API key in memory for this session only`
     )
-    await rm(getApiKeyPath(), { force: true })
-    sessionOnlyValue = trimmed
+    await session.keep(trimmed)
   }
 
-  async function migratePlaintextEnvelopeIfPossible(
+  /** False when another process replaced or deleted the file since `raw` was read. */
+  async function sealPlaintextEnvelopeIfPossible(
     keyPath: string,
+    raw: Buffer,
     value: string
-  ): Promise<string | null> {
+  ): Promise<boolean> {
     if (!getSecretStore().isEncryptionAvailable()) {
-      return null
+      return true
     }
     try {
       const sealed = getSecretStore().encryptString(value)
       if (getSecretStore().decryptString(sealed) !== value) {
         throw new Error('sealed value did not read back')
       }
-      await stageCredentialFile(keyPath, encodeApiKeyEnvelope('encrypted', sealed), {
-        durable: true,
-        createDirectory: true
+      return await withFileTransactionLock(keyPath, async () => {
+        if (!(await credentialFileExists(keyPath)) || !raw.equals(await readFile(keyPath))) {
+          return false
+        }
+        await stageCredentialFile(keyPath, encodeApiKeyEnvelope('encrypted', sealed), {
+          durable: true
+        })
+        return true
       })
-      const migrated = await statKeyFile(keyPath)
-      return migrated.exists ? migrated.signature : null
     } catch (error) {
       console.warn(
         `[${logScope}] Failed to re-encrypt legacy plaintext ${providerLabel} API key file`,
         error
       )
-      return null
+      return true
     }
   }
 
   async function read(): Promise<string | null> {
-    if (sessionOnlyValue !== null) {
-      return sessionOnlyValue
+    const sessionValue = session.value()
+    if (sessionValue !== null) {
+      return sessionValue
     }
     const keyPath = getApiKeyPath()
     const current = await statKeyFile(keyPath)
@@ -277,12 +284,10 @@ export function createEncryptedApiKeyFileStore({
         throw new Error(`${providerLabel} API key could not be decrypted`)
       }
       if (envelope.kind === 'plaintext') {
-        const migratedSignature = await migratePlaintextEnvelopeIfPossible(keyPath, value)
-        if (migratedSignature !== null) {
-          cachedApiKey = { path: keyPath, signature: migratedSignature, value }
-          return value
+        if (!(await sealPlaintextEnvelopeIfPossible(keyPath, raw, value)) && attempt === 0) {
+          continue
         }
-        // Keep unmigrated plaintext uncached when encryption might become available later.
+        // Uncached: the next read takes the sealed file, or seals it once encryption is available.
         return value
       }
       if (before.signature === null) {
@@ -304,9 +309,9 @@ export function createEncryptedApiKeyFileStore({
   }
 
   async function clear(): Promise<void> {
-    sessionOnlyValue = null
+    session.forget()
     cachedApiKey = null
-    await rm(getApiKeyPath(), { force: true })
+    await removeCredentialFile(getApiKeyPath())
   }
 
   return {
@@ -315,7 +320,7 @@ export function createEncryptedApiKeyFileStore({
     read: () => inCredentialFileOrder(getApiKeyPath(), read),
     clear: () => inCredentialFileOrder(getApiKeyPath(), clear),
     protection: () => inCredentialFileOrder(getApiKeyPath(), protection),
-    isSessionOnly: () => sessionOnlyValue !== null,
+    sessionOnlyStatus: session.status,
     envelopeFile: () => ({ path: getApiKeyPath(), envelopePrefix })
   }
 }

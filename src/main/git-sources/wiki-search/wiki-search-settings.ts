@@ -9,10 +9,10 @@ import { wikiModelFailureOf } from './wiki-model-failure'
 import { forgetWikiModelOutage } from './wiki-model-outage'
 import {
   clearWikiModel,
-  isWikiModelSessionOnly,
   readWikiModel,
   resolveWikiModelInput,
-  saveWikiModel
+  saveWikiModel,
+  wikiModelSessionStatus
 } from './wiki-model-store'
 
 const CHECK_TIMEOUT_MS = 30_000
@@ -32,7 +32,7 @@ export async function wikiSearchStatus(): Promise<WikiSearchStatus> {
   const index = wikiIndexStatus()
   return {
     settings: { ...settings, hasApiKey: apiKey !== '' },
-    ...(isWikiModelSessionOnly() ? { sessionOnly: true } : {}),
+    ...wikiModelSessionStatus(),
     ...(index ? { index } : {})
   }
 }

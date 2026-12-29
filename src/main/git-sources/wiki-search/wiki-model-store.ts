@@ -19,7 +19,7 @@ const store = createEncryptedApiKeyFileStore({
 
 export const wikiModelEnvelopeFile = store.envelopeFile
 export const clearWikiModel = store.clear
-export const isWikiModelSessionOnly = store.isSessionOnly
+export const wikiModelSessionStatus = store.sessionOnlyStatus
 
 const Saved = lazyZodSchema(
   () =>

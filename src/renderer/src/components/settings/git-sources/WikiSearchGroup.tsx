@@ -16,6 +16,7 @@ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/h
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WikiSearchModelDialog } from './WikiSearchModelDialog'
 import { wikiModelFailureText } from './wiki-search-words'
+import { sessionOnlyNotice } from '../session-only-notice'
 
 const MUTED = 'text-xs text-muted-foreground'
 const POLL_INDEXING_MS = 1_500
@@ -163,10 +164,7 @@ export function WikiSearchGroup({
           </div>
           {status?.sessionOnly ? (
             <p className="text-xs text-status-warning-foreground" role="status">
-              {t(
-                'settings.wikiSearch.sessionOnlyNotice',
-                'OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart.'
-              )}
+              {sessionOnlyNotice(status, 'server-settings', t)}
             </p>
           ) : null}
           {status?.index ? <IndexLines index={status.index} /> : null}

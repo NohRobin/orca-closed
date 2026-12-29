@@ -4105,6 +4105,8 @@
       "sessionOnlyNotice": "A criptografia do sistema operacional não está disponível; portanto, as configurações e a chave de API não foram salvas no disco. Elas permanecem ativas apenas enquanto o Orca estiver aberto e precisam ser inseridas novamente após reiniciar."
     },
     "credentials": {
+      "savedCopyKeptNotice": "A criptografia do sistema operacional não está disponível; portanto, o novo valor não foi salvo no disco. Ele é usado apenas enquanto o Orca estiver aberto; após reiniciar, o Orca volta às configurações salvas anteriormente.",
+      "savedCopyRemovedNotice": "A criptografia do sistema operacional não está disponível; portanto, nada foi salvo no disco e o arquivo antigo sem criptografia foi excluído. O endereço, o modelo e a chave de API precisam ser inseridos novamente após reiniciar.",
       "sessionOnlyNotice": "A criptografia do sistema operacional não está disponível; portanto, esta chave de API não foi salva no disco. Ela permanece ativa apenas enquanto o Orca estiver aberto e precisa ser inserida novamente após reiniciar."
     }
   },

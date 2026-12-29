@@ -7,6 +7,9 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { getAccountsOpencodeSearchEntries } from '../accounts-search'
+import { sessionOnlyNotice } from '../../session-only-notice'
+
+import type { SessionOnlyCredentialStatus } from '../../../../../../shared/secure-storage/session-only-credential'
 
 type CredentialStatus = boolean | 'loading' | 'unavailable'
 
@@ -15,7 +18,7 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
   const t = useTranslate()
   const [draft, setDraft] = useState('')
   const [credentialStatus, setCredentialStatus] = useState<CredentialStatus>('loading')
-  const [sessionOnly, setSessionOnly] = useState(false)
+  const [session, setSession] = useState<SessionOnlyCredentialStatus>({})
   const [busy, setBusy] = useState(false)
   const statusReadGeneration = useRef(0)
   const configured = credentialStatus === true
@@ -26,13 +29,13 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
       (status) => {
         if (active && generation === statusReadGeneration.current) {
           setCredentialStatus(status.apiKeyConfigured)
-          setSessionOnly(status.sessionOnly === true)
+          setSession(status)
         }
       },
       () => {
         if (active && generation === statusReadGeneration.current) {
           setCredentialStatus('unavailable')
-          setSessionOnly(false)
+          setSession({})
         }
         console.error('Failed to load OpenCode Go credential status')
       }
@@ -50,14 +53,9 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
         : await window.api.opencodeGoCredentials.saveApiKey(draft.trim())
       statusReadGeneration.current += 1
       setCredentialStatus(status.apiKeyConfigured)
-      setSessionOnly(status.sessionOnly === true)
+      setSession(status)
       if (!clear && status.sessionOnly) {
-        toast.warning(
-          t(
-            'settings.credentials.sessionOnlyNotice',
-            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
-          )
-        )
+        toast.warning(sessionOnlyNotice(status, 'api-key', t))
       }
       setDraft('')
       onSaved()
@@ -135,12 +133,9 @@ export function OpenCodeGoCredentials({ onSaved }: { onSaved: () => void }): Rea
           </Button>
         )}
       </div>
-      {sessionOnly ? (
+      {session.sessionOnly ? (
         <p className="text-xs text-status-warning-foreground" role="status">
-          {t(
-            'settings.credentials.sessionOnlyNotice',
-            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
-          )}
+          {sessionOnlyNotice(session, 'api-key', t)}
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">

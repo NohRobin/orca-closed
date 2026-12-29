@@ -1,3 +1,4 @@
+import type { OpenCodeGoCredentialStatus } from '../shared/secure-storage/session-only-credential'
 import type { ClaudeAccountsApi } from './api/agent-accounts/agent-account-api'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
@@ -156,9 +157,9 @@ export type PreloadApi = {
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
   opencodeGoCredentials: {
-    getStatus: () => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
-    saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
-    clearApiKey: () => Promise<{ apiKeyConfigured: boolean; sessionOnly?: boolean }>
+    getStatus: () => Promise<OpenCodeGoCredentialStatus>
+    saveApiKey: (key: string) => Promise<OpenCodeGoCredentialStatus>
+    clearApiKey: () => Promise<OpenCodeGoCredentialStatus>
   }
   ssh: SshApi
   /** Desktop only: an unmanaged ssh login to a host whose move is blocked. */

@@ -1,3 +1,4 @@
+import type { SessionOnlyCredentialStatus } from '../secure-storage/session-only-credential'
 import type { DictationTerm } from './dictation/dictation-dictionary'
 export type SpeechModelType =
   | 'transducer'
@@ -62,13 +63,10 @@ export type OpenAiCompatibleSpeechProvider = {
   apiKey: string
 }
 
-export type OpenAiCompatibleSpeechProviderSummary = Omit<
-  OpenAiCompatibleSpeechProvider,
-  'apiKey'
-> & {
-  hasApiKey: boolean
-  sessionOnly?: boolean
-}
+export type OpenAiCompatibleSpeechProviderSummary = Omit<OpenAiCompatibleSpeechProvider, 'apiKey'> &
+  SessionOnlyCredentialStatus & {
+    hasApiKey: boolean
+  }
 
 export type SpeechModelStatus = 'not-downloaded' | 'downloading' | 'extracting' | 'ready' | 'error'
 

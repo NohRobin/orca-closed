@@ -2080,6 +2080,8 @@
       "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que la configuración y la clave API no se guardaron en el disco. Solo permanecen activas mientras Orca esté abierto y deberás ingresarlas de nuevo al reiniciar."
     },
     "credentials": {
+      "savedCopyKeptNotice": "El cifrado del sistema operativo no está disponible, por lo que el nuevo valor no se guardó en el disco. Solo se usa mientras Orca esté abierto; al reiniciar, Orca volverá a la configuración guardada anteriormente.",
+      "savedCopyRemovedNotice": "El cifrado del sistema operativo no está disponible, por lo que no se guardó nada en el disco y se eliminó el archivo antiguo sin cifrar. Deberás ingresar de nuevo la dirección, el modelo y la clave API al reiniciar.",
       "sessionOnlyNotice": "El cifrado del sistema operativo no está disponible, por lo que esta clave API no se guardó en el disco. Solo permanece activa mientras Orca esté abierto y deberás ingresarla de nuevo al reiniciar."
     }
   },

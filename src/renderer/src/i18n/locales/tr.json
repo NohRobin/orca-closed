@@ -3071,6 +3071,8 @@
       "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için ayarlar ve API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
     },
     "credentials": {
+      "savedCopyKeptNotice": "İşletim sistemi şifrelemesi kullanılamadığı için yeni değer diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece kullanılır; yeniden başlatmadan sonra Orca daha önce kaydedilen ayarlara döner.",
+      "savedCopyRemovedNotice": "İşletim sistemi şifrelemesi kullanılamadığı için diske hiçbir şey kaydedilmedi ve şifrelenmemiş eski dosya silindi. Yeniden başlatmadan sonra adres, model ve API anahtarı tekrar girilmelidir.",
       "sessionOnlyNotice": "İşletim sistemi şifrelemesi kullanılamadığı için bu API anahtarı diske kaydedilmedi. Yalnızca Orca açık kaldığı sürece geçerlidir ve yeniden başlatmadan sonra tekrar girilmelidir."
     }
   },

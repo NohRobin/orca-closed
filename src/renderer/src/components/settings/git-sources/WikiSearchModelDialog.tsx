@@ -35,6 +35,7 @@ import {
 } from '../../../../../shared/git-sources/wiki-search-model'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { wikiModelFailureText } from './wiki-search-words'
+import { sessionOnlyNotice } from '../session-only-notice'
 
 type Outcome = { ok: boolean; text: string }
 
@@ -109,12 +110,7 @@ export function WikiSearchModelDialog({
       }
       const nextStatus = await readWikiSearchStatus(target).catch(() => null)
       if (nextStatus?.sessionOnly) {
-        toast.warning(
-          t(
-            'settings.wikiSearch.sessionOnlyNotice',
-            'OS encryption is unavailable, so the settings and API key were not saved to disk. They stay active only while Orca stays open and must be entered again after a restart.'
-          )
-        )
+        toast.warning(sessionOnlyNotice(nextStatus, 'server-settings', t))
       }
       onChanged()
       return null

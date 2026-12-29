@@ -15,6 +15,7 @@ vi.mock('node:os', async (importOriginal) => {
   }
 })
 
+import { withFileTransactionLock } from '../filesystem/file-transaction-lock'
 import { createEncryptedApiKeyFileStore } from './encrypted-api-key-file-store'
 
 function createStoreInstance() {
@@ -116,18 +117,18 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
 
     // Zero plaintext bytes written to disk.
     expect(existsSync(store.envelopeFile().path)).toBe(false)
-    expect(store.isSessionOnly()).toBe(true)
+    expect(store.sessionOnlyStatus()).toEqual({ sessionOnly: true })
     expect(await store.has()).toBe(true)
     expect(await store.read()).toBe('sk-session-only-secret')
 
     // A fresh process (simulating restart) sees no persisted key on disk.
     const afterRestart = createStoreInstance()
-    expect(afterRestart.isSessionOnly()).toBe(false)
+    expect(afterRestart.sessionOnlyStatus()).toEqual({})
     expect(await afterRestart.has()).toBe(false)
     expect(await afterRestart.read()).toBeNull()
 
     await store.clear()
-    expect(store.isSessionOnly()).toBe(false)
+    expect(store.sessionOnlyStatus()).toEqual({})
     expect(await store.has()).toBe(false)
     warnSpy.mockRestore()
   })
@@ -169,5 +170,84 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
     // Readable after restart from the encrypted file.
     const afterRestart = createStoreInstance()
     expect(await afterRestart.read()).toBe('sk-legacy-plain')
+  })
+
+  it('without OS encryption keeps the encrypted file for the next run and drops a plaintext one', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let encryptionAvailable = true
+    setSecretStore({
+      isEncryptionAvailable: () => encryptionAvailable,
+      encryptString: (plaintext) => Buffer.from(`sealed:${plaintext}`, 'utf8'),
+      decryptString: (ciphertext) => ciphertext.toString('utf8').slice('sealed:'.length),
+      describeProtectionGap: () => null
+    })
+    const store = createStoreInstance()
+    const keyPath = store.envelopeFile().path
+    await store.save('sk-saved')
+    const encrypted = readFileSync(keyPath, 'utf8')
+
+    encryptionAvailable = false
+    await store.save('sk-this-run')
+    expect(await store.read()).toBe('sk-this-run')
+    expect(store.sessionOnlyStatus()).toEqual({ sessionOnly: true, savedCopy: 'kept' })
+    expect(readFileSync(keyPath, 'utf8')).toBe(encrypted)
+    encryptionAvailable = true
+    expect(await createStoreInstance().read()).toBe('sk-saved')
+
+    // Deleting is the user's own choice, so the file goes too.
+    await store.clear()
+    expect(existsSync(keyPath)).toBe(false)
+    expect(await store.read()).toBeNull()
+
+    encryptionAvailable = false
+    writeFileSync(
+      keyPath,
+      `orca-deepseek-api-key:v1:plaintext:${Buffer.from('sk-legacy').toString('base64')}`
+    )
+    await store.save('sk-this-run')
+    expect(existsSync(keyPath)).toBe(false)
+    expect(store.sessionOnlyStatus()).toEqual({ sessionOnly: true, savedCopy: 'removed' })
+    warnSpy.mockRestore()
+  })
+
+  it('does not put a migrated key back over what another process saved meanwhile', async () => {
+    const store = createStoreInstance()
+    const keyPath = store.envelopeFile().path
+    const encrypted = (key: string) =>
+      `orca-deepseek-api-key:v1:encrypted:${Buffer.from(`sealed:${key}`).toString('base64')}`
+    mkdirSync(join(homeState.dir, '.orca'), { recursive: true })
+    writeFileSync(
+      keyPath,
+      `orca-deepseek-api-key:v1:plaintext:${Buffer.from('sk-legacy').toString('base64')}`
+    )
+    setSecretStore({
+      isEncryptionAvailable: () => true,
+      encryptString: (plaintext) => {
+        // Another process saves right after this one read the plaintext.
+        writeFileSync(keyPath, encrypted('sk-newer'))
+        return Buffer.from(`sealed:${plaintext}`)
+      },
+      decryptString: (ciphertext) => ciphertext.toString('utf8').slice('sealed:'.length),
+      describeProtectionGap: () => null
+    })
+    expect(await store.read()).toBe('sk-newer')
+    expect(readFileSync(keyPath, 'utf8')).toBe(encrypted('sk-newer'))
+  })
+
+  it('waits for the process that holds the file before replacing it', async () => {
+    const store = createStoreInstance()
+    const keyPath = store.envelopeFile().path
+    await store.save('sk-old')
+    let saved = false
+    let saving: Promise<void> | undefined
+    await withFileTransactionLock(keyPath, async () => {
+      saving = store.save('sk-new').then(() => {
+        saved = true
+      })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(saved).toBe(false)
+    })
+    await saving
+    expect(await store.read()).toBe('sk-new')
   })
 })

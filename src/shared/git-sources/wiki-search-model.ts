@@ -1,3 +1,4 @@
+import type { SessionOnlyCredentialStatus } from '../secure-storage/session-only-credential'
 // The embedding model that finds wiki pages by meaning, and how far this host's index of them is.
 
 export type WikiModelPresetId = 'kure-v3' | 'arctic-ko' | 'custom'
@@ -77,12 +78,10 @@ export type WikiIndexStatus = {
   retryAt?: string
 }
 
-export type WikiSearchStatus = {
+export type WikiSearchStatus = SessionOnlyCredentialStatus & {
   settings: (WikiModelSettings & { hasApiKey: boolean }) | null
   /** Saved settings that this app can't open. */
   unreadable?: boolean
-  /** True when OS encryption is unavailable so the settings/key live in memory for this session only. */
-  sessionOnly?: boolean
   index?: WikiIndexStatus
 }
 

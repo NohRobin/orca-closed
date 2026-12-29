@@ -2704,6 +2704,8 @@
       "sessionOnlyNotice": "Le chiffrement du système est indisponible : les paramètres et la clé API n’ont pas été enregistrés sur le disque. Ils ne restent actifs que tant qu’Orca est ouvert et devront être saisis à nouveau après un redémarrage."
     },
     "credentials": {
+      "savedCopyKeptNotice": "Le chiffrement du système est indisponible : la nouvelle valeur n’a pas été enregistrée sur le disque. Elle n’est utilisée que tant qu’Orca est ouvert ; après un redémarrage, Orca reprend les paramètres enregistrés précédemment.",
+      "savedCopyRemovedNotice": "Le chiffrement du système est indisponible : rien n’a été enregistré sur le disque et l’ancien fichier non chiffré a été supprimé. L’adresse, le modèle et la clé API devront être saisis à nouveau après un redémarrage.",
       "sessionOnlyNotice": "Le chiffrement du système est indisponible : cette clé API n’a pas été enregistrée sur le disque. Elle ne reste active que tant qu’Orca est ouvert et devra être saisie à nouveau après un redémarrage."
     }
   },

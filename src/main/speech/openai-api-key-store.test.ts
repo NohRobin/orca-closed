@@ -19,8 +19,8 @@ import {
   clearOpenAiSpeechApiKey,
   getOpenAiKeyPath,
   getOpenAiSpeechApiKeyProtection,
+  getOpenAiSpeechApiKeyStatus,
   hasOpenAiSpeechApiKey,
-  isOpenAiSpeechApiKeySessionOnly,
   readOpenAiSpeechApiKey,
   saveOpenAiSpeechApiKey
 } from './openai-api-key-store'
@@ -53,7 +53,7 @@ describe('openai-api-key-store no-plaintext policy', () => {
 
     await saveOpenAiSpeechApiKey('sk-speech-session-only')
     expect(existsSync(getOpenAiKeyPath())).toBe(false)
-    expect(isOpenAiSpeechApiKeySessionOnly()).toBe(true)
+    expect(await getOpenAiSpeechApiKeyStatus()).toMatchObject({ sessionOnly: true })
     expect(await hasOpenAiSpeechApiKey()).toBe(true)
     expect(await readOpenAiSpeechApiKey()).toBe('sk-speech-session-only')
     expect(await getOpenAiSpeechApiKeyProtection()).toBeNull()
@@ -89,5 +89,54 @@ describe('openai-api-key-store no-plaintext policy', () => {
     expect(raw[0]).toBe(0x00)
     expect(raw[1]).toBe(0x01)
     expect(await getOpenAiSpeechApiKeyProtection()).toBe('sealed')
+  })
+
+  it.each([
+    ['sealed bytes', Buffer.from([0x00, 0x01, 0x41]), 'kept'],
+    ['the old JSON format', Buffer.from('{"encryptedKeyBase64":"AAFB"}'), 'kept'],
+    ['plaintext', Buffer.from('sk-legacy'), 'removed']
+  ])('without OS encryption leaves %s as it should', async (_name, saved, savedCopy) => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setSecretStore({
+      isEncryptionAvailable: () => false,
+      encryptString: () => {
+        throw new Error('unavailable')
+      },
+      decryptString: () => {
+        throw new Error('unavailable')
+      },
+      describeProtectionGap: () => null
+    })
+    mkdirSync(join(homeState.dir, '.orca'), { recursive: true })
+    writeFileSync(getOpenAiKeyPath(), saved)
+    await saveOpenAiSpeechApiKey('sk-this-run')
+    expect(await readOpenAiSpeechApiKey()).toBe('sk-this-run')
+    expect(await getOpenAiSpeechApiKeyStatus()).toMatchObject({ sessionOnly: true, savedCopy })
+    expect(existsSync(getOpenAiKeyPath())).toBe(savedCopy === 'kept')
+    await clearOpenAiSpeechApiKey()
+    expect(existsSync(getOpenAiKeyPath())).toBe(false)
+    warnSpy.mockRestore()
+  })
+
+  it('does not put a migrated key back over what another process saved meanwhile', async () => {
+    const newer = Buffer.from([0x00, 0x01, 0x41])
+    setSecretStore({
+      isEncryptionAvailable: () => true,
+      encryptString: (plaintext) => {
+        writeFileSync(getOpenAiKeyPath(), newer)
+        return Buffer.concat([Buffer.from([0x00, 0x01]), Buffer.from(plaintext)])
+      },
+      decryptString: (ciphertext) => {
+        if (ciphertext[0] !== 0x00) {
+          throw new Error('not sealed')
+        }
+        return ciphertext.subarray(2).toString('utf8')
+      },
+      describeProtectionGap: () => null
+    })
+    mkdirSync(join(homeState.dir, '.orca'), { recursive: true })
+    writeFileSync(getOpenAiKeyPath(), 'sk-legacy')
+    expect(await readOpenAiSpeechApiKey()).toBe('A')
+    expect(readFileSync(getOpenAiKeyPath())).toEqual(newer)
   })
 })

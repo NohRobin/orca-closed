@@ -33,6 +33,7 @@ import {
   suggestSpeechModel
 } from '../../../../../shared/speech/models/speech-model-suggestion'
 import { appStoreActions } from '@/store/actions'
+import { sessionOnlyNotice } from '../session-only-notice'
 
 type VoicePaneProps = {
   settings: GlobalSettings
@@ -202,12 +203,7 @@ export function VoicePane({
       setOpenAiApiKeyDraft('')
       setPendingCloudModelId(null)
       if (saved.sessionOnly) {
-        toast.warning(
-          t(
-            'settings.credentials.sessionOnlyNotice',
-            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
-          )
-        )
+        toast.warning(sessionOnlyNotice(saved, 'api-key', t))
       } else {
         toast.success(t('auto.components.settings.VoicePane.506df81ba6', 'OpenAI API key saved'))
       }

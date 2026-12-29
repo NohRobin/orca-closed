@@ -16,6 +16,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import type { OpenAiCompatibleSpeechProviderSummary } from '../../../../../shared/speech/speech-types'
 import { isSameOpenAiCompatibleEndpoint } from '../../../../../shared/speech/openai-compatible-endpoint'
+import { sessionOnlyNotice } from '../session-only-notice'
 
 type OpenAiCompatibleProviderDialogProps = {
   open: boolean
@@ -71,12 +72,7 @@ export function OpenAiCompatibleProviderDialog({
       await window.api.speech.saveOpenAiCompatibleProvider({ baseUrl, model, apiKey })
       const summary = await window.api.speech.getOpenAiCompatibleProvider().catch(() => null)
       if (summary?.sessionOnly) {
-        toast.warning(
-          t(
-            'settings.credentials.sessionOnlyNotice',
-            'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
-          )
-        )
+        toast.warning(sessionOnlyNotice(summary, 'server-settings', t))
       }
       onSaved()
       onOpenChange(false)
@@ -161,10 +157,7 @@ export function OpenAiCompatibleProviderDialog({
           </div>
           {saved?.sessionOnly ? (
             <p className="text-xs text-status-warning-foreground" role="status">
-              {t(
-                'settings.credentials.sessionOnlyNotice',
-                'OS encryption is unavailable, so this API key was not saved to disk. It stays active only while Orca stays open and must be entered again after a restart.'
-              )}
+              {sessionOnlyNotice(saved, 'server-settings', t)}
             </p>
           ) : null}
           <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground/70">

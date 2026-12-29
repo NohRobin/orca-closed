@@ -2027,6 +2027,8 @@
       "sessionOnlyNotice": "操作系统加密不可用，因此设置和 API 密钥未保存到磁盘。它们仅在 Orca 运行期间有效，重启后需要重新输入。"
     },
     "credentials": {
+      "savedCopyKeptNotice": "操作系统加密不可用，因此新值未保存到磁盘。它仅在 Orca 运行期间使用，重启后将恢复为之前保存的设置。",
+      "savedCopyRemovedNotice": "操作系统加密不可用，因此未保存到磁盘，并且已删除未加密的旧设置文件。重启后需要重新输入地址、模型和 API 密钥。",
       "sessionOnlyNotice": "操作系统加密不可用，因此该 API 密钥未保存到磁盘。它仅在 Orca 运行期间有效，重启后需要重新输入。"
     }
   },

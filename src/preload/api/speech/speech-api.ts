@@ -12,24 +12,29 @@ import type {
   SpeechTranscriptEvent
 } from '../../../shared/speech/speech-types'
 
+import type { SessionOnlyCredentialStatus } from '../../../shared/secure-storage/session-only-credential'
+
 export type SpeechApi = {
   getCatalog: () => Promise<SpeechModelManifest[]>
   getModelStates: () => Promise<SpeechModelState[]>
-  getOpenAiApiKeyStatus: () => Promise<{
-    configured: boolean
-    protection: SecretAtRestProtection | null
-    sessionOnly?: boolean
-  }>
-  saveOpenAiApiKey: (apiKey: string) => Promise<{
-    configured: boolean
-    protection?: SecretAtRestProtection | null
-    sessionOnly?: boolean
-  }>
-  clearOpenAiApiKey: () => Promise<{
-    configured: boolean
-    protection?: SecretAtRestProtection | null
-    sessionOnly?: boolean
-  }>
+  getOpenAiApiKeyStatus: () => Promise<
+    {
+      configured: boolean
+      protection: SecretAtRestProtection | null
+    } & SessionOnlyCredentialStatus
+  >
+  saveOpenAiApiKey: (apiKey: string) => Promise<
+    {
+      configured: boolean
+      protection?: SecretAtRestProtection | null
+    } & SessionOnlyCredentialStatus
+  >
+  clearOpenAiApiKey: () => Promise<
+    {
+      configured: boolean
+      protection?: SecretAtRestProtection | null
+    } & SessionOnlyCredentialStatus
+  >
   /** Never returns the saved key. */
   getOpenAiCompatibleProvider: () => Promise<OpenAiCompatibleSpeechProviderSummary | null>
   /** A blank key keeps the saved one while the base URL is unchanged. */
