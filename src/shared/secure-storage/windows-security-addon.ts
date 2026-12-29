@@ -11,7 +11,11 @@ export type WindowsSecurityAddon = typeof WindowsSecurityModule
 /** Raw staged `.node` binaries omit `index.js`'s `hasNativeExport` wrapper, and stale builds may lack newer exports. */
 export type RawWindowsSecurityBinding = Omit<
   WindowsSecurityAddon,
-  'hasNativeExport' | 'compareAndWriteGenericCredential' | 'dpapiUnprotectData' | 'dpapiProtectData'
+  | 'hasNativeExport'
+  | 'compareAndWriteGenericCredential'
+  | 'dpapiUnprotectData'
+  | 'dpapiProtectData'
+  | 'driveLetterTarget'
 > &
   Partial<
     Pick<
@@ -20,6 +24,7 @@ export type RawWindowsSecurityBinding = Omit<
       | 'compareAndWriteGenericCredential'
       | 'dpapiUnprotectData'
       | 'dpapiProtectData'
+      | 'driveLetterTarget'
     >
   >
 
@@ -233,6 +238,15 @@ function prepare(raw: RawWindowsSecurityBinding): WindowsSecurity {
           throw new Error('dpapiProtectData is unavailable in windows-security; rebuild the addon')
         }
         return raw.dpapiProtectData(data)
+      },
+      driveLetterTarget: (letter) => {
+        if (
+          typeof raw.driveLetterTarget !== 'function' ||
+          raw.hasNativeExport?.('driveLetterTarget') === false
+        ) {
+          throw new Error('driveLetterTarget is unavailable in windows-security; rebuild the addon')
+        }
+        return raw.driveLetterTarget(letter)
       },
       // Staged orcad binaries are loaded directly (.node) without index.js's hasNativeExport wrapper.
       hasNativeExport: (name) =>

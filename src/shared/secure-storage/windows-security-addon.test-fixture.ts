@@ -146,6 +146,7 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
     tcpClientOwnerAsync: async () => null,
     dpapiUnprotectData: (blob) => blob,
     dpapiProtectData: (data) => data,
+    driveLetterTarget: () => null,
     hasNativeExport: () => true,
     getDaclAces: (addonPath) => {
       const path = record('get', addonPath)

@@ -132,6 +132,12 @@ export declare function dpapiUnprotectData(blob: Uint8Array): Uint8Array | null
 /** Encrypts under the current user with DPAPI (no entropy); throws on failure. Used to seed tests. */
 export declare function dpapiProtectData(data: Uint8Array): Uint8Array
 
+/**
+ * What drive `letter` (A to Z) stands for in this session right now, without opening the drive: the
+ * device QueryDosDeviceW names and the GetDriveTypeW number. Null when there is no such drive.
+ */
+export declare function driveLetterTarget(letter: string): { device: string; type: number } | null
+
 /** Whether the resolved binary exports `name`; loads it, but calls nothing else. */
 export declare function hasNativeExport(name: string): boolean
 

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,7 +20,7 @@ describe('agent-installer-location', () => {
   let opener: AgentInstallerLocationOpener
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'orca-installer-location-'))
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'orca-installer-location-')))
     opener = {
       openExternalUrl: vi.fn(async () => {}),
       openDirectory: vi.fn(async () => ''),

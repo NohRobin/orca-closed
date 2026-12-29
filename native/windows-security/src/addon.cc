@@ -589,6 +589,35 @@ Napi::Value GrantAccessAsync(const Napi::CallbackInfo& info) {
   return promise;
 }
 
+// What a drive letter stands for right now. Neither call opens the drive: QueryDosDeviceW reads this
+// session's own device names, and a share's name comes with them.
+Napi::Value DriveLetterTarget(const Napi::CallbackInfo& info) {
+  auto env = info.Env();
+  if (info.Length() < 1 || !info[0].IsString()) {
+    return ThrowTypeError(env, "driveLetterTarget(letter: string)");
+  }
+  auto letter = info[0].As<Napi::String>().Utf16Value();
+  if (letter.size() != 1 || letter[0] < u'A' || letter[0] > u'Z') {
+    return ThrowTypeError(env, "driveLetterTarget(letter: string)");
+  }
+  const WCHAR name[] = {static_cast<WCHAR>(letter[0]), L':', L'\0'};
+  const WCHAR root[] = {static_cast<WCHAR>(letter[0]), L':', L'\\', L'\0'};
+  // The first name is the one in use; the rest are ones it hides.
+  std::vector<WCHAR> names(32768);
+  if (QueryDosDeviceW(name, names.data(), static_cast<DWORD>(names.size())) == 0) {
+    const DWORD code = GetLastError();
+    if (code == ERROR_FILE_NOT_FOUND) {
+      return env.Null();
+    }
+    ToError(env, Fail("QueryDosDeviceW", code)).ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+  auto target = Napi::Object::New(env);
+  target.Set("device", Napi::String::New(env, reinterpret_cast<char16_t*>(names.data())));
+  target.Set("type", static_cast<double>(GetDriveTypeW(root)));
+  return target;
+}
+
 // Clear HANDLE_FLAG_INHERIT on the std handles so a spawn with bInheritHandles=TRUE can't leak them
 // to a long-lived child; libuv duplicates an inheritable copy for an explicit stdio 'inherit'.
 // Returns only failures, as [{ stream, code }]; absent handles are skipped.
@@ -673,6 +702,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
   exports.Set("grantAccess", Napi::Function::New(env, GrantAccessJs));
   exports.Set("grantAccessAsync", Napi::Function::New(env, GrantAccessAsync));
   exports.Set("clearStdHandleInheritance", Napi::Function::New(env, ClearStdHandleInheritance));
+  exports.Set("driveLetterTarget", Napi::Function::New(env, DriveLetterTarget));
   exports.Set("spawnDetachedIsolated", Napi::Function::New(env, SpawnDetachedIsolated));
   exports.Set("tcpClientOwnerAsync", Napi::Function::New(env, TcpClientOwnerAsync));
   exports.Set("isolatedSpawnBreaksAwayFromJob",

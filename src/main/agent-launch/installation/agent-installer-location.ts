@@ -170,6 +170,7 @@ export async function openAgentInstallerLocation(
     }
   }
 
+  // From here on only the checked path is opened: a drive letter may lead elsewhere by then.
   const checked = await checkInternalPath(resolved.location, options)
   if (!checked.ok) {
     return { ok: false, reason: checked.reason }
@@ -183,10 +184,10 @@ export async function openAgentInstallerLocation(
 
   // Never execute files or launchable bundles (.app, .pkg, etc.): only plain folders open directly.
   if (stats.isDirectory()) {
-    const action = await inspectLinkedFile(resolved.location)
+    const action = await inspectLinkedFile(checked.path)
     if (action === 'open') {
       try {
-        const errorMessage = await opener.openDirectory(resolved.location)
+        const errorMessage = await opener.openDirectory(checked.path)
         return errorMessage.length === 0
           ? { ok: true, action: 'opened-folder', location: resolved.location }
           : { ok: false, reason: 'open-failed' }
@@ -197,7 +198,7 @@ export async function openAgentInstallerLocation(
   }
 
   try {
-    opener.revealInFileManager(resolved.location)
+    opener.revealInFileManager(checked.path)
     return { ok: true, action: 'revealed-file', location: resolved.location }
   } catch {
     return { ok: false, reason: 'open-failed' }

@@ -77,7 +77,9 @@ async function managedSettingsFiles(
     return checked.path
   }
   const files = await Promise.all(
-    [...new Set(folders)].map(async (folder) => {
+    [...new Set(folders)].map(async (configured) => {
+      // Everything below is read where this leads, even if a drive letter is mapped anew meanwhile.
+      const folder = await internal(configured)
       const dropIns = await readdir(await internal(join(folder, 'managed-settings.d'))).catch(
         (error: unknown) => {
           if (isDefinitiveAbsence(error)) {

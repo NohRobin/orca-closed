@@ -6,7 +6,7 @@ import {
   systemHostAddresses,
   type HostAddressLookup
 } from '../opencode/provider-guard/internal-model-host'
-import { classifyDriveLetters } from '../wsl/filesystem/drive-letter-kinds'
+import { currentDriveLetterTarget } from './drive-letter-target'
 
 export type InternalPathRefusal = 'external-address' | 'invalid-location'
 
@@ -16,26 +16,21 @@ export type InternalPathOptions = {
   resolveHost?: HostAddressLookup
   /** What the link at `path` points at, or null for anything else. Must not follow it. */
   readLink?: (path: string) => Promise<string | null>
-  /** The share a drive letter is mapped to, null for a disk of this computer, undefined if unknown. */
-  driveShare?: (letter: string) => Promise<string | null | undefined>
+  /** Where a drive letter leads now: a path, null for a disk of this computer, undefined if unknown. */
+  driveTarget?: (letter: string) => Promise<string | null | undefined>
 }
 
 const MAX_LINKS = 40
-/** A drive letter can be mapped to another share while the app runs. */
-const REMAP_CHECK_MS = 60_000
 
 async function readLinkItself(path: string): Promise<string | null> {
   return (await lstat(path)).isSymbolicLink() ? readlink(path) : null
 }
 
-// Windows starts from a system drive of its own, so C: is never a share.
-async function mappedDriveShare(letter: string): Promise<string | null | undefined> {
-  return letter === 'C'
+// The disk Windows runs from can't become a share, so the usual path asks nothing.
+const driveLetterTarget = async (letter: string): Promise<string | null | undefined> =>
+  `${letter}:` === (process.env.SystemDrive ?? 'C:').toUpperCase()
     ? null
-    : (await classifyDriveLetters([letter], undefined, REMAP_CHECK_MS)).find(
-        (kind) => kind.letter === letter
-      )?.share
-}
+    : currentDriveLetterTarget(letter)
 
 /** The server of a `\\server\share` path; null for every other form, `\\?\` and `\\.\` included. */
 export function uncHostOf(path: string): string | null {
@@ -59,19 +54,21 @@ export async function uncHostRefusal(
 
 /** Whether opening `path` stays on this computer or an internal share, decided before anything on the
  *  way is opened: each link is read, not followed, and where it leads is checked the same way. The
- *  answer is the path without its links. What cannot be checked is refused. */
+ *  answer is the path without its links and mapped drives: open that one, since the letter may lead
+ *  elsewhere a moment later. What cannot be checked is refused. */
 export async function checkInternalPath(
   path: string,
   options: InternalPathOptions = {}
 ): Promise<{ ok: true; path: string } | { ok: false; reason: InternalPathRefusal }> {
   const platform = options.platform ?? process.platform
   const readLink = options.readLink ?? readLinkItself
-  const driveShare = options.driveShare ?? mappedDriveShare
+  const driveTarget = options.driveTarget ?? driveLetterTarget
   let refusal: InternalPathRefusal | null = null
 
   /** Where an absolute path starts, once that place may be opened. */
   const enter = async (
-    absolute: string
+    absolute: string,
+    drives = 0
   ): Promise<{ root: string; names: string[]; paths: typeof posix } | null> => {
     // On Windows a root without a drive is the current drive's.
     const full = /^[\\/](?![\\/])/.test(absolute) ? resolve(absolute) : absolute
@@ -99,15 +96,14 @@ export async function checkInternalPath(
       // A folder mounted from another disk of this computer; every other device path is refused.
       return /^\\\\\?\\Volume\{[\da-f-]+\}\\/i.test(plain) ? { root, names, paths: win32 } : null
     }
-    const share = await driveShare(letter)
-    const shareHost = share ? uncHostOf(share) : null
-    if (share === undefined || (share && !shareHost)) {
-      return null
+    const target = await driveTarget(letter)
+    if (target === null) {
+      return { root, names, paths: win32 }
     }
-    refusal = shareHost
-      ? await uncHostRefusal(shareHost, options.env ?? process.env, options.resolveHost)
-      : null
-    return refusal ? null : { root, names, paths: win32 }
+    // A folder standing in for a drive may itself be on another such drive.
+    const lead =
+      target === undefined || drives >= MAX_LINKS ? null : await enter(target, drives + 1)
+    return lead && { ...lead, names: [...lead.names, ...names] }
   }
 
   let place = await enter(path)
