@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import samples from '../../../../shared/workspace-layout/wire-samples/old-client-requests/v1.4.280.json'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import {
+  CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+} from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY } from '../../../../shared/browser/runtime/browser-runtime-capabilities'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import type { RuntimeMobileSessionClientTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
@@ -42,18 +45,20 @@ import { closeInMainLayout } from './main-layout-close-command'
 type Sample = keyof typeof samples
 const leaf = (suffix: string) => `00000000-0000-4000-8000-0000000000${suffix}`
 type Client = { kind: 'mobile' | 'runtime'; capabilities: RuntimeCapability[] }
+/** Every desktop that draws Claude chats says both. */
+const CLAUDE_CHATS = [
+  STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
+  CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
+]
 /** v1.4.280's desktop draws chats and other desktops' pages; no client is shown a Git graph tab. */
 const DESKTOP: Client = {
   kind: 'runtime',
-  capabilities: [
-    BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY,
-    STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
-  ]
+  capabilities: [BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY, ...CLAUDE_CHATS]
 }
 /** A client without browser.clientHost.v1 is not shown pages another desktop hosts. */
 const NO_CLIENT_PAGES: Client = {
   kind: 'runtime',
-  capabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
+  capabilities: CLAUDE_CHATS
 }
 /** Nor, without agent-session.structured.v1, chats. */
 const NO_CHATS: Client = { kind: 'runtime', capabilities: [] }
@@ -79,7 +84,7 @@ function session(): WorkspaceLayoutModel {
       workspace: WS,
       tabId: 'tab-chat',
       sessionId: 'session-1',
-      agent: 'codex'
+      agent: 'claude'
     }
   ]).model
   return build(

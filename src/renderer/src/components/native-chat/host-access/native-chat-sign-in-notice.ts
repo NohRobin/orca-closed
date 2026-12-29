@@ -4,7 +4,10 @@ import { agentSessionSetupFor } from '../../../../../shared/agent-session/lifecy
 import type { AgentSessionAccountKind } from '../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureSentence } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
-import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
+import {
+  MODEL_CONNECTION_SETTINGS_SECTION_ID,
+  openAgentSettingsAction
+} from '@/components/settings/navigation/open-agent-settings'
 import {
   isNativeChatSignInFailureKind,
   type NativeChatHostSetup,
@@ -111,13 +114,14 @@ export function nativeChatSetupAction(
       onClick: install.run
     }
   }
-  if (
-    kind === 'agentCommandNotRunnable' ||
-    kind === 'notSignedIn' ||
-    kind === 'claudeAccountFolderMissing' ||
-    kind === 'modelNotSelected'
-  ) {
+  if (kind === 'agentCommandNotRunnable' || kind === 'claudeAccountFolderMissing') {
     return { ...openAgentSettingsAction(setup?.host, t), primary: true }
+  }
+  if (kind === 'notSignedIn' || kind === 'modelNotSelected') {
+    // The check runs on this computer only, so another host's chat opens the page itself.
+    const section =
+      setup?.host?.kind === 'environment' ? undefined : MODEL_CONNECTION_SETTINGS_SECTION_ID
+    return { ...openAgentSettingsAction(setup?.host, t, section), primary: true }
   }
   return undefined
 }

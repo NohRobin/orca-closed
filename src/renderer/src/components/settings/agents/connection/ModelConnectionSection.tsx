@@ -6,6 +6,7 @@ import {
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { MODEL_CONNECTION_SETTINGS_SECTION_ID } from '../../navigation/open-agent-settings'
 import { getModelConnectionDescription, getModelConnectionTitle } from './model-connection-copy'
 import { ModelConnectionRow } from './ModelConnectionRow'
 import { useModelConnectionCheck } from './use-model-connection-check'
@@ -28,6 +29,7 @@ export function ModelConnectionSection(): React.JSX.Element {
   const t = useTranslate()
   return (
     <SettingsGroup
+      id={MODEL_CONNECTION_SETTINGS_SECTION_ID}
       title={getModelConnectionTitle(t)}
       description={getModelConnectionDescription(t)}
     >
