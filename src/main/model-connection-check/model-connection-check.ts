@@ -111,8 +111,9 @@ export async function checkModelConnection(
       spawn: spawnSourceControlAgent,
       stop: killSourceControlAgentProcess
     })
-    if (!(await modelAddressAnswers(session.urls, command.env, signal))) {
-      signal.throwIfAborted()
+    const answers = await modelAddressAnswers(session.urls, command.env, signal)
+    signal.throwIfAborted()
+    if (!answers) {
       return failed('connectionFailed')
     }
 

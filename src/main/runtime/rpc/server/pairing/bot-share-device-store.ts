@@ -16,6 +16,7 @@ import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/rel
 import { isMissingFileError, quarantineCorruptRegistry } from './device-registry-corruption'
 import { validRelayBinding } from './device-registry-row-validation'
 import { BOT_SHARE_DEVICES_FILENAME } from './mobile-pairing-files'
+import { settingsFailureText } from '../../../../../shared/errors/settings-parse-failure'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 
 export type BotShareGrant = { botId: string; accountId: string }
@@ -218,7 +219,7 @@ export class BotShareDeviceStore {
       }
       this.unreadable = isUnreadableError(error)
       this.doubtful = true
-      console.error('[runtime] Failed to read share devices:', error)
+      console.error(`[runtime] Failed to read share devices: ${settingsFailureText(error)}`)
       if (!this.unreadable) {
         this.setAsideCorruptFile()
       }

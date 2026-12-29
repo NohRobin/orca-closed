@@ -2,11 +2,24 @@ import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { promisify } from 'node:util'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { parseWslGuestConfig } from '../../wsl/execution/wsl-guest-config-read'
+import { inspect, promisify } from 'node:util'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  parseWslGuestConfig,
+  type readWslGuestConfig as ReadWslGuestConfig
+} from '../../wsl/execution/wsl-guest-config-read'
 import { decideClaudeEndpoint, type ClaudeEnvLayer } from './claude-endpoint-policy'
-import { guardClaudeEndpoint, WSL_CLAUDE_SETTINGS_SCRIPT } from './claude-endpoint-guard'
+import {
+  guardClaudeEndpoint,
+  guardWslClaudeEndpoint,
+  WSL_CLAUDE_SETTINGS_SCRIPT
+} from './claude-endpoint-guard'
+
+const readWslGuestConfig = vi.hoisted(() => vi.fn<typeof ReadWslGuestConfig>())
+vi.mock('../../wsl/execution/wsl-guest-config-read', async (original) => ({
+  ...(await original<object>()),
+  readWslGuestConfig
+}))
 
 const INTERNAL = 'http://localhost:4000'
 const OTHER_INTERNAL = 'http://10.0.0.7:4000'
@@ -191,4 +204,36 @@ describe('settings discovery', () => {
       expect([...new Set(read)].filter((path) => path.startsWith(root))).toEqual(files)
     }
   )
+})
+
+describe('settings that do not parse', () => {
+  let folder: string
+  beforeEach(async () => {
+    folder = await realpath(await mkdtemp(join(tmpdir(), 'orca-broken-settings-')))
+    await mkdir(join(folder, '.claude'))
+  })
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await rm(folder, { recursive: true, force: true })
+  })
+
+  it.each([
+    ['an unquoted key', '{"env":{"ANTHROPIC_AUTH_TOKEN":sk-fake-secret}}'],
+    ['a missing comma', '{"env":{"ANTHROPIC_AUTH_TOKEN":"sk-fake-secret""X":"1"}}']
+  ])('refuses %s without logging any of the text', async (_name, broken) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const env = { HOME: folder, USERPROFILE: folder, CLAUDE_CONFIG_DIR: join(folder, '.claude') }
+    expect(await guardClaudeEndpoint({ env, cwd: folder, args: ['--settings', broken] })).toBeNull()
+
+    await writeFile(join(folder, '.claude', 'settings.json'), broken)
+    expect(await guardClaudeEndpoint({ env, cwd: folder })).toBeNull()
+
+    readWslGuestConfig.mockResolvedValueOnce({ env: {}, files: [{ path: 's', text: broken }] })
+    expect(await guardWslClaudeEndpoint({ env: {}, distro: 'Ubuntu', cwd: '/' })).toBeNull()
+
+    expect(warn).toHaveBeenCalledTimes(3)
+    const logged = inspect(warn.mock.calls, { depth: null })
+    expect(logged).toContain('invalid JSON')
+    expect(logged).not.toMatch(/sk-|secret/)
+  })
 })

@@ -6,7 +6,7 @@ import type {
 } from '../../../../../../shared/mcp/configuration/mcp-config'
 
 export function formatMcpConfigError(
-  config: Pick<McpConfigInspection, 'error' | 'errorCode' | 'errorDetail'>,
+  config: Pick<McpConfigInspection, 'error' | 'errorCode'>,
   t: Translate = translate
 ): string | undefined {
   switch (config.errorCode) {
@@ -16,7 +16,7 @@ export function formatMcpConfigError(
         'MCP config exceeds the inspection size limit.'
       )
     case 'invalid-json':
-      return config.errorDetail || t('settings.mcp.invalidJson', 'Invalid JSON')
+      return t('settings.mcp.invalidJson', 'Invalid JSON')
     case 'collection-too-large':
       return t(
         'settings.mcp.errors.collectionTooLarge',

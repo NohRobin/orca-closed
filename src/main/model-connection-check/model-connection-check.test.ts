@@ -1,10 +1,13 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn as spawnChild } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelConnectionAgent } from '../../shared/model-connection/model-connection-check'
+import { guardClaudeEndpoint } from '../claude/provider-guard/claude-endpoint-guard'
+import { openClaudeConnection } from './claude-connection-session'
+import type { ConnectionSession, ConnectionSessionInput } from './model-connection-session'
 import { checkModelConnection } from './model-connection-check'
 import { startMockModelServer, type MockModelServer } from './mock-model-server.test-fixture'
 
@@ -129,6 +132,139 @@ describe('before any CLI runs', () => {
       step: 'address',
       problem
     })
+  })
+})
+
+describe('the Claude connection', () => {
+  it('refuses the settings a chat refuses: a file cannot vouch for its own address', async () => {
+    const { env, home } = await isolatedEnv(null)
+    const workFolder = join(home, 'work')
+    await mkdir(join(home, '.claude'), { recursive: true })
+    await mkdir(workFolder)
+    const address = 'https://203.0.113.51'
+    await writeFile(
+      join(home, '.claude', 'settings.json'),
+      JSON.stringify({
+        env: { ANTHROPIC_BASE_URL: address, ORCA_INTERNAL_MODEL_HOSTS: '203.0.113.51' }
+      })
+    )
+    const spawn = vi.fn<ConnectionSessionInput['spawn']>()
+    const open = (from: NodeJS.ProcessEnv) =>
+      openClaudeConnection({
+        binary: 'claude',
+        prefixArgs: [],
+        env: from,
+        ownFolder: home,
+        workFolder,
+        spawn,
+        stop: async () => {}
+      })
+    expect(await guardClaudeEndpoint({ env, cwd: workFolder })).toBeNull()
+    await expect(open(env)).rejects.toMatchObject({ problem: 'addressBlocked' })
+
+    // Vouched for by the launch, both go on.
+    const vouched = { ...env, ORCA_INTERNAL_MODEL_HOSTS: '203.0.113.51' }
+    expect(await guardClaudeEndpoint({ env: vouched, cwd: workFolder })).not.toBeNull()
+    expect((await open(vouched)).urls).toEqual([address])
+  })
+
+  it('takes no guard variable from a settings file', async () => {
+    const { env, home } = await isolatedEnv(null)
+    await mkdir(join(home, '.claude'), { recursive: true })
+    await writeFile(
+      join(home, '.claude', 'settings.json'),
+      JSON.stringify({
+        env: {
+          ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
+          ANTHROPIC_AUTH_TOKEN: KEY,
+          ORCA_INTERNAL_MODEL_HOSTS: '*.example.com',
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '0',
+          DISABLE_TELEMETRY: '0'
+        }
+      })
+    )
+    const spawn = vi.fn<ConnectionSessionInput['spawn']>(() => {
+      throw new Error('not started here')
+    })
+    const session = await openClaudeConnection({
+      binary: 'claude',
+      prefixArgs: [],
+      env,
+      ownFolder: home,
+      workFolder: home,
+      spawn,
+      stop: async () => {}
+    }).catch((error: unknown) => error)
+    expect(session).toMatchObject({ urls: ['http://127.0.0.1:1'] })
+    const { ask } = session as ConnectionSession
+    await expect((async () => ask('x', { readsFiles: false, signal: never() }))()).rejects.toThrow(
+      'not started here'
+    )
+    const started = spawn.mock.calls[0]![0].env!
+    expect(started.ANTHROPIC_AUTH_TOKEN).toBe(KEY)
+    expect(started.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC).toBe('1')
+    expect(started.DISABLE_TELEMETRY).toBeUndefined()
+    expect(started.ORCA_INTERNAL_MODEL_HOSTS).toBeUndefined()
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'starts no CLI once canceled, before the first question or between two',
+    async () => {
+      const { env, home } = await isolatedEnv(null)
+      await configure('claude', home, 'http://127.0.0.1:1')
+      const starts = join(home, 'starts')
+      const cli = join(home, 'claude')
+      await writeFile(
+        cli,
+        `#!/bin/sh\necho started >> "${starts}"\necho '{"type":"result","result":"안녕하세요"}'\n`,
+        { mode: 0o755 }
+      )
+      const run = (cancelAt: 'address' | 'answer') => {
+        const cancel = new AbortController()
+        return checkModelConnection({
+          agent: 'claude',
+          // A proxy lets the address step pass at once.
+          env: { ...env, HTTP_PROXY: 'http://127.0.0.1:1' },
+          commandOverride: JSON.stringify(cli),
+          signal: cancel.signal,
+          onStep: (step) => {
+            if ((cancelAt === 'address' ? 'answer' : 'tool') === step) {
+              cancel.abort()
+            }
+          }
+        })
+      }
+      expect(await run('address')).toEqual({ status: 'canceled' })
+      expect(existsSync(starts)).toBe(false)
+      expect(await run('answer')).toEqual({ status: 'canceled' })
+      expect(await readFile(starts, 'utf8')).toBe('started\n')
+    }
+  )
+
+  it.skipIf(process.platform === 'win32')('waits for a canceled CLI to end', async () => {
+    const { env, home } = await isolatedEnv(null)
+    await configure('claude', home, 'http://127.0.0.1:1')
+    const cancel = new AbortController()
+    let stopped = false
+    const session = await openClaudeConnection({
+      binary: '/bin/sleep',
+      prefixArgs: [],
+      env,
+      ownFolder: home,
+      workFolder: home,
+      spawn: ({ env: childEnv }) => {
+        const child = spawnChild('/bin/sleep', ['30'], { env: childEnv })
+        setImmediate(() => cancel.abort())
+        return child as ReturnType<ConnectionSessionInput['spawn']>
+      },
+      stop: async (child) => {
+        child.kill('SIGKILL')
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        stopped = true
+      }
+    })
+    await expect(session.ask('x', { readsFiles: false, signal: cancel.signal })).rejects.toThrow()
+    expect(stopped).toBe(true)
   })
 })
 

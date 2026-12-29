@@ -55,7 +55,6 @@ export type McpConfigInspection = {
   servers: McpServerSummary[]
   error?: string
   errorCode?: McpConfigInspectionErrorCode
-  errorDetail?: string
 }
 
 export const MCP_CONFIG_CANDIDATES: McpConfigCandidate[] = [
@@ -140,16 +139,15 @@ export function inspectMcpConfigContent(
   let parsed: unknown
   try {
     parsed = parseJsonWithoutByteOrderMark(content)
-  } catch (error) {
-    const detail = error instanceof Error ? error.message.trim() : ''
+  } catch {
+    // The parser's own message quotes the file, whose servers can hold keys.
     return {
       candidate,
       exists: true,
       status: 'invalid',
       servers: [],
-      error: detail || 'Invalid JSON',
-      errorCode: 'invalid-json',
-      ...(detail ? { errorDetail: detail } : {})
+      error: 'Invalid JSON',
+      errorCode: 'invalid-json'
     }
   }
 

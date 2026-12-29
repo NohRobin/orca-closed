@@ -1,5 +1,6 @@
 import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import { homedir } from 'node:os'
+import { settingsFailureText } from '../../../../shared/errors/settings-parse-failure'
 import { normalizeProxyUrl } from '../../../../shared/network/network-proxy'
 import { normalizeKagiSessionLink } from '../../../../shared/browser/navigation/browser-url'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
@@ -203,8 +204,13 @@ export class LoadedStateParsingOperations {
         })
       }
     } catch (err) {
-      console.error('[persistence] Failed to load imported profile state:', err)
-      throw new Error('Failed to load imported profile state', { cause: err })
+      // JSON.parse quotes the profile, whose settings can hold keys.
+      const quotesProfile = err instanceof SyntaxError
+      console.error(
+        '[persistence] Failed to load imported profile state:',
+        quotesProfile ? settingsFailureText(err) : err
+      )
+      throw new Error('Failed to load imported profile state', quotesProfile ? {} : { cause: err })
     }
 
     if (result === null) {

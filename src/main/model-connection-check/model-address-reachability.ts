@@ -31,6 +31,7 @@ export async function modelAddressAnswers(
   env: Readonly<Record<string, string | undefined>>,
   signal: AbortSignal
 ): Promise<boolean> {
+  signal.throwIfAborted()
   if (Object.entries(env).some(([key, value]) => value && PROXY_KEYS.has(key.toUpperCase()))) {
     return true
   }

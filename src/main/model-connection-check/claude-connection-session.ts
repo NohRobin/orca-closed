@@ -1,10 +1,16 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isRecord } from '../../shared/agent-status/child-work/agent-status-child-work-value-guards'
-import { overlayEnvironmentVariables } from '../../shared/shell/launch/environment-overlay'
+import { CLAUDE_OUTBOUND_GUARD_ENV_KEYS } from '../../shared/agent-launch/environment/agent-outbound-guard-env'
+import {
+  overlayEnvironmentVariables,
+  readEnvironmentVariable
+} from '../../shared/shell/launch/environment-overlay'
 import { parseJsonWithoutByteOrderMark } from '../../shared/text/byte-order-mark'
 import { guardClaudeEndpoint } from '../claude/provider-guard/claude-endpoint-guard'
+import type { ClaudeEnvLayer } from '../claude/provider-guard/claude-endpoint-policy'
 import { readClaudeSettingsLayers } from '../claude/provider-guard/claude-settings-layers'
+import { INTERNAL_MODEL_HOSTS_ENV } from '../opencode/provider-guard/internal-model-host'
 import { resolveClaudeSettingsFilePath } from '../claude/configuration/claude-user-settings-file'
 import { MAX_SOURCE_CONTROL_AGENT_OUTPUT_BYTES } from '../text-generation/execution/source-control-generation-limits'
 import { ModelConnectionError, modelConnectionProblemFrom } from './model-connection-problem'
@@ -26,6 +32,17 @@ async function claudeModelSettings(env: NodeJS.ProcessEnv): Promise<Record<strin
   }
 }
 
+const LAUNCH_ONLY_VARIABLES = new Set<string>([
+  INTERNAL_MODEL_HOSTS_ENV,
+  ...CLAUDE_OUTBOUND_GUARD_ENV_KEYS
+])
+
+/** What decides which addresses are internal, and what stays switched off, is the launch's alone. */
+const withoutGuardVariables = (env: ClaudeEnvLayer['env']): ClaudeEnvLayer['env'] =>
+  Object.fromEntries(
+    Object.entries(env).filter(([name]) => !LAUNCH_ONLY_VARIABLES.has(name.toUpperCase()))
+  )
+
 function readResult(stdout: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(stdout)
@@ -45,6 +62,7 @@ function runClaude(
   prompt: string,
   signal: AbortSignal
 ): Promise<string> {
+  signal.throwIfAborted()
   const child = input.spawn({
     binary: input.binary,
     args: [...input.prefixArgs, ...args],
@@ -63,7 +81,10 @@ function runClaude(
   child.stderr?.setEncoding('utf8').on('data', (chunk: string) => {
     stderr = (stderr + chunk).slice(-16_384)
   })
-  const stop = (): void => void input.stop(child).catch(() => undefined)
+  let stopping: Promise<void> | undefined
+  const stop = (): void => {
+    stopping ??= input.stop(child).catch(() => undefined)
+  }
   signal.addEventListener('abort', stop, { once: true })
   child.stdin?.on('error', () => undefined)
   child.stdin?.end(prompt)
@@ -82,7 +103,10 @@ function runClaude(
       const problem = modelConnectionProblemFrom(result ?? `${stdout}\n${stderr}`)
       reject(new ModelConnectionError(!result && problem === 'unknown' ? 'cliFailed' : problem))
     })
-  }).finally(() => signal.removeEventListener('abort', stop))
+  }).finally(async () => {
+    signal.removeEventListener('abort', stop)
+    await stopping
+  })
 }
 
 export async function openClaudeConnection(
@@ -93,22 +117,33 @@ export async function openClaudeConnection(
     ...(await claudeModelSettings(input.env)),
     disableAllHooks: true
   })
+  // The files stay files here, as in a chat, so none of them can vouch for its own address.
+  const guarded = await guardClaudeEndpoint({
+    env: input.env,
+    cwd,
+    args: [...input.prefixArgs, '--settings', settings]
+  })
   const layers = await readClaudeSettingsLayers({ env: input.env, cwd }).catch(() => [])
-  const merged = layers.reduce<Record<string, string | undefined>>(
-    (env, layer) => overlayEnvironmentVariables(env, layer.env, process.platform),
-    { ...input.env }
-  )
-  const guarded = await guardClaudeEndpoint({ env: merged, cwd, args: ['--settings', settings] })
-  if (!guarded) {
-    throw new ModelConnectionError(
-      merged.ANTHROPIC_BASE_URL?.trim() ? 'addressBlocked' : 'addressMissing'
+  const withFiles = (env: Readonly<Record<string, string | undefined>>) =>
+    layers.reduce(
+      (merged, layer) =>
+        overlayEnvironmentVariables(merged, withoutGuardVariables(layer.env), process.platform),
+      env
     )
+  if (!guarded) {
+    const address = readEnvironmentVariable(
+      withFiles(input.env),
+      'ANTHROPIC_BASE_URL',
+      process.platform
+    )
+    throw new ModelConnectionError(address?.trim() ? 'addressBlocked' : 'addressMissing')
   }
   const configFolder = join(input.ownFolder, 'claude')
   await mkdir(configFolder)
   const env = {
-    ...merged,
-    ...guarded,
+    // A token in a file replaces the guard's stand-in, as when Claude reads the file itself.
+    ...withFiles(overlayEnvironmentVariables(input.env, guarded, process.platform)),
+    ANTHROPIC_BASE_URL: guarded.ANTHROPIC_BASE_URL,
     // Its own folder, so the user's chat list and project list never learn about the check.
     CLAUDE_CONFIG_DIR: configFolder,
     CLAUDE_CODE_MAX_RETRIES: '1'

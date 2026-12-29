@@ -1,4 +1,5 @@
 import { isRecord } from '../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
+import { settingsFailureText } from '../../../shared/errors/settings-parse-failure'
 import { decideClaudeEndpoint, type ClaudeEnvLayer } from './claude-endpoint-policy'
 import { claudeSettingsLayer, readClaudeSettingsLayers } from './claude-settings-layers'
 import { readWslGuestConfig, wslGuestConfigScript } from '../../wsl/execution/wsl-guest-config-read'
@@ -48,7 +49,9 @@ export async function guardClaudeEndpoint(
       ...files
     ])
   } catch (error) {
-    console.warn('[claude-endpoint-guard] Claude Code settings could not be read:', error)
+    console.warn(
+      `[claude-endpoint-guard] Claude Code settings could not be read: ${settingsFailureText(error)}`
+    )
     return null
   }
 }
@@ -99,7 +102,9 @@ export async function guardWslClaudeEndpoint(
     ]
     return await decideClaudeEndpoint(layers, { platform: 'linux' })
   } catch (error) {
-    console.warn('[claude-endpoint-guard] Claude Code settings in WSL could not be read:', error)
+    console.warn(
+      `[claude-endpoint-guard] Claude Code settings in WSL could not be read: ${settingsFailureText(error)}`
+    )
     return null
   }
 }

@@ -55,10 +55,9 @@ describe('inspectMcpConfigContent', () => {
   })
 
   it('attaches inspection error codes for invalid JSON and server issues', () => {
-    const invalidJson = inspectMcpConfigContent(workspaceMcpConfig, '{bad json')
+    const invalidJson = inspectMcpConfigContent(workspaceMcpConfig, '{"env":{"KEY":sk-fake}}')
     expect(invalidJson.errorCode).toBe('invalid-json')
-    expect(invalidJson.errorDetail).toBeTruthy()
-    expect(invalidJson.error).toBe(invalidJson.errorDetail)
+    expect(invalidJson.error).toBe('Invalid JSON')
 
     const invalidServers = inspectMcpConfigContent(
       workspaceMcpConfig,

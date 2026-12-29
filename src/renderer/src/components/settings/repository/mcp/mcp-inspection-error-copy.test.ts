@@ -7,7 +7,7 @@ describe('MCP inspection error copy', () => {
     await setRendererUiLanguage('en')
   })
 
-  it('localizes config error codes and preserves JSON parse details or fallback errors', async () => {
+  it('localizes config error codes and preserves fallback errors', async () => {
     await setRendererUiLanguage('zh-Hant')
 
     expect(formatMcpConfigError({ errorCode: 'config-too-large' })).toBe(
@@ -17,9 +17,6 @@ describe('MCP inspection error copy', () => {
       'MCP 伺服器集合超出檢視上限。'
     )
     expect(formatMcpConfigError({ errorCode: 'invalid-json' })).toBe('JSON 無效')
-    expect(
-      formatMcpConfigError({ errorCode: 'invalid-json', errorDetail: 'Unexpected token' })
-    ).toBe('Unexpected token')
     expect(formatMcpConfigError({ error: 'Legacy error' })).toBe('Legacy error')
     expect(formatMcpConfigError({})).toBeUndefined()
   })
