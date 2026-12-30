@@ -2204,6 +2204,24 @@
         "fileSize": "파일이 너무 큼",
         "limit": "전체 한도를 넘음",
         "format": "표시할 수 없는 형식이거나 해상도가 너무 큼"
+      },
+      "pending": {
+        "added": "새 스킬 {{count}}개",
+        "added_one": "새 스킬 {{count}}개",
+        "added_other": "새 스킬 {{count}}개",
+        "updated": "스킬 변경 {{count}}개",
+        "updated_one": "스킬 변경 {{count}}개",
+        "updated_other": "스킬 변경 {{count}}개",
+        "removed": "스킬 삭제 {{count}}개",
+        "removed_one": "스킬 삭제 {{count}}개",
+        "removed_other": "스킬 삭제 {{count}}개",
+        "servers": "MCP 서버 변경 {{count}}개",
+        "servers_one": "MCP 서버 변경 {{count}}개",
+        "servers_other": "MCP 서버 변경 {{count}}개",
+        "none": "사내 저장소에 새로 적용할 변경이 없습니다.",
+        "noSources": "등록한 사내 저장소가 없어 이 PC의 스킬만 다시 읽었습니다.",
+        "review": "변경 검토",
+        "hide": "다음 새로고침까지 숨기기"
       }
     },
     "wikiSearch": {

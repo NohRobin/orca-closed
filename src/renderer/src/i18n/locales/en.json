@@ -3268,6 +3268,24 @@
         "fileSize": "the file is too large",
         "limit": "more than fits in all",
         "format": "not a picture Orca can show"
+      },
+      "pending": {
+        "added": "{{count}} new skills",
+        "added_one": "{{count}} new skill",
+        "added_other": "{{count}} new skills",
+        "updated": "{{count}} updated skills",
+        "updated_one": "{{count}} updated skill",
+        "updated_other": "{{count}} updated skills",
+        "removed": "{{count}} deleted skills",
+        "removed_one": "{{count}} deleted skill",
+        "removed_other": "{{count}} deleted skills",
+        "servers": "{{count}} MCP server changes",
+        "servers_one": "{{count}} MCP server change",
+        "servers_other": "{{count}} MCP server changes",
+        "none": "Team repositories have no changes to install.",
+        "noSources": "No team repository is added, so only the skills on this computer were read again.",
+        "review": "Review changes",
+        "hide": "Hide until the next refresh"
       }
     },
     "wikiSearch": {

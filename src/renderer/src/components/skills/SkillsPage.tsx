@@ -48,6 +48,8 @@ import { skillDeleteActionLabel } from './deletion/skill-delete-copy'
 
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
+import { TeamRepositoriesBand } from './team-repositories/TeamRepositoriesBand'
+import { useTeamSkillChanges } from './team-repositories/use-team-skill-changes'
 import { appStoreActions } from '@/store/actions'
 import { openMcpServersSettings } from '@/components/settings/navigation/open-mcp-servers-settings'
 
@@ -128,10 +130,12 @@ export default function SkillsPage(): React.JSX.Element {
   }, [loadSkills])
 
   useEffect(() => {
-    const refresh = (): void => void loadSkills()
+    const refresh = (): void => void loadSkills(true)
     window.addEventListener(INSTALLED_AGENT_SKILLS_CHANGED_EVENT, refresh)
     return () => window.removeEventListener(INSTALLED_AGENT_SKILLS_CHANGED_EVENT, refresh)
   }, [loadSkills])
+
+  const team = useTeamSkillChanges(runtimeTarget)
 
   const exitSelection = useCallback((): void => {
     setSelectionMode(null)
@@ -183,9 +187,16 @@ export default function SkillsPage(): React.JSX.Element {
     sourceEntries.every(({ status }) => status !== 'unavailable')
       ? skills.length
       : null
+  const refreshing = loading || team.refreshing
   const refreshSkills = (): void => {
+    const downloads = refreshing ? null : team.refresh()
+    if (!downloads) {
+      return
+    }
     deleteFlow.reprobe()
-    void loadSkills()
+    void loadSkills(true)
+    // A download can also bring Orca's own wiki skill up to date.
+    void downloads.then((downloaded) => (downloaded ? loadSkills(true) : undefined))
   }
   const startSelection = (mode: 'delete'): void => {
     setSelectionMode(mode)
@@ -199,7 +210,7 @@ export default function SkillsPage(): React.JSX.Element {
           refresh={
             <RailPageRefreshButton
               label={t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}
-              busy={loading}
+              busy={refreshing}
               onRefresh={refreshSkills}
             />
           }
@@ -225,7 +236,7 @@ export default function SkillsPage(): React.JSX.Element {
       ) : (
         <SkillsPageHeader
           skillCount={totalCount}
-          refreshing={loading}
+          refreshing={refreshing}
           onRefresh={refreshSkills}
           onOpenTeamRepositories={
             runtimeTarget ? () => openMcpServersSettings(runtimeTarget) : undefined
@@ -252,8 +263,13 @@ export default function SkillsPage(): React.JSX.Element {
         onFiltersChange={setFilters}
       />
       {scanError ? (
-        <SkillsScanErrorBand detail={scanError.detail} disabled={loading} onRetry={refreshSkills} />
+        <SkillsScanErrorBand
+          detail={scanError.detail}
+          disabled={refreshing}
+          onRetry={refreshSkills}
+        />
       ) : null}
+      <TeamRepositoriesBand team={team} />
       {deleteFlow.result ? (
         <SkillDeleteResultBand result={deleteFlow.result} onDismiss={deleteFlow.dismissResult} />
       ) : null}

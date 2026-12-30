@@ -213,6 +213,43 @@ export function readableGitSourceUrl(url: string): string {
 export const isPendingGitSourceItem = ({ change }: GitSourceItem): boolean =>
   change === 'add' || change === 'update' || change === 'remove'
 
+/** What a repository has waiting for approval, by number. */
+export function gitSourcePendingText(items: readonly GitSourceItem[], t: Translate): string {
+  const pending = items.filter(isPendingGitSourceItem)
+  const skills = (change: GitSourceItem['change']): number =>
+    pending.filter((item) => item.kind === 'skill' && item.change === change).length
+  const [added, updated, removed] = [skills('add'), skills('update'), skills('remove')]
+  const servers = pending.filter(({ kind }) => kind === 'mcp').length
+  return [
+    added
+      ? t('settings.gitSources.pending.added', '{{count}} new skills', {
+          count: added,
+          defaultValue_one: '{{count}} new skill'
+        })
+      : null,
+    updated
+      ? t('settings.gitSources.pending.updated', '{{count}} updated skills', {
+          count: updated,
+          defaultValue_one: '{{count}} updated skill'
+        })
+      : null,
+    removed
+      ? t('settings.gitSources.pending.removed', '{{count}} deleted skills', {
+          count: removed,
+          defaultValue_one: '{{count}} deleted skill'
+        })
+      : null,
+    servers
+      ? t('settings.gitSources.pending.servers', '{{count}} MCP server changes', {
+          count: servers,
+          defaultValue_one: '{{count}} MCP server change'
+        })
+      : null
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 /** What the last apply did, with every outcome counted so a failure is never left out. */
 export function gitSourceApplySummary(
   results: readonly GitSourceApplyResult[],

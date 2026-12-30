@@ -3021,6 +3021,20 @@
       }
     },
     "gitSources": {
+      "pending": {
+        "added": "{{count}} new skills",
+        "added_one": "{{count}} new skill",
+        "added_other": "{{count}} new skills",
+        "removed": "{{count}} deleted skills",
+        "removed_one": "{{count}} deleted skill",
+        "removed_other": "{{count}} deleted skills",
+        "servers": "{{count}} MCP server changes",
+        "servers_one": "{{count}} MCP server change",
+        "servers_other": "{{count}} MCP server changes",
+        "updated": "{{count}} updated skills",
+        "updated_one": "{{count}} updated skill",
+        "updated_other": "{{count}} updated skills"
+      },
       "reviewChanges": "Review {{count}} changes",
       "reviewChanges_one": "Review {{count}} change",
       "reviewChanges_other": "Review {{count}} changes"
