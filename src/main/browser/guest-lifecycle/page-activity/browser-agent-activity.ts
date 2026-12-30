@@ -82,7 +82,7 @@ export class BrowserAgentActivity {
   }
 
   /** Marks the page as agent-driven for one command; people's relayed input never counts. */
-  beginCommand(browserPageId: string): AgentCommandLease {
+  beginCommand(browserPageId: string, skipsCursorWait = false): AgentCommandLease {
     if (!isAgentRpcCaller(getActiveRpcCaller())) {
       return NOT_AN_AGENT
     }
@@ -118,6 +118,7 @@ export class BrowserAgentActivity {
       run: async (execute) => {
         owned.generation += 1
         owned.executing = true
+        owned.skipsCursorWait = skipsCursorWait
         try {
           return await execute()
         } finally {
@@ -264,7 +265,7 @@ export class BrowserAgentActivity {
     }
     // Drag steps and the press after a move follow without waiting; only a fresh move is shown first.
     const watchable = isResourceWindowVisible(BrowserWindow.fromWebContents(renderer))
-    const awaitsArrival = watchable && !press && !input.buttons
+    const awaitsArrival = watchable && !press && !input.buttons && !page.skipsCursorWait
     const sequence = ++this.sequence
     const event: BrowserAgentCursorEvent = { ...point, browserPageId, sequence, awaitsArrival }
     if (!awaitsArrival) {

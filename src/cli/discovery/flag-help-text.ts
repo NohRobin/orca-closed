@@ -149,7 +149,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   index: '--index <n>            Tab index to switch to',
   page: '--page <id>            Stable browser page id from `orca tab list --json`',
   'no-effects':
-    '--no-effects          Skip the DOM quiet wait and effects snapshot; keep input and page guards',
+    '--no-effects          Skip the cursor and DOM quiet waits and the effects snapshot; keep input and page guards',
   'expect-url':
     '--expect-url <url>     Fail before acting unless the page is at this exact absolute URL',
   profile: '--profile <id>        Browser profile id',

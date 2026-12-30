@@ -9,6 +9,8 @@ export type PageActivity = {
   commands: number
   /** An agent command is running now; only its pointer input shows the cursor. */
   executing: boolean
+  /** The running command (`--no-effects`) does not wait for the drawn cursor to land. */
+  skipsCursorWait?: boolean
   /** Host-scoped identifier unique to this active window on the page. */
   activityId: string
   /** Bumped on each command execution; fences async viewport reads against later commands. */

@@ -110,7 +110,8 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
     // Fail before queueing: the turn ahead may be a command waiting on this very dialog.
     assertNoJavaScriptDialog(webContentsId, pageId, assertNotRevoked)
     const sessionName = `${ORCA_TAB_SESSION_PREFIX}${pageId}`
-    const agentCommand = this.browserManager.beginAgentCommand(pageId)
+    const skipEffects = skipsActionEffects()
+    const agentCommand = this.browserManager.beginAgentCommand(pageId, skipEffects)
     // Queued commands run under the caller ahead of them, so read this one's caller now
     // and re-enter its call, or what it marks would count as that other chat's.
     const caller = getActiveRpcCaller()
@@ -120,7 +121,6 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
     // A desktop picker would activate Orca over the user's work.
     const blockFileChooser = options.blockFileChooser === true
     const expectedUrl = getRequestedPageUrl()
-    const skipEffects = skipsActionEffects()
 
     // A dialog blocks the page until it is answered. A command still waiting never runs; one
     // already running answers its caller now and keeps its turn until it ends, so nothing overtakes it.
