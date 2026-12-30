@@ -267,13 +267,8 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'agent-identity-worker-entry.js' },
   // Bot stores' SQL (items) runs in this worker thread, off the event loop.
   { filename: 'bots-db-worker-entry.js' },
-  // Codex launch trust grants edit configs and the ownership ledger in this worker thread.
-  { filename: 'codex-project-trust-worker-entry.js' },
-  { filename: 'codex-history-disk-usage-worker-entry.js' },
-  { filename: 'codex-account-copies-worker-entry.js' },
   // Routine GitHub cache saves commit in this worker thread, off the event loop.
   { filename: 'github-cache-writer-worker-entry.js' },
-  { filename: 'codex-rollout-history-references-worker-entry.js' },
   // Orchestration read queries (connector worker activity) run in this worker thread, off the event loop.
   { filename: 'orchestration-reader-entry.js' },
   { filename: ORCAD_PORT_SCAN_COMMAND_WORKER_ENTRY },
@@ -305,10 +300,12 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_EMOJI_SHORTCODE_DATASET },
   ...ORCAD_NODE_PTY_JS_ARTIFACTS.map((filename) => ({ filename })),
   ...ORCAD_RIPGREP_LICENSE_ARTIFACTS.map((filename) => ({ filename })),
-  ...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename })),
-  // Missing page suppresses mobileWeb.bundle.v1, leaving paired phones without a page.
-  { filename: ORCAD_MOBILE_WEB_MANIFEST }
+  ...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename }))
 ]
+
+/** This build has no phone page, but a slot that ships one lists it as its manifest and assets. */
+const mobileWebFilenames = (assets: readonly string[]): string[] =>
+  assets.length > 0 ? [ORCAD_MOBILE_WEB_MANIFEST, ...assets] : []
 
 /** Written after the artifacts, so it is never an input to its own hash. */
 export const ORCAD_VERSION_FILENAME = '.version'
@@ -356,7 +353,7 @@ export function orcadArtifactFilenames(
     ...orcadNodePtyNativeArtifacts(target),
     orcadRipgrepArtifact(target),
     ...platformFiles,
-    ...mobileWebAssets
+    ...mobileWebFilenames(mobileWebAssets)
   ]
 }
 
@@ -371,7 +368,7 @@ export const orcadTemplateCommonFilenames = (mobileWebAssets: readonly string[])
   ...ORCAD_ARTIFACTS.filter((a) => !a.optional && !TARGET_ONLY_ARTIFACTS.has(a.filename)).map(
     (a) => a.filename
   ),
-  ...mobileWebAssets
+  ...mobileWebFilenames(mobileWebAssets)
 ]
 
 /** Files stored under the template's `targets/<target>/`, at their slot-relative paths. */

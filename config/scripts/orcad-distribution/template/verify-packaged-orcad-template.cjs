@@ -303,13 +303,19 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARG
     }
     return join(resourcesDir, ...resourceRelPath.split('/'))
   }
-  const pageManifest = resolveCommonPath(ORCAD_MOBILE_WEB_MANIFEST)
-  verifyFile(
-    pageManifest,
-    requireSha256(commonSha256[ORCAD_MOBILE_WEB_MANIFEST], `${ORCAD_MOBILE_WEB_MANIFEST} checksum`),
-    ORCAD_MOBILE_WEB_MANIFEST
-  )
-  const mobileWebAssets = orcadMobileWebAssetFilenames(readFileSync(pageManifest, 'utf8'))
+  let mobileWebAssets = []
+  if (standalone || Object.hasOwn(commonSha256, ORCAD_MOBILE_WEB_MANIFEST)) {
+    const pageManifest = resolveCommonPath(ORCAD_MOBILE_WEB_MANIFEST)
+    verifyFile(
+      pageManifest,
+      requireSha256(
+        commonSha256[ORCAD_MOBILE_WEB_MANIFEST],
+        `${ORCAD_MOBILE_WEB_MANIFEST} checksum`
+      ),
+      ORCAD_MOBILE_WEB_MANIFEST
+    )
+    mobileWebAssets = orcadMobileWebAssetFilenames(readFileSync(pageManifest, 'utf8'))
+  }
   const commonFilenames = standalone
     ? orcadStandaloneTemplateCommonFilenames(mobileWebAssets)
     : orcadTemplateCommonFilenames(mobileWebAssets)

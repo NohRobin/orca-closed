@@ -14,10 +14,12 @@ const HEADING_WEIGHT = 3
 // A summary or a tag names a topic of the page, as one of its headings does.
 const ABOUT_WEIGHT = HEADING_WEIGHT
 const MAX_BODY_SCORE = 4
-const HANGUL = /[가-힣]$/
+// Escaped, since the remote host's server is built only with ASCII regexes.
+const HANGUL = /[\uAC00-\uD7A3]$/
 // A word's stem is part of every form the wiki writes it in (`배포`, `배포는`, `배포를`).
+// 에서|으로|까지|부터|에게|은|는|이|가|을|를|에|의|로|와|과|도|만
 const PARTICLE =
-  /(?<=[가-힣]{2})(?:에서|으로|까지|부터|에게|은|는|이|가|을|를|에|의|로|와|과|도|만)$/
+  /(?<=[\uAC00-\uD7A3]{2})(?:\uC5D0\uC11C|\uC73C\uB85C|\uAE4C\uC9C0|\uBD80\uD130|\uC5D0\uAC8C|\uC740|\uB294|\uC774|\uAC00|\uC744|\uB97C|\uC5D0|\uC758|\uB85C|\uC640|\uACFC|\uB3C4|\uB9CC)$/
 
 const folded = (text: string): string => text.normalize('NFC').toLowerCase()
 
