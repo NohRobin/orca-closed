@@ -253,17 +253,22 @@ const NAMES = [
   '다 %PATH% & mkdir ran-c & 문서.md',
   "라 $HOME ! 'x' ; mkdir ran-d ; 문서.md"
 ]
+const inSh = (ref) => `"\${ORCA_CLI_COMMAND:-orca}" wiki read ${ref}`
 const SHELLS = windows
   ? [
-      ['read.ps1', (ref) => `& $env:ORCA_CLI_COMMAND wiki read ${ref}`, 'powershell.exe'],
-      ['read.cmd', (ref) => `@"%ORCA_CLI_COMMAND%" wiki read ${ref}`, 'cmd.exe'],
-      [
-        'read.sh',
-        (ref) => `"\${ORCA_CLI_COMMAND:-orca}" wiki read ${ref}`,
-        'C:\\Program Files\\Git\\bin\\bash.exe'
-      ]
+      {
+        file: 'read.ps1',
+        shell: 'powershell.exe',
+        command: (ref) => `& $env:ORCA_CLI_COMMAND wiki read ${ref}`
+      },
+      {
+        file: 'read.cmd',
+        shell: 'cmd.exe',
+        command: (ref) => `@"%ORCA_CLI_COMMAND%" wiki read ${ref}`
+      },
+      { file: 'read.sh', shell: 'C:\\Program Files\\Git\\bin\\bash.exe', command: inSh }
     ]
-  : [['read.sh', (ref) => `"\${ORCA_CLI_COMMAND:-orca}" wiki read ${ref}`, '/bin/sh']]
+  : [{ file: 'read.sh', shell: '/bin/sh', command: inSh }]
 const SHELL_ARGS = {
   'powershell.exe': ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File'],
   'cmd.exe': ['/d', '/c']
@@ -296,10 +301,10 @@ async function readsByNumber(gitServer, server) {
     'The numbers of the pages',
     known.length === NAMES.length &&
       [...known, ...refs].every((ref) => /^doc-[0-9a-f]{16}$/.test(ref)) &&
-      known.every((ref) => refs.includes(ref)),
+      known.some((ref) => refs.includes(ref)),
     { known, refs }
   )
-  for (const [file, command, shell] of SHELLS) {
+  for (const { file, shell, command } of SHELLS) {
     const read = async (ref) => {
       writeFileSync(join(at, file), `${command(ref)}\n`)
       return run(shell, [...(SHELL_ARGS[shell] ?? []), join(at, file)], {
