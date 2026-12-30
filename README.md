@@ -225,9 +225,9 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
   gh workflow run build-windows-release.yml --ref closed-network
 
   # 태그를 입력하려면 새 releaseVersion과 같은 값을 지정
-  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.10
+  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.11
   ```
-- **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.10`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
+- **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.11`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
 
 ---
 
