@@ -225,8 +225,8 @@ jobs:
       - name: Collect the server parts
         uses: actions/download-artifact@v8
         with:
-          pattern: linux-server-slot-*
-          path: ${{ runner.temp }}/slots
+          name: linux-server-slot-x64
+          path: ${{ runner.temp }}/slots/linux-server-slot-x64
 
       - name: Build the server files
         run: |
