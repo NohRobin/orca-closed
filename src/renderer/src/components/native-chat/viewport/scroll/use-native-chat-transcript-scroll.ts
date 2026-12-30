@@ -58,6 +58,8 @@ export function useNativeChatTranscriptScroll({
     takePendingApplicationGeometry
   )
   const { performApplicationScroll, observeVisibility, readerAtEnd } = readerReturn
+  /** Clicked since last leaving the end. A row just opened can shrink too, while its body loads. */
+  const readerClickedRef = useRef(false)
   const detachedScrollTopRef = useRef<number | null>(null)
   const isVisibleRef = useRef(isVisible)
   const previousIsVisibleRef = useRef(isVisible)
@@ -109,6 +111,7 @@ export function useNativeChatTranscriptScroll({
 
   const readerLeavesEnd = useCallback(() => {
     clearForwardedScroll()
+    readerClickedRef.current = false
     leaveEnd()
   }, [clearForwardedScroll, leaveEnd])
 
@@ -285,8 +288,9 @@ export function useNativeChatTranscriptScroll({
     isVisibleRef,
     observeResize: readerReturn.observeResize,
     followingRef,
+    readerClickedRef,
     // A pending jump can shrink onto the end while its rows measure.
-    onShrink: () => !isAlignPending() && resumeAtEnd(),
+    onShrink: () => readerClickedRef.current && !isAlignPending() && resumeAtEnd(),
     scrollToEndWhenMeasurable,
     syncScrollState
   })

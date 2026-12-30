@@ -7,6 +7,7 @@ export function useNativeChatTranscriptResize({
   isVisibleRef,
   observeResize,
   followingRef,
+  readerClickedRef,
   onShrink,
   scrollToEndWhenMeasurable,
   syncScrollState
@@ -16,6 +17,8 @@ export function useNativeChatTranscriptResize({
   isVisibleRef: RefObject<boolean>
   observeResize: (geometry: ScrollGeometry) => void
   followingRef: RefObject<boolean>
+  /** Set by each click in the transcript, before the clicked row's own handler. */
+  readerClickedRef: RefObject<boolean>
   /** The content got shorter, as when a row closes: no scroll event need follow. */
   onShrink: () => void
   scrollToEndWhenMeasurable: () => void
@@ -27,6 +30,10 @@ export function useNativeChatTranscriptResize({
     if (!element || typeof ResizeObserver === 'undefined') {
       return
     }
+    const onClick = (): void => {
+      readerClickedRef.current = true
+    }
+    element.addEventListener('click', onClick, true)
     let height = element.scrollHeight
     const observer = new ResizeObserver(() => {
       if (!isVisibleRef.current) {
@@ -53,7 +60,10 @@ export function useNativeChatTranscriptResize({
         observer.observe(frame, { box: 'border-box' })
       }
     }
-    return () => observer.disconnect()
+    return () => {
+      element.removeEventListener('click', onClick, true)
+      observer.disconnect()
+    }
   }, [
     contentRef,
     scrollRef,
@@ -61,6 +71,7 @@ export function useNativeChatTranscriptResize({
     syncScrollState,
     isVisibleRef,
     observeResize,
-    followingRef
+    followingRef,
+    readerClickedRef
   ])
 }
