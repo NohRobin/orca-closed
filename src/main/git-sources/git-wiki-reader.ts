@@ -3,12 +3,14 @@
 import { createHash } from 'node:crypto'
 import {
   GIT_WIKI_READ_CHARS,
+  wikiPageName,
   type GitWikiHit,
   type GitWikiLeftOut,
   type GitWikiListed,
   type GitWikiPageResult,
   type GitWikiPageView,
   type GitWikiPlace,
+  type GitWikiRest,
   type GitWikiSearchResult,
   type WikiImagePart
 } from '../../shared/git-sources/git-wiki'
@@ -18,9 +20,13 @@ import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
 import { readGitWikiDownload, wikiPageSource, type GitWikiPage } from './git-wiki-pages'
 import { keywordMatch, searchGitWiki, type SearchablePage } from './git-wiki-search'
+import { wikiHeadings } from './wiki-search/wiki-sections'
 import { searchWikisByMeaning } from './wiki-search/wiki-semantic-search'
 
 const MAX_TITLES = 30
+const MAX_REST_HEADINGS = 12
+const MAX_HEADING_CHARS = 60
+const MAX_NAMED_REFS = 5
 
 type DownloadedWiki = {
   id: string
@@ -114,7 +120,7 @@ export async function searchGitWikis(query: string, matches = false): Promise<Gi
     return { method: 'semantic', hits: placed(found), titles: [], ...incomplete }
   }
   const hits = searchGitWiki(pages, query)
-  const titles = hits.length > 0 ? [] : pages.slice(0, MAX_TITLES).map(({ title }) => title)
+  const titles = hits.length > 0 ? [] : pages.slice(0, MAX_TITLES).map(wikiPageName)
   return {
     method: 'keyword',
     ...(Array.isArray(found) ? {} : { reason: found }),
@@ -136,6 +142,45 @@ function pageOfDocId(wikis: readonly DownloadedWiki[], docId: string): Searchabl
 
 const exact = (text: string): string => text.normalize('NFC').trim()
 const comparable = (text: string): string => exact(text).toLowerCase()
+const loose = (text: string): string =>
+  comparable(text)
+    .replace(/\.md$/, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+
+const wikiOf = (wikis: readonly DownloadedWiki[], page: SearchablePage): DownloadedWiki =>
+  wikis.find((wiki) => refOf(wiki, page) === page.ref)!
+
+const refsOf = (wikis: readonly DownloadedWiki[], pages: readonly SearchablePage[]): string =>
+  pages
+    .slice(0, MAX_NAMED_REFS)
+    .map((page) => `${docIdOf(wikiOf(wikis, page), page)} (${page.ref})`)
+    .join(', ')
+
+/** Agents retype refs, and turn `2024/04/25` into `2024-04-25`. */
+function nearPages(pages: readonly SearchablePage[], name: string): SearchablePage[] {
+  const wanted = loose(name)
+  return wanted
+    ? pages.filter(({ ref, path }) => loose(ref) === wanted || loose(path) === wanted)
+    : []
+}
+
+/** The shallowest headings after `end` first: they tell the most of the rest of the page. */
+function restOf(text: string, end: number): GitWikiRest {
+  const headings = wikiHeadings(text)
+    .filter(({ heading }) => heading)
+    .map((one) => ({ ...one, heading: one.heading.slice(0, MAX_HEADING_CHARS).trimEnd() }))
+  const next = headings.findIndex(({ offset }) => offset >= end)
+  const left = next === -1 ? [] : headings.slice(next)
+  const cut = (next === -1 ? headings : headings.slice(0, next)).at(-1)
+  return {
+    ...(cut && left[0]?.offset !== end ? { cut: cut.heading } : {}),
+    total: left.length,
+    headings: left
+      .toSorted((a, b) => a.level - b.level || a.offset - b.offset)
+      .slice(0, MAX_REST_HEADINGS)
+      .toSorted((a, b) => a.offset - b.offset)
+  }
+}
 
 export async function readGitWikiPage(name: string, offset: number): Promise<GitWikiPageResult> {
   const wikis = await allWikis()
@@ -144,8 +189,28 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     pages.find(({ ref }) => form(ref) === form(name)) ??
     pages.find(({ title, path }) => [title, path].some((own) => form(own) === form(name)))
   // Git can hold `Guide.md` beside `guide.md`.
-  const page = DOC_ID.test(name) ? pageOfDocId(wikis, name) : (named(exact) ?? named(comparable))
+  const byId = DOC_ID.test(name)
+  const byFile = byId ? pageOfDocId(wikis, name) : (named(exact) ?? named(comparable))
+  // A search shows what pages call themselves, which two of them can share.
+  const byHeading =
+    byFile || byId
+      ? []
+      : pages.filter(({ heading }) => heading && comparable(heading) === comparable(name))
+  if (byHeading.length > 1) {
+    throw new GitSourceError(
+      'failed',
+      `${byHeading.length} wiki pages are named "${name}". Read one by its ref: ${refsOf(wikis, byHeading)}`
+    )
+  }
+  const page = byFile ?? byHeading[0]
   if (!page) {
+    const near = byId ? [] : nearPages(pages, name)
+    if (near.length > 0) {
+      throw new GitSourceError(
+        'failed',
+        `No wiki page is named "${name}". Read the page by its exact ref: ${refsOf(wikis, near)}`
+      )
+    }
     const leftOut = wikis.reduce((sum, wiki) => sum + (wiki.leftOut?.pages ?? 0), 0)
     throw new GitSourceError(
       'failed',
@@ -153,7 +218,7 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     )
   }
   const source = wikiPageSource(page)
-  const wiki = wikis.find((one) => refOf(one, page) === page.ref)!
+  const wiki = wikiOf(wikis, page)
   const { id, leftOut } = wiki
   const end = offset + GIT_WIKI_READ_CHARS
   return {
@@ -164,7 +229,7 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     ...(page.heading ? { heading: page.heading } : {}),
     text: source.slice(offset, end),
     offset,
-    ...(end < source.length ? { nextOffset: end } : {}),
+    ...(end < source.length ? { nextOffset: end, rest: restOf(page.text, end) } : {}),
     ...(leftOut ? { leftOut } : {})
   }
 }

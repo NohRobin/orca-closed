@@ -55,7 +55,7 @@ function stripQuotePair(value: string): string {
   return trimmed.replace(/\n/g, ' ')
 }
 
-function parseYamlFrontmatter(raw: string): Record<string, FrontmatterValue> {
+export function parseYamlFrontmatter(raw: string): Record<string, FrontmatterValue> {
   const lines = raw.replace(/\r\n/g, '\n').replace(/\r$/, '').split('\n')
   const data: Record<string, FrontmatterValue> = {}
   let index = 0

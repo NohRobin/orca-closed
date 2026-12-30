@@ -5,7 +5,7 @@ import type {
   GitWikiKeywordReason
 } from '../../../shared/git-sources/git-wiki'
 import type { WikiModelInput } from '../../../shared/git-sources/wiki-search-model'
-import type { GitWikiPage } from '../git-wiki-pages'
+import { gitWikiHitPage, type GitWikiPage } from '../git-wiki-pages'
 import { embedWikiTexts } from './wiki-embedding-client'
 import { indexedSections, sectionText, type IndexedSection } from './wiki-index-sections'
 import {
@@ -62,7 +62,12 @@ function hitsOf(scored: readonly Scored[]): GitWikiHit[] {
       others.push(one)
     } else if (pages.size < MAX_HITS) {
       const sections: GitWikiHitSection[] = []
-      pages.set(ref, { ref, title: section.page.title, snippet: snippetOf(section), sections })
+      pages.set(ref, {
+        ref,
+        ...gitWikiHitPage(section.page),
+        snippet: snippetOf(section),
+        sections
+      })
       add(sections, one)
     }
   }

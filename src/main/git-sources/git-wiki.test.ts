@@ -40,6 +40,18 @@ it('ranks the page a Korean question is about first', () => {
   expect(searchGitWiki(pages, '화요일')[0]!.snippet).toContain('매주 화요일 오후 3시')
 })
 
+it('finds a page by its front matter alone, also when its name and text say nothing of it', () => {
+  const about = { title: '여비 규정', summary: '교통비를 돌려받는 법', tags: ['정산'] }
+  const plain = { path: 'a.md', title: 'a', text: '14일 안에 낸다.', ref: 't:a' }
+  const withAbout = [...pages, { ...plain, about }]
+  for (const query of ['여비', '교통비는', '정산'.normalize('NFD')]) {
+    expect(searchGitWiki(withAbout, query)).toMatchObject([
+      { ref: 't:a', title: 'a', summary: about.summary, tags: about.tags }
+    ])
+    expect(searchGitWiki([...pages, plain], query)).toEqual([])
+  }
+})
+
 it('finds text typed in a decomposed form', () => {
   expect(found('휴가'.normalize('NFD'))).toEqual(['휴가 규정'])
 })

@@ -3,6 +3,7 @@ import {
   type GitWikiHit,
   type GitWikiLeftOut,
   type GitWikiPageResult,
+  type GitWikiRest,
   type GitWikiSearchResult
 } from '../../shared/git-sources/git-wiki'
 import {
@@ -35,19 +36,25 @@ function words(flags: Map<string, string | boolean>, name: string): string {
 const pageLines = ({ ref, docId }: Pick<GitWikiHit, 'ref' | 'docId'>, indent = ''): string =>
   docId ? `${indent}ref: ${docId}\n${indent}문서 위치: ${ref}` : `${indent}ref: ${ref}`
 
-function hitText({ title, snippet, sections, place, ...page }: GitWikiHit): string {
+function hitText({ snippet, sections, place, ...page }: GitWikiHit): string {
+  const title = wikiPageName(page)
+  const { summary, tags } = page
+  const about = [
+    ...(summary ? [`\n  요약: ${summary}`] : []),
+    ...(tags ? [`\n  태그: ${tags.join(', ')}`] : [])
+  ].join('')
   const link =
     place && isWikiCitationPlace(place.id, place.path)
       ? `\n  Orca wiki link: ${wikiCitationLink({ ...place, title })}`
       : ''
   return sections
     ? [
-        `\n=== ${title}\n${pageLines(page)}${link}`,
+        `\n=== ${title}\n${pageLines(page)}${link}${about}`,
         ...sections.map(
           ({ heading, text, offset }) => `[${heading || title}, --offset ${offset}]\n${text.trim()}`
         )
       ].join('\n\n')
-    : `\n${title}\n${pageLines(page, '  ')}${link}\n  ${snippet}`
+    : `\n${title}\n${pageLines(page, '  ')}${link}${about}\n  ${snippet}`
 }
 
 /** Told with the results, so an agent doesn't take a wiki with pages missing for the whole of it. */
@@ -79,8 +86,23 @@ function searchText(result: GitWikiSearchResult): string {
   ].join('\n')
 }
 
+function restLines({ cut, total, headings }: GitWikiRest, nextOffset: number): string[] {
+  if (total === 0) {
+    return []
+  }
+  const top = Math.min(...headings.map(({ level }) => level))
+  return [
+    '',
+    `[남은 소제목 ${total}개${total > headings.length ? ` 중 ${headings.length}개` : ''}. 답이 있을 만한 곳부터 읽을 수 있다]`,
+    ...(cut ? [`- ${cut} (이어짐) --offset ${nextOffset}`] : []),
+    ...headings.map(
+      ({ heading, level, offset }) => `${'  '.repeat(level - top)}- ${heading} --offset ${offset}`
+    )
+  ]
+}
+
 function pageText(page: string, result: GitWikiPageResult): string {
-  const { title, ref, docId = `"${ref}"`, text, nextOffset, leftOut, place } = result
+  const { title, ref, docId = `"${ref}"`, text, nextOffset, rest, leftOut, place } = result
   const body = [
     MATERIAL,
     `Page: ${title} (${ref})`,
@@ -88,7 +110,11 @@ function pageText(page: string, result: GitWikiPageResult): string {
     text,
     ...(nextOffset === undefined
       ? []
-      : ['', `[More follows. Read on with: wiki read ${docId} --offset ${nextOffset}]`]),
+      : [
+          ...(rest ? restLines(rest, nextOffset) : []),
+          '',
+          `[More follows. Read on with: wiki read ${docId} --offset ${nextOffset}]`
+        ]),
     ...(leftOut ? ['', `[${leftOutLines([leftOut])[0]}]`] : [])
   ].join('\n')
   const citation =

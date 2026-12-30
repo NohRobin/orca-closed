@@ -89,7 +89,15 @@ export function WikiSearchResults({
   const result = answer?.result
   const hits = result?.hits.filter(({ place }) => place) ?? []
 
-  const hitRow = ({ ref, title, snippet, sections, place }: GitWikiHit): React.ReactNode => {
+  const hitRow = ({
+    ref,
+    title,
+    summary,
+    tags,
+    snippet,
+    sections,
+    place
+  }: GitWikiHit): React.ReactNode => {
     const parts = sections ?? (place!.match ? [place!.match] : [])
     const [first, ...others] = parts
     const heading = first?.heading || t('wiki.search.pageTop', 'Top of the page')
@@ -103,6 +111,16 @@ export function WikiSearchResults({
           className={ROW_CLASS}
         >
           <Title page={findWikiPage(wikis, place!) ?? { title }} />
+          {summary ? (
+            <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-worktree-sidebar-foreground/80">
+              {summary}
+            </span>
+          ) : null}
+          {tags ? (
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+              {tags.join(' · ')}
+            </span>
+          ) : null}
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-worktree-sidebar-foreground/80">
             <Hash aria-hidden className="size-3 shrink-0 text-muted-foreground" />
             <span className="truncate">{heading}</span>

@@ -167,8 +167,16 @@ export function wikiBodyHeading(shown: string): string | null {
   return before.trim() === '' && heading ? heading : null
 }
 
+/** The lines between the marks of a page's front matter. */
+export const wikiFrontMatterYaml = (source: string): string =>
+  FRONT_MATTER.exec(source)?.[0].replace(/^.*\n|---[ \t]*\n?$/g, '') ?? ''
+
+export function wikiFrontMatterTitle(source: string): string | null {
+  const title = /^title:[ \t]*(.+)$/m.exec(wikiFrontMatterYaml(source))?.[1]
+  return title?.trim().replace(/^(['"])(.*)\1$/, '$2') || null
+}
+
 /** What a page calls itself: its large heading, else the title in its front matter. */
 export function wikiPageHeading(source: string, shown = wikiShownText(source)): string | null {
-  const title = /^title:[ \t]*(.+)$/m.exec(FRONT_MATTER.exec(source)?.[0] ?? '')?.[1]
-  return wikiBodyHeading(shown) ?? (title?.trim().replace(/^(['"])(.*)\1$/, '$2') || null)
+  return wikiBodyHeading(shown) ?? wikiFrontMatterTitle(source)
 }
