@@ -123,3 +123,17 @@ it('collects chained reads and distinguishes matching titles without accepting a
     'useEffect (repo:docs/한글 (두 번째).md)'
   ])
 })
+
+it('accepts the Orca launcher alias without treating a reassignment or substitution as a read', () => {
+  const receipt = wikiReadCitationOutput(ownerRef, useEffect, '# useEffect')
+  const collect = (shell: string) =>
+    nativeChatWikiCitationsByTurn(
+      [row('read', command('alias', shell, 'shell'), output('alias', receipt))],
+      ['one']
+    ).get('one')
+  const read = `"$ORCA" wiki read "${ownerRef}"`
+  const launcher = 'ORCA="${ORCA_CLI_COMMAND:-orca}"'
+  expect(collect(`${launcher}; ${read}`)).toEqual([useEffect])
+  expect(collect(`${launcher}; ORCA=printf; ${read}`)).toBeUndefined()
+  expect(collect(`ORCA="$(printf orca)"; ${read}`)).toBeUndefined()
+})

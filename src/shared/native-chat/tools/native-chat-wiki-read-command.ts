@@ -8,6 +8,9 @@ const STDERR_TO_STDOUT = /[ \t]+2>&1$/
 const HEAD = /[ \t]*\|[ \t]*head(?:[ \t]+(?:-[0-9]+|-n[ \t]+[0-9]+))?$/
 const ORCA_EXECUTABLE = /(?:^|[/\\])orca(?:-dev|-ide)?(?:\.(?:exe|cmd))?$/i
 const POSIX_LAUNCHER = /^(?:"\$\{ORCA_CLI_COMMAND:-orca\}"|\$\{ORCA_CLI_COMMAND:-orca\})(?=[ \t])/
+const POSIX_ORCA_ASSIGNMENT =
+  /^ORCA=(?:"\$\{ORCA_CLI_COMMAND:-orca\}"|\$\{ORCA_CLI_COMMAND:-orca\}|orca|"orca"|'orca')$/
+const POSIX_ORCA_VARIABLE = /^(?:"\$(?:ORCA|\{ORCA\})"|\$(?:ORCA|\{ORCA\}))(?=[ \t])/
 const ENV_LAUNCHER =
   /^(?:\$ORCA_CLI_COMMAND|\$\{ORCA_CLI_COMMAND\}|\$env:ORCA_CLI_COMMAND|\$\{env:ORCA_CLI_COMMAND\}|%ORCA_CLI_COMMAND%)$/i
 
@@ -57,8 +60,12 @@ export function nativeChatWikiReadPages(command: string): string[] | null {
   }
   parts.push(command.slice(start).trim())
   for (const shell of ['posix', 'powershell', 'cmd'] as const) {
-    const pages = parts.map((part) => readPage(part, shell))
-    if (pages.every((page) => page !== undefined)) {
+    const hasOrcaAlias = shell === 'posix' && POSIX_ORCA_ASSIGNMENT.test(parts[0] ?? '')
+    const reads = hasOrcaAlias ? parts.slice(1) : parts
+    const pages = reads.map((part) =>
+      readPage(hasOrcaAlias ? part.replace(POSIX_ORCA_VARIABLE, 'orca') : part, shell)
+    )
+    if (pages.length && pages.every((page) => page !== undefined)) {
       return pages
     }
   }
