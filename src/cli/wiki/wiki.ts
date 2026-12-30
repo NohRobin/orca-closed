@@ -32,9 +32,13 @@ function words(flags: Map<string, string | boolean>, name: string): string {
   return text
 }
 
+// An older host names pages only by their path, which must not end up in a command.
+const NO_NUMBER =
+  '[이 Orca 호스트는 문서 번호(doc-)를 주지 않는다. 에이전트가 문서를 읽거나 이어 읽으려면 호스트의 Orca를 closed.11 이상으로 올려야 한다.]'
+
 /** What to read a page by, and its name for people: a shell could run parts of the name. */
 const pageLines = ({ ref, docId }: Pick<GitWikiHit, 'ref' | 'docId'>, indent = ''): string =>
-  docId ? `${indent}ref: ${docId}\n${indent}문서 위치: ${ref}` : `${indent}ref: ${ref}`
+  `${docId ? `${indent}ref: ${docId}\n` : ''}${indent}문서 위치: ${ref}`
 
 function hitText({ snippet, sections, place, ...page }: GitWikiHit): string {
   const title = wikiPageName(page)
@@ -51,7 +55,8 @@ function hitText({ snippet, sections, place, ...page }: GitWikiHit): string {
     ? [
         `\n=== ${title}\n${pageLines(page)}${link}${about}`,
         ...sections.map(
-          ({ heading, text, offset }) => `[${heading || title}, --offset ${offset}]\n${text.trim()}`
+          ({ heading, text, offset }) =>
+            `[${heading || title}${page.docId ? `, --offset ${offset}` : ''}]\n${text.trim()}`
         )
       ].join('\n\n')
     : `\n${title}\n${pageLines(page, '  ')}${link}${about}\n  ${snippet}`
@@ -79,7 +84,7 @@ function searchText(result: GitWikiSearchResult): string {
     ...wikiSearchMethodLine(result),
     ...leftOutLines(result.leftOut),
     ...(hits.length > 0
-      ? [MATERIAL, ...hits.map(hitText)]
+      ? [MATERIAL, ...(hits.every(({ docId }) => docId) ? [] : [NO_NUMBER]), ...hits.map(hitText)]
       : titles.length > 0
         ? [`No page matches. Try other words from these page titles: ${titles.join(', ')}`]
         : ['No page of the registered wikis is downloaded, so there is nothing to search.'])
@@ -102,19 +107,22 @@ function restLines({ cut, total, headings }: GitWikiRest, nextOffset: number): s
 }
 
 function pageText(page: string, result: GitWikiPageResult): string {
-  const { title, ref, docId = `"${ref}"`, text, nextOffset, rest, leftOut, place } = result
+  const { title, ref, docId, text, nextOffset, rest, leftOut, place } = result
   const body = [
     MATERIAL,
     `Page: ${title} (${ref})`,
+    ...(docId ? [] : [NO_NUMBER]),
     '',
     text,
     ...(nextOffset === undefined
       ? []
-      : [
-          ...(rest ? restLines(rest, nextOffset) : []),
-          '',
-          `[More follows. Read on with: wiki read ${docId} --offset ${nextOffset}]`
-        ]),
+      : !docId
+        ? ['', `[뒤에 내용이 더 있다: ${nextOffset}자부터]`]
+        : [
+            ...(rest ? restLines(rest, nextOffset) : []),
+            '',
+            `[More follows. Read on with: wiki read ${docId} --offset ${nextOffset}]`
+          ]),
     ...(leftOut ? ['', `[${leftOutLines([leftOut])[0]}]`] : [])
   ].join('\n')
   const citation =
