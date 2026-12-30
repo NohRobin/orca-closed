@@ -1,5 +1,6 @@
 // Cuts a wiki page where its headings are. The parts join back into the exact page, so an offset in
 // one is an offset `wiki read` takes, and a heading inside a code block cuts nothing.
+import type { GitWikiRest } from '../../../shared/git-sources/git-wiki'
 import { splitHeadingId, wikiTextLines } from '../../../shared/git-sources/wiki-shown-text'
 
 export type WikiSection = {
@@ -22,13 +23,17 @@ const headingText = (line: string): string =>
     .replaceAll('`', '')
     .trim()
 
+export function wikiHeadings(text: string): GitWikiRest['headings'] {
+  return wikiTextLines(text)
+    .filter(({ line, code }) => !code && HEADING.test(line))
+    .map(({ line, at }) => ({ heading: headingText(line), level: line.search(/\s/), offset: at }))
+}
+
 function headingSections(text: string): WikiSection[] {
   const sections: WikiSection[] = [{ heading: '', start: 0, end: text.length }]
-  for (const { line, at, code } of wikiTextLines(text)) {
-    if (!code && HEADING.test(line)) {
-      sections.at(-1)!.end = at
-      sections.push({ heading: headingText(line), start: at, end: text.length })
-    }
+  for (const { heading, offset } of wikiHeadings(text)) {
+    sections.at(-1)!.end = offset
+    sections.push({ heading, start: offset, end: text.length })
   }
   return sections
 }

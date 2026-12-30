@@ -13,6 +13,10 @@ export type GitWikiHit = {
   /** What `orca wiki read` takes: the wiki's name and the page's file. */
   ref: string
   title: string
+  /** What the page calls itself, and what its front matter says of it; absent from an older host. */
+  heading?: string
+  summary?: string
+  tags?: string[]
   snippet: string
   /** From a search by meaning, the closest one always, and then in the order of closeness. */
   sections?: GitWikiHitSection[]
@@ -53,6 +57,15 @@ export type GitWikiSearchResult = {
   leftOut?: GitWikiLeftOut[]
 }
 
+/** The headings after the part that was read, so the rest needn't be read to know what's in it. */
+export type GitWikiRest = {
+  /** The heading whose part was cut and goes on at `nextOffset`. */
+  cut?: string
+  /** All of them; `headings` leaves out the deepest, then the last, when there are many. */
+  total: number
+  headings: { heading: string; level: number; offset: number }[]
+}
+
 export type GitWikiPageResult = {
   /** Older hosts return only the human-readable ref. */
   place?: Pick<GitWikiPlace, 'id' | 'path'>
@@ -63,6 +76,8 @@ export type GitWikiPageResult = {
   offset: number
   /** Where to go on reading; absent at the end. */
   nextOffset?: number
+  /** With `nextOffset`; absent from an older host. */
+  rest?: GitWikiRest
   /** Of the page's own wiki. */
   leftOut?: GitWikiLeftOut
 }

@@ -591,3 +591,43 @@ describe.runIf(process.platform === 'win32')('an index file another program hold
     await released
   }, 60_000)
 })
+
+it('keeps the vectors of pages with front matter, which only the search by keywords reads', async () => {
+  await register({
+    안내: '---\ntitle: 출장\nsummary: 정산 방법\ntags: [여비]\n---\n# 안내\n14일 안에 낸다.\n'
+  })
+  await saveWikiSearch(model())
+  await settled()
+  // As closed.10 embedded it: a changed input would make every PC index its wikis again.
+  expect(documents()).toEqual([`d: 안내\n# 안내\n14일 안에 낸다.\n`])
+  const about = { title: '안내', heading: '안내', summary: '정산 방법', tags: ['여비'] }
+  expect(await searchGitWikis('여비')).toMatchObject({ method: 'semantic', hits: [about] })
+  await clearWikiSearch()
+  expect(await searchGitWikis('여비')).toMatchObject({ method: 'keyword', hits: [about] })
+})
+
+it('names the headings after a cut, and where each can be read', async () => {
+  const filler = `${'가'.repeat(99)}\n`
+  const parts = Array.from({ length: 20 }, (_, at) => `### 세부 ${at}\n${filler}`).join('')
+  const text = `# 처음\n${filler.repeat(60)}## 하나\n\`\`\`\n# 코드\n\`\`\`\n${parts}## 둘\n${filler}`
+  await register({ 긴글: text })
+  const { nextOffset, rest } = await readGitWikiPage('긴글', 0)
+  expect([nextOffset, rest!.cut, rest!.total]).toEqual([6000, '처음', 22])
+  expect(rest!.headings.map(({ heading }) => heading)).toEqual([
+    '하나',
+    ...Array.from({ length: 10 }, (_, at) => `세부 ${at}`),
+    '둘'
+  ])
+  for (const { heading, level, offset } of rest!.headings) {
+    const { text: from } = await readGitWikiPage('긴글', offset)
+    expect(from.startsWith(`${'#'.repeat(level)} ${heading}\n`)).toBe(true)
+  }
+  expect((await readGitWikiPage('긴글', 6000)).rest).toBeUndefined()
+})
+
+it('reads a page by the name a search shows, unless two pages share it', async () => {
+  await register({ a: '# 안내\n주차', b: '# 안내\n식당', c: '# 기준\n배포', 기준: '# 회의실' })
+  expect((await readGitWikiPage('회의실', 0)).ref).toBe('team/agents:기준.md')
+  expect((await readGitWikiPage('기준', 0)).ref).toBe('team/agents:기준.md')
+  await expect(readGitWikiPage('안내', 0)).rejects.toThrow('"team/agents:a.md", "team/agents:b.md"')
+})

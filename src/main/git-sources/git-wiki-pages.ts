@@ -6,6 +6,8 @@ import type {
   GitSourceLeftOuts,
   GitSourceWikiChanges
 } from '../../shared/git-sources/git-sources'
+import type { GitWikiHit } from '../../shared/git-sources/git-wiki'
+import { wikiFrontMatter, type WikiFrontMatter } from '../../shared/git-sources/wiki-front-matter'
 import { wikiHomeName, type WikiDocs } from '../../shared/git-sources/wiki-links'
 import { wikiPageHeading, wikiShownText } from '../../shared/git-sources/wiki-shown-text'
 import { writeSkillStateFile } from '../skills/transaction-state/skill-install-provenance'
@@ -32,17 +34,44 @@ export type GitWikiPage = {
   source?: string
   /** What the page calls itself. */
   heading?: string
+  /** What its front matter says of it; the vectors of a search by meaning don't hold this. */
+  about?: WikiFrontMatter
 }
 
 function readPage({ path, title, text: source }: GitWikiPage): GitWikiPage {
   const text = wikiShownText(source)
   const heading = wikiPageHeading(source, text)
+  const about = wikiFrontMatter(source)
   return {
     path,
     title,
     text,
     ...(text === source ? {} : { source }),
-    ...(heading ? { heading } : {})
+    ...(heading ? { heading } : {}),
+    ...(Object.keys(about).length > 0 ? { about } : {})
+  }
+}
+
+const MAX_SHOWN_SUMMARY = 200
+const MAX_SHOWN_TAGS = 8
+
+/** What a search shows of a found page, however it was found. */
+export function gitWikiHitPage({
+  title,
+  heading,
+  about
+}: GitWikiPage): Pick<GitWikiHit, 'title' | 'heading' | 'summary' | 'tags'> {
+  const summary = about?.summary ?? about?.description
+  return {
+    title,
+    ...(heading ? { heading } : {}),
+    ...(summary
+      ? {
+          summary:
+            summary.length > MAX_SHOWN_SUMMARY ? `${summary.slice(0, MAX_SHOWN_SUMMARY)}…` : summary
+        }
+      : {}),
+    ...(about?.tags ? { tags: about.tags.slice(0, MAX_SHOWN_TAGS) } : {})
   }
 }
 

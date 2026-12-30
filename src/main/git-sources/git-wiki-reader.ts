@@ -2,12 +2,14 @@
 // meaning asks the model server about the question alone.
 import {
   GIT_WIKI_READ_CHARS,
+  wikiPageName,
   type GitWikiHit,
   type GitWikiLeftOut,
   type GitWikiListed,
   type GitWikiPageResult,
   type GitWikiPageView,
   type GitWikiPlace,
+  type GitWikiRest,
   type GitWikiSearchResult,
   type WikiImagePart
 } from '../../shared/git-sources/git-wiki'
@@ -17,9 +19,14 @@ import { GitSourceError } from './git-source-error'
 import { gitSnapshotFolder, readGitSources } from './git-source-store'
 import { readGitWikiDownload, wikiPageSource, type GitWikiPage } from './git-wiki-pages'
 import { keywordMatch, searchGitWiki, type SearchablePage } from './git-wiki-search'
+import { wikiHeadings } from './wiki-search/wiki-sections'
 import { searchWikisByMeaning } from './wiki-search/wiki-semantic-search'
 
 const MAX_TITLES = 30
+const MAX_REST_HEADINGS = 12
+const MAX_HEADING_CHARS = 60
+
+const MAX_NAMED_REFS = 5
 
 type DownloadedWiki = {
   id: string
@@ -102,7 +109,7 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
     return { method: 'semantic', hits: placed(found), titles: [], ...incomplete }
   }
   const hits = searchGitWiki(pages, query)
-  const titles = hits.length > 0 ? [] : pages.slice(0, MAX_TITLES).map(({ title }) => title)
+  const titles = hits.length > 0 ? [] : pages.slice(0, MAX_TITLES).map(wikiPageName)
   return {
     method: 'keyword',
     ...(Array.isArray(found) ? {} : { reason: found }),
@@ -115,6 +122,24 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
 const exact = (text: string): string => text.normalize('NFC').trim()
 const comparable = (text: string): string => exact(text).toLowerCase()
 
+/** The shallowest headings after `end` first: they tell the most of the rest of the page. */
+function restOf(text: string, end: number): GitWikiRest {
+  const headings = wikiHeadings(text)
+    .filter(({ heading }) => heading)
+    .map((one) => ({ ...one, heading: one.heading.slice(0, MAX_HEADING_CHARS).trimEnd() }))
+  const next = headings.findIndex(({ offset }) => offset >= end)
+  const left = next === -1 ? [] : headings.slice(next)
+  const cut = (next === -1 ? headings : headings.slice(0, next)).at(-1)
+  return {
+    ...(cut && left[0]?.offset !== end ? { cut: cut.heading } : {}),
+    total: left.length,
+    headings: left
+      .toSorted((a, b) => a.level - b.level || a.offset - b.offset)
+      .slice(0, MAX_REST_HEADINGS)
+      .toSorted((a, b) => a.offset - b.offset)
+  }
+}
+
 export async function readGitWikiPage(name: string, offset: number): Promise<GitWikiPageResult> {
   const wikis = await allWikis()
   const pages = searchable(wikis)
@@ -122,7 +147,19 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     pages.find(({ ref }) => form(ref) === form(name)) ??
     pages.find(({ title, path }) => [title, path].some((own) => form(own) === form(name)))
   // Git can hold `Guide.md` beside `guide.md`.
-  const page = named(exact) ?? named(comparable)
+  const byFile = named(exact) ?? named(comparable)
+  // A search shows what pages call themselves, which two of them can share.
+  const byHeading = byFile
+    ? []
+    : pages.filter(({ heading }) => heading && comparable(heading) === comparable(name))
+  if (byHeading.length > 1) {
+    const refs = byHeading.slice(0, MAX_NAMED_REFS).map(({ ref }) => `"${ref}"`)
+    throw new GitSourceError(
+      'failed',
+      `${byHeading.length} wiki pages are named "${name}". Read one by its ref: ${refs.join(', ')}`
+    )
+  }
+  const page = byFile ?? byHeading[0]
   if (!page) {
     const leftOut = wikis.reduce((sum, wiki) => sum + (wiki.leftOut?.pages ?? 0), 0)
     throw new GitSourceError(
@@ -140,7 +177,7 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     ...(page.heading ? { heading: page.heading } : {}),
     text: source.slice(offset, end),
     offset,
-    ...(end < source.length ? { nextOffset: end } : {}),
+    ...(end < source.length ? { nextOffset: end, rest: restOf(page.text, end) } : {}),
     ...(leftOut ? { leftOut } : {})
   }
 }

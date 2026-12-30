@@ -1,6 +1,6 @@
 // Finds the few wiki pages a question is about, so an agent never has to load the whole wiki.
 import type { GitWikiHit, GitWikiHitSection } from '../../shared/git-sources/git-wiki'
-import type { GitWikiPage } from './git-wiki-pages'
+import { gitWikiHitPage, type GitWikiPage } from './git-wiki-pages'
 import { wikiSections } from './wiki-search/wiki-sections'
 
 export type SearchablePage = GitWikiPage & { ref: string }
@@ -11,6 +11,8 @@ const SNIPPET_CHARS = 160
 const MATCH_CHARS = 400
 const TITLE_WEIGHT = 8
 const HEADING_WEIGHT = 3
+// A summary or a tag names a topic of the page, as one of its headings does.
+const ABOUT_WEIGHT = HEADING_WEIGHT
 const MAX_BODY_SCORE = 4
 const HANGUL = /[가-힣]$/
 // A word's stem is part of every form the wiki writes it in (`배포`, `배포는`, `배포를`).
@@ -35,7 +37,16 @@ function occurrences(text: string, term: string): number {
   return count
 }
 
-type Indexed = { page: SearchablePage; title: string; headings: string; body: string }
+type Indexed = {
+  page: SearchablePage
+  title: string
+  about: string
+  headings: string
+  body: string
+}
+
+const holds = ({ title, about, body }: Indexed, term: string): boolean =>
+  title.includes(term) || about.includes(term) || body.includes(term)
 
 /** The term as the wiki has it: without its particle, then up to two letters shorter (`신청하려면`). */
 function termInPages(term: string, pages: readonly Indexed[]): string | null {
@@ -43,9 +54,7 @@ function termInPages(term: string, pages: readonly Indexed[]): string | null {
   const forms = HANGUL.test(stem) ? [stem, stem.slice(0, -1), stem.slice(0, -2)] : [stem]
   return (
     forms.find(
-      (form) =>
-        (form === stem || form.length > 1) &&
-        pages.some(({ title, body }) => title.includes(form) || body.includes(form))
+      (form) => (form === stem || form.length > 1) && pages.some((page) => holds(page, form))
     ) ?? null
   )
 }
@@ -62,7 +71,14 @@ function snippetOf(page: SearchablePage, terms: readonly string[]): string {
 const indexedPage = (page: SearchablePage): Indexed => {
   const body = folded(page.text)
   const headings = body.split('\n').filter((line) => /^#{1,6}\s/.test(line))
-  return { page, title: folded(page.title), headings: headings.join('\n'), body }
+  const { title = '', summary = '', description = '', tags = [] } = page.about ?? {}
+  return {
+    page,
+    title: folded(`${page.title}\n${title}`),
+    about: folded([summary, description, ...tags].join('\n')),
+    headings: headings.join('\n'),
+    body
+  }
 }
 
 export function searchGitWiki(pages: readonly SearchablePage[], query: string): GitWikiHit[] {
@@ -70,13 +86,11 @@ export function searchGitWiki(pages: readonly SearchablePage[], query: string): 
   const terms = termsOf(query).flatMap((term) => termInPages(term, indexed) ?? [])
   const weights = new Map(
     terms.map((term) => {
-      const holding = indexed.filter(
-        ({ title, body }) => title.includes(term) || body.includes(term)
-      )
+      const holding = indexed.filter((page) => holds(page, term))
       return [term, Math.log(1 + indexed.length / holding.length)]
     })
   )
-  const scored = indexed.map(({ page, title, headings, body }) => ({
+  const scored = indexed.map(({ page, title, about, headings, body }) => ({
     page,
     score: terms.reduce(
       (sum, term) =>
@@ -84,6 +98,7 @@ export function searchGitWiki(pages: readonly SearchablePage[], query: string): 
         weights.get(term)! *
           ((title.includes(term) ? TITLE_WEIGHT : 0) +
             (headings.includes(term) ? HEADING_WEIGHT : 0) +
+            (about.includes(term) ? ABOUT_WEIGHT : 0) +
             Math.min(MAX_BODY_SCORE, Math.log2(1 + occurrences(body, term)))),
       0
     )
@@ -92,7 +107,11 @@ export function searchGitWiki(pages: readonly SearchablePage[], query: string): 
     .filter(({ score }) => score > 0)
     .sort((left, right) => right.score - left.score || (left.page.ref < right.page.ref ? -1 : 1))
     .slice(0, MAX_HITS)
-    .map(({ page }) => ({ ref: page.ref, title: page.title, snippet: snippetOf(page, terms) }))
+    .map(({ page }) => ({
+      ref: page.ref,
+      ...gitWikiHitPage(page),
+      snippet: snippetOf(page, terms)
+    }))
 }
 
 /** The section of a found page that holds most of the question's words, from its first such line. */
@@ -123,6 +142,8 @@ export function keywordMatch(page: GitWikiPage, query: string): GitWikiHitSectio
   const text = lines
     .slice(found === -1 ? firstLine : found)
     .join('\n')
+    // Hidden front matter is blanks here.
+    .trimStart()
     .slice(0, MATCH_CHARS)
   return { heading: best.heading, offset: best.offset, text }
 }
