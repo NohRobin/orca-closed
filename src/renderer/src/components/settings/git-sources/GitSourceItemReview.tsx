@@ -1,22 +1,16 @@
 // One item of the review dialog: what it is, and every line it would change.
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { ChevronRight, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { gitSourceFailure, reviewGitSourceItem } from '@/runtime/git-sources/git-sources-client'
 import type {
   GitSourceFileReview,
   GitSourceItem
 } from '../../../../../shared/git-sources/git-sources'
-import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import {
-  gitSourceChangeText,
-  gitSourceErrorText,
-  gitSourceKindText,
-  gitSourceMissingEnvText
-} from './git-source-words'
+import { gitSourceChangeText, gitSourceKindText, gitSourceMissingEnvText } from './git-source-words'
+import type { GitSourceItemDetail } from './use-git-source-item-details'
 
 const LINE_CLASS = {
   context: '',
@@ -87,57 +81,29 @@ export function GitSourceFileLines({ file }: { file: GitSourceFileReview }): Rea
 }
 
 export function GitSourceItemReview({
-  target,
-  sourceId,
   item,
+  detail,
   checked,
+  changed,
   initiallyOpen,
   disabled,
-  onCheckedChange,
-  onStale
+  onCheckedChange
 }: {
-  target: RuntimeClientTarget
-  sourceId: string
   item: GitSourceItem
+  /** Absent while it's being read. */
+  detail: GitSourceItemDetail | undefined
   checked: boolean
+  /** Not what the user saw when the review opened. */
+  changed: boolean
   initiallyOpen: boolean
   disabled: boolean
   onCheckedChange: (checked: boolean) => void
-  /** The content is no longer the one listed, so the list must be read again. */
-  onStale: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const missing = gitSourceMissingEnvText(item, t)
   const [open, setOpen] = useState(initiallyOpen)
-  const [files, setFiles] = useState<GitSourceFileReview[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open || files) {
-      return
-    }
-    let cancelled = false
-    reviewGitSourceItem(target, sourceId, item).then(
-      (review) => {
-        if (cancelled) {
-          return
-        }
-        if (review.token === item.token) {
-          setFiles(review.files)
-        } else {
-          onStale()
-        }
-      },
-      (caught: unknown) => {
-        if (!cancelled) {
-          setError(gitSourceErrorText(gitSourceFailure(caught), t))
-        }
-      }
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [files, item, onStale, open, sourceId, t, target])
+  const error = detail && 'error' in detail ? detail.error : null
+  const expanded = open || error !== null
 
   return (
     <div className="space-y-2 border-t border-border py-3 first:border-t-0">
@@ -145,7 +111,7 @@ export function GitSourceItemReview({
         <Checkbox
           className="mt-0.5"
           checked={checked}
-          disabled={disabled}
+          disabled={disabled || error !== null}
           aria-label={t('settings.gitSources.review.include', 'Include {{name}}', {
             name: item.name
           })}
@@ -153,7 +119,7 @@ export function GitSourceItemReview({
         />
         <button
           type="button"
-          aria-expanded={open}
+          aria-expanded={expanded}
           className="flex min-w-0 flex-1 items-start gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           onClick={() => setOpen((current) => !current)}
         >
@@ -166,6 +132,11 @@ export function GitSourceItemReview({
               <span className="text-xs font-normal text-muted-foreground">
                 {gitSourceKindText(item.kind, t)}
               </span>
+              {changed ? (
+                <span className="text-xs font-normal text-status-warning-text">
+                  {t('settings.gitSources.review.changed', 'Changed since you opened this')}
+                </span>
+              ) : null}
             </span>
             {item.detail ? (
               <span className="mt-0.5 block text-xs break-words text-muted-foreground">
@@ -180,19 +151,23 @@ export function GitSourceItemReview({
             aria-hidden
             className={cn(
               'mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform',
-              open && 'rotate-90'
+              expanded && 'rotate-90'
             )}
           />
         </button>
       </div>
-      {open ? (
+      {expanded ? (
         <div className="space-y-2 pl-7">
           {error ? (
             <p className="text-xs text-destructive" role="alert">
-              {error}
+              {t(
+                'settings.gitSources.review.unread',
+                '{{reason}} It can’t be applied without being read. Close this and open it again to retry.',
+                { reason: error }
+              )}
             </p>
-          ) : files ? (
-            files.map((file) => <GitSourceFileLines key={file.path} file={file} />)
+          ) : detail && 'files' in detail ? (
+            detail.files.map((file) => <GitSourceFileLines key={file.path} file={file} />)
           ) : (
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           )}

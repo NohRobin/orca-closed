@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { GitSourceReviewDialog } from '@/components/settings/git-sources/GitSourceReviewDialog'
@@ -7,6 +7,7 @@ import {
   gitSourcePendingText,
   isPendingGitSourceItem
 } from '@/components/settings/git-sources/git-source-words'
+import { useGitSourceReview } from '@/components/settings/git-sources/use-git-source-review'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { SKILLS_PAGE_COLUMN } from '../catalog/skills-page-column'
@@ -19,12 +20,11 @@ export function TeamRepositoriesBand({
   team: TeamSkillChanges
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [reviewing, setReviewing] = useState<string | null>(null)
   const { target, sources, error, busy, refreshing, checked, hidden } = team
+  const { reviewed, openReview, endReview } = useGitSourceReview(target, sources)
   if (!target) {
     return null
   }
-  const reviewed = sources?.find(({ id }) => id === reviewing)
   const rows = (sources ?? []).filter(
     ({ items, repository }) => repository.error || items.some(isPendingGitSourceItem)
   )
@@ -45,7 +45,8 @@ export function TeamRepositoriesBand({
             <ul className="min-w-0 flex-1 space-y-1.5 text-xs text-muted-foreground">
               {error ? <li className="text-destructive">{error}</li> : null}
               {outcome ? <li className="leading-6">{outcome}</li> : null}
-              {rows.map(({ id, name, items, repository }) => {
+              {rows.map((source) => {
+                const { id, name, items, repository } = source
                 const pending = gitSourcePendingText(items, t)
                 return (
                   <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -71,7 +72,7 @@ export function TeamRepositoriesBand({
                           'Review changes from {{name}}',
                           { name }
                         )}
-                        onClick={() => setReviewing(id)}
+                        onClick={() => openReview(source)}
                       >
                         {t('settings.gitSources.pending.review', 'Review changes')}
                       </Button>
@@ -92,14 +93,14 @@ export function TeamRepositoriesBand({
           </div>
         </div>
       ) : null}
-      {reviewed?.items.some(isPendingGitSourceItem) ? (
+      {reviewed ? (
         <GitSourceReviewDialog
           target={target}
           source={reviewed}
           busy={busy.has(reviewed.id)}
-          onApply={(items) => void team.apply(reviewed.id, items, () => setReviewing(null))}
-          onStale={() => void team.load()}
-          onClose={() => setReviewing(null)}
+          onApply={(items) => void team.apply(reviewed.id, items, endReview)}
+          onStale={team.load}
+          onClose={endReview}
         />
       ) : null}
     </>

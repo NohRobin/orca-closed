@@ -3152,7 +3152,10 @@
         "fileChanged": "Changed file",
         "binary": "This isn’t a text file, so it can’t be shown.",
         "truncated": "This file is long, so only its start is shown. Read the rest in the repository before you approve it.",
-        "include": "Include {{name}}"
+        "include": "Include {{name}}",
+        "changed": "Changed since you opened this",
+        "unread": "{{reason}} It can’t be applied without being read. Close this and open it again to retry.",
+        "ended": "The repository or its changes are no longer the ones you opened, so the review was closed. Review them again."
       },
       "cancel": "Cancel",
       "remove": {

@@ -14,6 +14,7 @@ import type { GitSourceItem, GitSourceView } from '../../../../../shared/git-sou
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { GitSourceItemReview } from './GitSourceItemReview'
 import { isPendingGitSourceItem } from './git-source-words'
+import { useGitSourceItemDetails } from './use-git-source-item-details'
 
 const OPEN_ITEM_LIMIT = 5
 
@@ -29,14 +30,22 @@ export function GitSourceReviewDialog({
   source: GitSourceView
   busy: boolean
   onApply: (items: GitSourceItem[]) => void
-  onStale: () => void
+  onStale: () => unknown
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const pending = source.items.filter(isPendingGitSourceItem)
-  // By token, so an item whose content changed is asked about again.
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set())
-  const chosen = pending.filter(({ token }) => !excluded.has(token))
+  // By token, so what appears or changes while this is open waits for the user to include it.
+  const [shownFirst] = useState<ReadonlySet<string>>(
+    () => new Set(pending.map(({ token }) => token))
+  )
+  const [included, setIncluded] = useState(shownFirst)
+  const details = useGitSourceItemDetails(target, source.id, pending, onStale)
+  const chosen = pending.filter(({ token }) => {
+    const detail = details.get(token)
+    return included.has(token) && !(detail && 'error' in detail)
+  })
+  const unread = chosen.some(({ token }) => !details.has(token))
   return (
     <Dialog open onOpenChange={(open) => (open || busy ? undefined : onClose())}>
       <DialogContent className="flex max-h-[calc(100vh-4rem)] flex-col sm:max-w-3xl">
@@ -57,20 +66,19 @@ export function GitSourceReviewDialog({
           {pending.map((item) => (
             <GitSourceItemReview
               key={item.token}
-              target={target}
-              sourceId={source.id}
               item={item}
-              checked={!excluded.has(item.token)}
+              detail={details.get(item.token)}
+              checked={chosen.includes(item)}
+              changed={!shownFirst.has(item.token)}
               initiallyOpen={pending.length <= OPEN_ITEM_LIMIT}
               disabled={busy}
-              onStale={onStale}
               onCheckedChange={(checked) =>
-                setExcluded((current) => {
+                setIncluded((current) => {
                   const next = new Set(current)
                   if (checked) {
-                    next.delete(item.token)
-                  } else {
                     next.add(item.token)
+                  } else {
+                    next.delete(item.token)
                   }
                   return next
                 })
@@ -82,7 +90,7 @@ export function GitSourceReviewDialog({
           <Button variant="outline" disabled={busy} onClick={onClose}>
             {t('settings.gitSources.cancel', 'Cancel')}
           </Button>
-          <Button disabled={busy || chosen.length === 0} onClick={() => onApply(chosen)}>
+          <Button disabled={busy || unread || chosen.length === 0} onClick={() => onApply(chosen)}>
             {busy ? <Loader2 className="animate-spin" /> : null}
             {t('settings.gitSources.review.apply', 'Apply {{count}} selected', {
               count: chosen.length

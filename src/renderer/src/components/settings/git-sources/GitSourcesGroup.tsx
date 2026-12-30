@@ -17,6 +17,7 @@ import { GitSourceReviewDialog } from './GitSourceReviewDialog'
 import { GitSourceRow } from './GitSourceRow'
 import { WikiSearchGroup } from './WikiSearchGroup'
 import { isPendingGitSourceItem } from './git-source-words'
+import { useGitSourceReview } from './use-git-source-review'
 import { useGitSources } from './use-git-sources'
 
 /** Stands beside the source ids that are busy. */
@@ -33,7 +34,7 @@ export function GitSourcesGroup({
   const { sources, removedDefaults, error, unsupported, busy, load, show, run, refresh, apply } =
     useGitSources(target)
   const [adding, setAdding] = useState(false)
-  const [reviewing, setReviewing] = useState<string | null>(null)
+  const { reviewed, openReview, endReview } = useGitSourceReview(target, sources)
 
   if (unsupported) {
     return null
@@ -64,7 +65,6 @@ export function GitSourcesGroup({
       await load()
     })
 
-  const reviewed = sources?.find(({ id }) => id === reviewing)
   return (
     <>
       <SettingsGroup
@@ -107,7 +107,7 @@ export function GitSourcesGroup({
             source={source}
             busy={busy.has(source.id)}
             onRefresh={() => void refresh(source.id)}
-            onReview={() => setReviewing(source.id)}
+            onReview={() => openReview(source)}
             onRemove={() => void remove(source)}
           />
         ))}
@@ -144,18 +144,20 @@ export function GitSourcesGroup({
           onAdded={(source) => {
             setAdding(false)
             show(source)
-            setReviewing(source.items.some(isPendingGitSourceItem) ? source.id : null)
+            if (source.items.some(isPendingGitSourceItem)) {
+              openReview(source)
+            }
           }}
         />
       ) : null}
-      {reviewed && reviewed.items.some(isPendingGitSourceItem) ? (
+      {reviewed ? (
         <GitSourceReviewDialog
           target={target}
           source={reviewed}
           busy={busy.has(reviewed.id)}
-          onApply={(items) => void apply(reviewed.id, items, () => setReviewing(null))}
-          onStale={() => void load()}
-          onClose={() => setReviewing(null)}
+          onApply={(items) => void apply(reviewed.id, items, endReview)}
+          onStale={load}
+          onClose={endReview}
         />
       ) : null}
     </>
