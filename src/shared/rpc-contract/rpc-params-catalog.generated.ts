@@ -226,6 +226,7 @@ import {
   BotToolsSetHostMcpServers
 } from './bots-tools-params'
 import { BotWorkForget, BotWorkList } from './bots-work-params'
+import { BrowserCdpLabAction } from './browser/browser-cdp-lab-params'
 import {
   AudioMuted,
   CertificateProceed,
@@ -1324,6 +1325,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.storage.session.get': StorageKey,
   'browser.storage.session.set': StorageKeyValue,
   'browser.tabAnnotations': BrowserTarget,
+  'browser.tabCdp': BrowserCdpLabAction,
   'browser.tabClose': TabClose,
   'browser.tabCreate': BrowserTabCreateParams,
   'browser.tabCurrent': TabCurrent,

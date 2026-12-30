@@ -3037,6 +3037,18 @@
       "upgradedToMultiRepoSessionRekeyWarning": "Upgraded \"{{name}}\" to a Multi-Repo Project, but existing chats could not be re-linked yet. Restart Orca to finish linking them."
     },
     "experimental": {
+      "browserCdpLab": {
+        "title": "Direct browser connection (lab)",
+        "description": "Agents work a test tab directly, without Orca's checks, which is faster. It only works with development servers on this computer (localhost, 127.0.0.1), and is off again each time Orca starts.",
+        "lostProtections": "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. What is typed in a password box stays hidden from agents. Do not sign in with a work account.",
+        "on": "On. Agents can connect to tabs opened with the \"Direct connection lab\" profile. Turning it off disconnects them at once and deletes what those tabs stored.",
+        "failed": "The lab could not be changed. Restart Orca and try again.",
+        "kw": {
+          "browser": "browser",
+          "lab": "lab",
+          "direct": "direct connection"
+        }
+      },
       "bunAotRuntime": {
         "title": "Bun AOT runtime",
         "description": "Download a native runtime for faster startup and lower memory use.",

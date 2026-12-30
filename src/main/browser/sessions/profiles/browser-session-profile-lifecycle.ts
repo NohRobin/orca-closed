@@ -1,5 +1,6 @@
 import { session } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { isBrowserCdpLabPartition } from '../../../../shared/browser/runtime/browser-cdp-lab'
 import { isManagedBrowserProfileOf } from '../../../../shared/browser/profiles/browser-profile-scope'
 import { getOrcaProfileBrowserSessionPartition } from '../../../../shared/orca-profiles/orca-profiles'
 import type {
@@ -113,7 +114,8 @@ export async function deleteBrowserSessionProfile(
 ): Promise<boolean> {
   ctx.hydrateProfiles()
   const profile = ctx.profiles.get(profileId)
-  if (!profile || profile.scope === 'default') {
+  // Only its settings switch retires the lab profile.
+  if (!profile || profile.scope === 'default' || isBrowserCdpLabPartition(profile.partition)) {
     return false
   }
   const [stores, retirement] = await Promise.all([

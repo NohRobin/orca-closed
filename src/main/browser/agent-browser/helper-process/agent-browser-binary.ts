@@ -9,26 +9,21 @@ export function agentBrowserNativeName(): string {
   return getAgentBrowserBinaryName(platform(), arch())
 }
 
-export function resolveAgentBrowserBinary(): string {
+/** Where Orca ships its helper, in the order to try. */
+export function agentBrowserBinaryCandidates(): string[] {
   // resourcesPath preserves the case-sensitive macOS Resources path.
   const bundledResourcesPath =
     process.resourcesPath ??
     (process.platform === 'darwin'
       ? join(app.getPath('exe'), '..', '..', 'Resources')
       : join(app.getPath('exe'), '..', 'resources'))
-  const bundled = join(bundledResourcesPath, agentBrowserNativeName())
-  if (existsSync(bundled)) {
-    return bundled
-  }
+  return [
+    join(bundledResourcesPath, agentBrowserNativeName()),
+    // Bundling makes __dirname unreliable for locating development dependencies.
+    join(app.getAppPath(), ...agentBrowserDependencyBinaryPath(process.platform, arch()))
+  ]
+}
 
-  // Bundling makes __dirname unreliable for locating development dependencies.
-  const nmBin = join(
-    app.getAppPath(),
-    ...agentBrowserDependencyBinaryPath(process.platform, arch())
-  )
-  if (existsSync(nmBin)) {
-    return nmBin
-  }
-
-  return 'agent-browser'
+export function resolveAgentBrowserBinary(): string {
+  return agentBrowserBinaryCandidates().find((path) => existsSync(path)) ?? 'agent-browser'
 }

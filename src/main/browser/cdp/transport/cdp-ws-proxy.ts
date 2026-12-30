@@ -1,7 +1,10 @@
-import { WebSocketServer, type WebSocket } from 'ws'
-import { createServer, type Server } from 'node:http'
-import { randomBytes } from 'node:crypto'
+import type WebSocket from 'ws'
+import { CdpLoopbackServer } from './cdp-loopback-server'
 import type { WebContents } from 'electron'
+import {
+  refusesBrowserCdpLabCommand,
+  type BrowserCdpLabSocketPolicy
+} from '../lab/browser-cdp-lab-command-policy'
 import { CdpClientResponseWriter } from './cdp-client-response-writer'
 import { CdpSyntheticSessionRegistry } from './cdp-synthetic-session-registry'
 import { CdpTargetDiscovery } from './cdp-target-discovery'
@@ -13,7 +16,6 @@ import { CdpPageCaptureCommands } from '../commands/cdp-page-capture-commands'
 import type { CapturePaintHold } from '../debugger/guest-paint-hold'
 import type { AgentInputFocusGuard } from '../input/agent-input-focus-guard'
 import { CdpPageInputCommands, type ShowAgentPointer } from '../input/cdp-page-input-commands'
-import { admitCdpProxyRequest, verifyCdpProxyUpgrade } from './cdp-loopback-request-guard'
 import { parseCdpClientCommand } from './cdp-client-command'
 import { screenAgentCdpCommand } from './cdp-agent-storage-wipe-guard'
 import {
@@ -22,12 +24,9 @@ import {
 } from '../../routing/input-ownership/remote-cli-page-admission'
 
 export class CdpWsProxy {
-  private httpServer: Server | null = null
-  private wss: WebSocketServer | null = null
+  private readonly server: CdpLoopbackServer
   private client: WebSocket | null = null
   private detachClientListeners: (() => void) | null = null
-  private port = 0
-  private readonly token = randomBytes(32).toString('hex')
   private stopped = false
   private readonly responder = new CdpClientResponseWriter(() => this.client)
   private readonly sessions = new CdpSyntheticSessionRegistry()
@@ -38,17 +37,24 @@ export class CdpWsProxy {
   private readonly pageCapture: CdpPageCaptureCommands
   private readonly input: CdpPageInputCommands
   private pointAtNextResolvedNode = false
+  private labClaimed = false
   readonly elementCapture = new CdpElementCapture()
 
   constructor(
     private readonly webContents: WebContents,
     holdPaint: CapturePaintHold,
     guardFocus: AgentInputFocusGuard = async () => () => {},
-    showAgentPointer: ShowAgentPointer = async () => {}
+    showAgentPointer: ShowAgentPointer = async () => {},
+    private readonly labPolicy?: BrowserCdpLabSocketPolicy
   ) {
     this.discovery = new CdpTargetDiscovery(webContents, this.responder, this.sessions, () =>
       this.getEndpoint()
     )
+    this.server = new CdpLoopbackServer({
+      discovery: (path, response) => this.discovery.handleHttpRequest(path, response),
+      connect: (client) => this.connectClient(client),
+      canConnect: labPolicy?.canConnect
+    })
     this.debuggerChannel = new CdpDebuggerChannel(
       webContents,
       this.responder,
@@ -90,99 +96,70 @@ export class CdpWsProxy {
       await this.stop()
       throw new Error('CDP proxy has been stopped')
     }
-    return new Promise<string>((resolve, reject) => {
-      this.httpServer = createServer((req, res) => {
-        const admission = admitCdpProxyRequest(req, this.port, this.token)
-        if ('status' in admission) {
-          res.writeHead(admission.status)
-          res.end()
-          return
+    try {
+      return await this.server.start()
+    } catch (error) {
+      this.debuggerChannel.detachDebugger()
+      throw error
+    }
+  }
+
+  private connectClient(ws: WebSocket): void {
+    if (this.labPolicy?.canConnect() === false) {
+      ws.terminate()
+      return
+    }
+    this.closeClient()
+    this.client = ws
+    // Keep errors contained even after a replaced client's message listeners are detached.
+    ws.on('error', () => ws.terminate())
+    const onMessage = (data: WebSocket.RawData): void => {
+      runUnderRemoteCliPageAdmission(this.webContents.id, () =>
+        this.handleClientMessage(ws, data.toString())
+      )
+    }
+    const onClose = (): void => {
+      detach()
+      if (this.client === ws) {
+        this.clearClientState()
+        this.client = null
+        if (this.labClaimed) {
+          void this.stop()
         }
-        this.discovery.handleHttpRequest(admission.path, res)
-      })
-      this.wss = new WebSocketServer({
-        server: this.httpServer,
-        maxPayload: 100 * 1024 * 1024,
-        verifyClient: ({ req }, done) => verifyCdpProxyUpgrade(req, this.port, this.token, done)
-      })
-      const failStart = (error: Error): void => {
-        this.httpServer?.removeListener('error', onListenError)
-        this.wss?.close()
-        this.wss = null
-        this.httpServer?.close()
-        this.httpServer = null
-        // Failed startup has no caller-owned cleanup, so release the attached debugger here.
-        this.debuggerChannel.detachDebugger()
-        reject(error)
       }
-      const onListenError = (error: Error): void => {
-        failStart(error)
+    }
+    const detach = (): void => {
+      ws.off('message', onMessage)
+      ws.off('close', onClose)
+      if (this.detachClientListeners === detach) {
+        this.detachClientListeners = null
       }
-      this.wss.on('connection', (ws) => {
-        this.closeClient()
-        this.client = ws
-        // Keep errors contained even after a replaced client's message listeners are detached.
-        ws.on('error', () => ws.terminate())
-        const onMessage = (data: WebSocket.RawData): void => {
-          runUnderRemoteCliPageAdmission(this.webContents.id, () =>
-            this.handleClientMessage(ws, data.toString())
-          )
-        }
-        const onClose = (): void => {
-          detach()
-          if (this.client === ws) {
-            this.clearClientState()
-            this.client = null
-          }
-        }
-        const detach = (): void => {
-          ws.off('message', onMessage)
-          ws.off('close', onClose)
-          if (this.detachClientListeners === detach) {
-            this.detachClientListeners = null
-          }
-        }
-        this.detachClientListeners = detach
-        ws.on('message', onMessage)
-        ws.on('close', onClose)
-      })
-      this.httpServer.listen(0, '127.0.0.1', () => {
-        this.httpServer?.removeListener('error', onListenError)
-        const addr = this.httpServer!.address()
-        if (typeof addr === 'object' && addr) {
-          this.port = addr.port
-          resolve(this.getEndpoint())
-        } else {
-          failStart(new Error('Failed to bind proxy server'))
-        }
-      })
-      this.httpServer.once('error', onListenError)
-    })
+    }
+    this.detachClientListeners = detach
+    ws.on('message', onMessage)
+    ws.on('close', onClose)
   }
 
   async stop(): Promise<void> {
+    if (this.stopped) {
+      return
+    }
     this.stopped = true
+    this.labPolicy?.stopped()
     try {
       this.debuggerChannel.detachDebugger()
     } finally {
       this.closeClient()
-      if (this.wss) {
-        this.wss.close()
-        this.wss = null
-      }
-      if (this.httpServer) {
-        this.httpServer.close()
-        this.httpServer = null
-      }
+      this.server.stop()
     }
   }
 
   getPort(): number {
-    return this.port
+    return this.server.port
   }
 
   getEndpoint(): string {
-    return `ws://127.0.0.1:${this.port}/${this.token}`
+    return this.server.endpoint
   }
 
   private closeClient(): void {
@@ -194,7 +171,11 @@ export class CdpWsProxy {
     if (client) {
       this.responder.forgetClient(client)
     }
-    client?.close()
+    if (this.labPolicy) {
+      client?.terminate()
+    } else {
+      client?.close()
+    }
   }
 
   private clearClientState(): void {
@@ -240,10 +221,21 @@ export class CdpWsProxy {
     }
     const msg = { ...envelope.command, params: screened.params }
 
+    // agent-browser asks for the version on a connection of its own first, which uses nothing up.
+    if (this.labPolicy && !this.labClaimed && msg.method !== 'Browser.getVersion') {
+      this.labClaimed = true
+      this.labPolicy.connected()
+    }
+    const effectiveSessionId = this.sessions.resolveDebuggerSessionId(msg.sessionId)
+    if (
+      this.labPolicy &&
+      refusesBrowserCdpLabCommand(this.responder, client, clientId, msg, effectiveSessionId)
+    ) {
+      return
+    }
     if (this.discovery.handleCommand(client, clientId, msg)) {
       return
     }
-    const effectiveSessionId = this.sessions.resolveDebuggerSessionId(msg.sessionId)
     this.domFocusReplay.invalidateForMethod(msg.method, effectiveSessionId)
     // Acknowledge activation without taking the user's keyboard focus (#20595).
     if (msg.method === 'Page.bringToFront' || msg.method === 'Target.activateTarget') {

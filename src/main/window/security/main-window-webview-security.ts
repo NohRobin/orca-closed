@@ -1,3 +1,5 @@
+import { isBrowserCdpLabSession } from '../../browser/cdp/lab/browser-cdp-lab-session-policy'
+import { isBrowserCdpLabPartition } from '../../../shared/browser/runtime/browser-cdp-lab'
 import {
   admitBrowserPageAttach,
   isBrowserPageAttachMarker,
@@ -231,7 +233,9 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
     // Iframes need the passkey watch and framed extension pages; sandboxed, it only runs the preloads per frame.
     webPreferences.nodeIntegrationInSubFrames = !isDocPreviewAttach
     webPreferences.enableBlinkFeatures = ''
-    webPreferences.disableBlinkFeatures = ''
+    webPreferences.disableBlinkFeatures = isBrowserCdpLabPartition(partition)
+      ? 'FileSystemAccess,WebAuthentication'
+      : ''
     webPreferences.webSecurity = true
     webPreferences.allowRunningInsecureContent = false
     webPreferences.contextIsolation = true
@@ -286,7 +290,9 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
     // Proxies cannot block WebRTC UDP; enforce it per WebContents.
     enforceLocalSshWebRtcPolicyForGuest(guest)
     // Chromium copies the host's disable_non_proxied_udp into new webviews; restore default only for direct local profiles.
-    if (!routeGuest) {
+    if (isBrowserCdpLabSession(guest.session)) {
+      guest.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
+    } else if (!routeGuest) {
       syncLocalBrowserWebRtcPolicyForGuest(guest)
     }
     let domReadyFired = false

@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../../../shared/browser/runtime/browser-cdp-lab'
 import type { BrowserSessionProfile } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { ORCA_BROWSER_PARTITION } from '../../../../../shared/browser/browser-session-partition'
 import { getOrcaProfileBrowserDefaultPartition } from '../../../../../shared/orca-profiles/orca-profiles'
@@ -28,7 +29,11 @@ export function resolveBrowserPagePartition({
     return sessionPartition
   }
   // A deleted profile must not fall back to Default's cookie jar.
-  if (sessionProfileId && !sessionProfile && localProfiles) {
+  if (
+    sessionProfileId &&
+    !sessionProfile &&
+    (localProfiles || isBrowserCdpLabPartition(sessionProfileId))
+  ) {
     return unadmittedBrowserPartition(sessionProfileId)
   }
   return (

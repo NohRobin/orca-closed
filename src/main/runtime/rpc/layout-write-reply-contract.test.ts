@@ -381,6 +381,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'session.tabs.terminalShellChoices',
   'browser.tabList',
   'browser.tabShow',
+  'browser.tabCdp',
   'browser.tabCurrent',
   'browser.tabAnnotations',
   'browser.tabProfileShow',

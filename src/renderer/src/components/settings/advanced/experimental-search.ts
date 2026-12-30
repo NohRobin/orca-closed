@@ -134,6 +134,28 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
       appRail: getAppRailSearchEntry(),
       activityCenter: getActivityCenterSearchEntry(),
       ephemeralVms: getEphemeralVmsSearchEntry(),
+      browserCdpLab: {
+        title: translate(
+          'settings.experimental.browserCdpLab.title',
+          'Direct browser connection (lab)'
+        ),
+        description: translate(
+          'settings.experimental.browserCdpLab.description',
+          "Agents work a test tab directly, without Orca's checks, which is faster. It only works with development servers on this computer (localhost, 127.0.0.1), and is off again each time Orca starts."
+        ),
+        keywords: [
+          ...translateSearchKeyword(
+            'auto.components.settings.experimental.search.0d24759f14',
+            'experimental'
+          ),
+          ...translateSearchKeyword('settings.experimental.browserCdpLab.kw.browser', 'browser'),
+          ...translateSearchKeyword('settings.experimental.browserCdpLab.kw.lab', 'lab'),
+          ...translateSearchKeyword(
+            'settings.experimental.browserCdpLab.kw.direct',
+            'direct connection'
+          )
+        ]
+      },
       bunAotRuntime: {
         title: translate('settings.experimental.bunAotRuntime.title', 'Bun AOT runtime'),
         description: translate(

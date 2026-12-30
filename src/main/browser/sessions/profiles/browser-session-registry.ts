@@ -1,3 +1,4 @@
+import { partitionWithoutProfile } from '../../../../shared/browser/runtime/browser-cdp-lab'
 import { app, session } from 'electron'
 import { join } from 'node:path'
 import '../../../../shared/orca-profiles/constants'
@@ -86,13 +87,7 @@ class BrowserSessionRegistry {
   }
 
   private resetDefaultProfile(source: BrowserSessionProfile['source']): void {
-    this.profiles.set('default', {
-      id: 'default',
-      scope: 'default',
-      partition: this.defaultPartition,
-      label: 'Default',
-      source
-    })
+    this.profiles.setDefault(this.defaultPartition, source)
   }
 
   private get metadataPath(): string {
@@ -287,7 +282,8 @@ class BrowserSessionRegistry {
   }
 
   resolvePartition(profileId: string | null | undefined): string {
-    return this.resolveKnownPartition(profileId) ?? this.defaultPartition
+    const known = this.resolveKnownPartition(profileId)
+    return known ?? partitionWithoutProfile(profileId, this.defaultPartition)
   }
 
   resolveKnownPartition(profileId: string | null | undefined): string | null {
@@ -310,6 +306,12 @@ class BrowserSessionRegistry {
 
   clearRoutePartitionPolicies(partition: string): void {
     clearBrowserRoutePartitionPolicies(partition)
+  }
+
+  /** One that no file keeps; null removes it. */
+  setTransientProfile(profileId: string, profile: BrowserSessionProfile | null): void {
+    this.profiles.put(profileId, profile)
+    this.onProfilesChanged?.()
   }
 
   createProfile(

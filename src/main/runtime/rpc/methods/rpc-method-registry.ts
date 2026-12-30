@@ -42,6 +42,7 @@ import { MOBILE_PROJECT_SECTIONS_METHODS } from './mobile-delivery/mobile-projec
 import { ORCHESTRATION_METHODS } from './orchestration/orchestration'
 import { PAIRED_SERVER_ASKS_METHODS } from './paired-server-asks/paired-server-asks-methods'
 import { REFERENCE_METHODS } from './reference/reference'
+import { BROWSER_CDP_LAB_METHODS } from './browser/browser-cdp-lab-rpc'
 import { BROWSER_CORE_METHODS } from './browser/browser-core'
 import { BROWSER_IDENTITY_METHODS } from './browser/browser-identity-rpc'
 import { BROWSER_EXTRA_METHODS } from './browser/browser-extras'
@@ -148,6 +149,7 @@ const SERVICE_RPC_METHODS = [
   ...MOBILE_PROJECT_SECTIONS_METHODS,
   ...ORCHESTRATION_METHODS,
   ...BROWSER_CORE_METHODS,
+  ...BROWSER_CDP_LAB_METHODS,
   ...BROWSER_IDENTITY_METHODS,
   ...BROWSER_SCREENCAST_METHODS,
   ...BROWSER_GRAB_METHODS,

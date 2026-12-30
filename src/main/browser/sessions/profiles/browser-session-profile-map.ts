@@ -11,6 +11,18 @@ export class BrowserSessionProfileMap extends Map<string, BrowserSessionProfile>
     return super.set(id, profile)
   }
 
+  setDefault(partition: string, source: BrowserSessionProfile['source']): void {
+    this.set('default', { id: 'default', scope: 'default', partition, label: 'Default', source })
+  }
+
+  put(id: string, profile: BrowserSessionProfile | null): void {
+    if (profile) {
+      this.set(id, profile)
+    } else {
+      this.delete(id)
+    }
+  }
+
   override delete(id: string): boolean {
     this.idsByPartition = null
     this.idsBySession = null

@@ -1,3 +1,4 @@
+import { ipcRenderer } from 'electron'
 import { browserGuestRegistrationAndDownloadsApi } from './browser-bridge-guest-registration-and-downloads'
 import { browserSiteDisplayApi } from './browser-bridge-site-display'
 import { browserCookieImportApi } from './browser-bridge-cookie-import'
@@ -13,6 +14,8 @@ import { browserRemoteHostControlApi } from './browser-bridge-remote-host-contro
 import type { PreloadApi } from '../../api-types'
 
 export const browserApi = {
+  cdpLabStatus: () => ipcRenderer.invoke('browser:cdpLabStatus'),
+  setCdpLabEnabled: (enabled: boolean) => ipcRenderer.invoke('browser:cdpLabSetEnabled', enabled),
   ...browserGuestRegistrationAndDownloadsApi,
   ...browserSiteDisplayApi,
   ...browserPageInteractionAndSessionsApi,

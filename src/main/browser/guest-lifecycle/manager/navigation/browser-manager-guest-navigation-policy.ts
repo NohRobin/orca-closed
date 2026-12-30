@@ -31,6 +31,7 @@ import {
   remoteTabFaviconUrl
 } from '../../../../../shared/browser/browser-favicon-url'
 
+import { allowsBrowserCdpLabNavigation } from '../../../cdp/lab/browser-cdp-lab-session-policy'
 import { WindowPageRows } from '../window-page-rows'
 
 export abstract class BrowserManagerGuestNavigationPolicy extends BrowserManagerGuestPopupPolicy {
@@ -44,6 +45,10 @@ export abstract class BrowserManagerGuestNavigationPolicy extends BrowserManager
       url: string,
       isMainFrame: boolean
     ): boolean => {
+      if (!allowsBrowserCdpLabNavigation(guest.session, url)) {
+        event.preventDefault()
+        return false
+      }
       // Challenge resources use HTTP(S) blobs; opaque blobs remain blocked.
       if (url.startsWith('blob:https://') || url.startsWith('blob:http://')) {
         return true

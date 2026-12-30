@@ -23,6 +23,8 @@ import { isBrowserTabSplitDirection } from '../../shared/browser/workspaces/brow
 import { getBrowserWorktreeSelector } from '../workspace-selection/workspace-selector'
 import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
 
+import { browserCdpLabHandler } from './browser-cdp-lab'
+
 export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
   'open-url': async ({ flags, client, cwd, json }) => {
     const url = getRequiredStringFlag(flags, 'url')
@@ -51,6 +53,7 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
       })
     )
   },
+  'tab cdp': browserCdpLabHandler,
   'tab show': async ({ flags, client, cwd, json }) => {
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<BrowserTabShowResult>('browser.tabShow', target)

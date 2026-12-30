@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../shared/browser/runtime/browser-cdp-lab'
 import type { BrowserCookieImportResult } from '../../../shared/browser/workspaces/browser-workspace-types'
 import { browserCookieImportFailure } from '../../../shared/browser/cookies/browser-cookie-import-failure-copy'
 import { cookieImportSite } from '../../../shared/browser/cookies/cookie-import-sites'
@@ -16,6 +17,9 @@ export async function importCookiesFromBrowser(
   targetPartition: string,
   options: CookieImportOptions = {}
 ): Promise<BrowserCookieImportResult> {
+  if (isBrowserCdpLabPartition(targetPartition)) {
+    return { ok: false, reason: '직접 연결 실험실 프로필에는 쿠키를 가져올 수 없습니다.' }
+  }
   if (options.signal?.aborted) {
     return { ok: false, reason: 'Import was canceled.' }
   }
