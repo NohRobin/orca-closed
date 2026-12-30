@@ -1,7 +1,11 @@
 import type { HandlerContext } from '../dispatch/dispatch'
 
 // Guides wrap feature-specific text in these blocks so agents only learn features the host has on.
-export const GUIDE_HOST_CAPABILITIES = ['artifact-publishing', 'skill-publishing'] as const
+export const GUIDE_HOST_CAPABILITIES = [
+  'artifact-publishing',
+  'skill-publishing',
+  'browser-direct-lab'
+] as const
 export type GuideHostCapability = (typeof GUIDE_HOST_CAPABILITIES)[number]
 
 const HOST_CAPABILITY_BLOCK =
@@ -19,11 +23,30 @@ export function filterHostCapabilityBlocks(markdown: string, enabled: ReadonlySe
 
 type SharingSettings = { artifactSharingEnabled?: boolean; agentSkillSharingEnabled?: boolean }
 
+async function isBrowserDirectLabOn(ctx: HandlerContext): Promise<boolean> {
+  if (process.env.ORCA_CLI_CWD || ctx.client.isRemote) {
+    return false
+  }
+  try {
+    const { result } = await ctx.client.call<{ enabled?: boolean }>(
+      'browser.tabCdp',
+      { action: 'status' },
+      { timeoutMs: 2_000 }
+    )
+    return result?.enabled === true
+  } catch {
+    return false
+  }
+}
+
 /** Mirrors the publish commands' targets; any unreadable state hides the blocks (fail closed). */
 export async function readEnabledHostCapabilities(
   ctx: HandlerContext
 ): Promise<ReadonlySet<GuideHostCapability>> {
   const enabled = new Set<GuideHostCapability>()
+  if (await isBrowserDirectLabOn(ctx)) {
+    enabled.add('browser-direct-lab')
+  }
   try {
     const response = await ctx.client.call<{ settings?: SharingSettings }>(
       'settings.get',

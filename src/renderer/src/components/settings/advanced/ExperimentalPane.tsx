@@ -1,3 +1,4 @@
+import { BrowserCdpLabSetting } from './BrowserCdpLabSetting'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
@@ -182,6 +183,8 @@ export function ExperimentalPane({
         ) : null}
 
         <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />
+
+        <BrowserCdpLabSetting />
 
         {optInOnlyExperimentRows.bunAotRuntime ? (
           <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />

@@ -652,6 +652,7 @@
     "browser.profileListSourceSites",
     "browser.profileRefreshCookies",
     "browser.screencast.reclaimForDesktop",
+    "browser.tabCdp",
     "computer.capabilities",
     "computer.click",
     "computer.drag",

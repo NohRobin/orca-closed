@@ -1,3 +1,4 @@
+import { revokeBrowserCdpLabPage } from '../../cdp/lab/browser-cdp-lab-session-policy'
 import { CdpWsProxy } from '../../cdp/transport/cdp-ws-proxy'
 import { BrowserError } from '../../browser-error'
 import { ORCA_TAB_SESSION_PREFIX } from './agent-browser-session-name'
@@ -29,6 +30,7 @@ export abstract class AgentBrowserBridgeLifecycle extends AgentBrowserBridgeRawP
   /** Offscreen backends unregister guests before cleanup, so close by page ID. */
   async onPageClosed(browserPageId: string): Promise<void> {
     // Routes outlive a freed guest but not a closed page.
+    revokeBrowserCdpLabPage(browserPageId)
     this.retargetRouting(browserPageId, null)
     const sessionName = `${ORCA_TAB_SESSION_PREFIX}${browserPageId}`
     await this.destroySession(sessionName)
@@ -52,6 +54,7 @@ export abstract class AgentBrowserBridgeLifecycle extends AgentBrowserBridgeRawP
     _previousWebContentsId?: number
   ): Promise<void> {
     // Process swaps preserve page IDs, and so routes, but replace the guest and its session.
+    revokeBrowserCdpLabPage(browserPageId)
     const sessionName = `${ORCA_TAB_SESSION_PREFIX}${browserPageId}`
     const session = this.sessions.get(sessionName)
     const owningWorktreeId = this.browserManager.getWorktreeIdForTab(browserPageId)

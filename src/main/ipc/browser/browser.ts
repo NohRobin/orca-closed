@@ -1,3 +1,4 @@
+import { registerBrowserCdpLabHandlers } from './browser-cdp-lab-ipc'
 import { readBrowserGuestMetadata } from '../../browser/guest-lifecycle/navigation/browser-guest-metadata'
 import { ipcMain, webContents } from 'electron'
 import {
@@ -61,6 +62,7 @@ export function registerBrowserHandlers(
     BrowserMemorySaverSettingsSource &
     BrowserSignInImportSettingsSource
 ): void {
+  registerBrowserCdpLabHandlers()
   resetLazyGrabModeState()
   ipcMain.removeHandler('browser:registerGuest')
   ipcMain.removeHandler('browser:isGuestRegistered')

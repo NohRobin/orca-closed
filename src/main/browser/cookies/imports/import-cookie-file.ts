@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../../shared/browser/runtime/browser-cdp-lab'
 import { browserCookieImportFailure } from '../../../../shared/browser/cookies/browser-cookie-import-failure-copy'
 import type { BrowserCookieImportResult } from '../../../../shared/browser/workspaces/browser-workspace-types'
 import { parseJsonWithoutByteOrderMark } from '../../../../shared/text/byte-order-mark'
@@ -30,6 +31,9 @@ export async function importCookiesFromFile(
   targetPartition: string,
   options: { saveSessionCookies?: boolean } = {}
 ): Promise<BrowserCookieImportResult> {
+  if (isBrowserCdpLabPartition(targetPartition)) {
+    return { ok: false, reason: '직접 연결 실험실 프로필에는 쿠키를 가져올 수 없습니다.' }
+  }
   let rawContent: string
   try {
     rawContent = await readFile(filePath, 'utf-8')

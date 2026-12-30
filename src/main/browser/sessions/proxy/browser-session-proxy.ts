@@ -1,5 +1,6 @@
 import { session, type Session } from 'electron'
 import type { BrowserSessionProfile } from '../../../../shared/browser/workspaces/browser-workspace-types'
+import { isBrowserCdpLabSession } from '../../cdp/lab/browser-cdp-lab-session-policy'
 import {
   applyProxySettingsToSession,
   awaitProxySessionApplication,
@@ -26,6 +27,10 @@ export function setBrowserNetworkProxySettingsResolver(
 }
 
 export async function applyProxyToBrowserSession(sess: Session): Promise<void> {
+  // Its own proxy keeps the lab on this computer.
+  if (isBrowserCdpLabSession(sess)) {
+    return
+  }
   const applicationGeneration = browserSessionProxyApplicationGenerations.get(sess) ?? 0
   let observedGeneration: number
   do {
@@ -78,9 +83,11 @@ export async function applyBrowserSessionProxies(
     return
   }
   proxyPolicyGeneration += 1
-  await settleBrowserSessionProxyApplications(profiles, (sess) =>
-    applyProxySettingsToSession(sess, resolved)
-  )
+  await settleBrowserSessionProxyApplications(profiles, async (sess) => {
+    if (!isBrowserCdpLabSession(sess)) {
+      await applyProxySettingsToSession(sess, resolved)
+    }
+  })
 }
 
 export async function awaitBrowserSessionProxies(profiles: BrowserSessionProfile[]): Promise<void> {

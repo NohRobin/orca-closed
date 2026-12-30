@@ -123,6 +123,14 @@ jobs:
           --config config/vitest.config.ts --maxWorkers=2
           src/shared/file-watch
 
+      - name: Direct browser connection lab, its addresses, commands and refusals
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: >-
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run
+          --config config/vitest.config.ts --maxWorkers=2
+          src/main/browser/cdp/lab
+
       - name: CPU after a watched folder is deleted, in the shipped Electron
         if: ${{ !cancelled() }}
         shell: bash
@@ -260,6 +268,17 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Direct browser connection lab in the installed app, with the helper it ships
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          . ./config/scripts/desktop-distribution/windows/installed-orca.ps1
+          $dir = (Get-InstalledOrca).Dir
+          node config/scripts/desktop-distribution/windows/verify-installed-browser-lab.mjs `
+            (Join-Path $env:RUNNER_TEMP 'orca-lab') (Join-Path $env:APPDATA 'orca') `
+            (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
+          exit $LASTEXITCODE
+
       - name: Get the React documents archive
         uses: actions/download-artifact@v8
         with:
@@ -282,6 +301,7 @@ jobs:
           name: screens
           path: |
             ${{ runner.temp }}/orca-model/screens
+            ${{ runner.temp }}/orca-lab/screens
             ${{ runner.temp }}/orca-wiki/screens
           if-no-files-found: warn
           retention-days: 7

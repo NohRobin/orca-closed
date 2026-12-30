@@ -6,6 +6,7 @@ export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () => {
       const [
         { BROWSER_CORE_METHODS },
+        { BROWSER_CDP_LAB_METHODS },
         { BROWSER_IDENTITY_METHODS },
         { BROWSER_SCREENCAST_METHODS },
         { BROWSER_GRAB_METHODS },
@@ -16,6 +17,7 @@ export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         { BROWSER_NETWORK_TUNNEL_METHODS }
       ] = await Promise.all([
         import('./browser/browser-core'),
+        import('./browser/browser-cdp-lab-rpc'),
         import('./browser/browser-identity-rpc'),
         import('./browser/browser-screencast'),
         import('./browser/browser-grab'),
@@ -27,6 +29,7 @@ export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       ])
       return [
         ...BROWSER_CORE_METHODS,
+        ...BROWSER_CDP_LAB_METHODS,
         ...BROWSER_IDENTITY_METHODS,
         ...BROWSER_SCREENCAST_METHODS,
         ...BROWSER_GRAB_METHODS,

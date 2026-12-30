@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../../shared/browser/runtime/browser-cdp-lab'
 import { session } from 'electron'
 import { holdBrowserSessionRequestGate } from '../../sessions/requests/browser-session-request-gate'
 import {
@@ -87,7 +88,8 @@ export function attachBrowserExtensionsToProfileSession(
   profile: BrowserSessionProfile,
   enabledExtensionIds: string[]
 ): Electron.Session | null {
-  if (!isBrowserExtensionSupportEnabled() || stateByProfileId.has(profile.id)) {
+  const refused = isBrowserCdpLabPartition(profile.partition) || stateByProfileId.has(profile.id)
+  if (refused || !isBrowserExtensionSupportEnabled()) {
     return null
   }
   // Loading into a session still being unloaded would be undone by it; reattach once it is done.
