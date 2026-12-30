@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useEffectEvent, type RefObject } from 'react'
 import { geometryOf, type ScrollGeometry } from './native-chat-autoscroll'
 
 export function useNativeChatTranscriptResize({
@@ -7,6 +7,7 @@ export function useNativeChatTranscriptResize({
   isVisibleRef,
   observeResize,
   followingRef,
+  onShrink,
   scrollToEndWhenMeasurable,
   syncScrollState
 }: {
@@ -15,19 +16,27 @@ export function useNativeChatTranscriptResize({
   isVisibleRef: RefObject<boolean>
   observeResize: (geometry: ScrollGeometry) => void
   followingRef: RefObject<boolean>
+  /** The content got shorter, as when a row closes: no scroll event need follow. */
+  onShrink: () => void
   scrollToEndWhenMeasurable: () => void
   syncScrollState: (knownGeometry?: ScrollGeometry) => ScrollGeometry | null
 }) {
+  const shrunk = useEffectEvent(onShrink)
   useEffect(() => {
     const element = scrollRef.current
     if (!element || typeof ResizeObserver === 'undefined') {
       return
     }
+    let height = element.scrollHeight
     const observer = new ResizeObserver(() => {
       if (!isVisibleRef.current) {
         return
       }
       observeResize(geometryOf(element))
+      if (element.scrollHeight < height) {
+        shrunk()
+      }
+      height = element.scrollHeight
       // Growth, an opened row included, keeps a following reader at the end.
       if (followingRef.current) {
         scrollToEndWhenMeasurable()

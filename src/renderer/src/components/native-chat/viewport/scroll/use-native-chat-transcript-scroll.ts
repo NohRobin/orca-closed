@@ -264,9 +264,8 @@ export function useNativeChatTranscriptScroll({
     transcriptKey
   ])
 
-  // Toggling a turn can leave the reader at the end without a scroll event to resume following.
-  const notifyToggleResumesFollowing = useEffectEvent(() => onToggleResumesFollowing?.())
-  useLayoutEffect(() => {
+  // Toggling a turn or closing a row can leave the reader at the end without a scroll event.
+  const resumeAtEnd = (): void => {
     const element = scrollRef.current
     if (
       !followingRef.current &&
@@ -274,9 +273,11 @@ export function useNativeChatTranscriptScroll({
       isNearBottom(geometryOf(element), NATIVE_CHAT_FOLLOW_REARM_PX)
     ) {
       followingRef.current = true
-      notifyToggleResumesFollowing()
+      onToggleResumesFollowing?.()
     }
-  }, [turnToggleRevision, scrollRef])
+  }
+  const onTurnToggled = useEffectEvent(resumeAtEnd)
+  useLayoutEffect(() => onTurnToggled(), [turnToggleRevision])
 
   useNativeChatTranscriptResize({
     scrollRef,
@@ -284,6 +285,8 @@ export function useNativeChatTranscriptScroll({
     isVisibleRef,
     observeResize: readerReturn.observeResize,
     followingRef,
+    // A pending jump can shrink onto the end while its rows measure.
+    onShrink: () => !isAlignPending() && resumeAtEnd(),
     scrollToEndWhenMeasurable,
     syncScrollState
   })

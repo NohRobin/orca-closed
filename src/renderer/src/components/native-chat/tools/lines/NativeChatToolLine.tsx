@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -28,6 +28,7 @@ import {
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatToolOutput } from './NativeChatToolOutput'
+import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 
 const TARGET_CLASS =
   'min-w-0 truncate text-chat-foreground transition-colors group-hover/tool-line:text-chat-foreground-strong'
@@ -86,6 +87,7 @@ export function NativeChatToolLine({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { open: expanded, setOpen: setExpanded } = useNativeChatDisclosure(disclosureKey, false)
+  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
 
   const view = useMemo(
     () =>
@@ -114,7 +116,15 @@ export function NativeChatToolLine({
     <div>
       <button
         type="button"
-        onClick={() => hasDetail && setExpanded(!expanded)}
+        onClick={() => {
+          if (!hasDetail) {
+            return
+          }
+          if (!expanded && !(isCall && block.state === 'running')) {
+            transcriptScroll?.readerLeavesEnd()
+          }
+          setExpanded(!expanded)
+        }}
         className={cn(
           'group/tool-line flex min-h-6.5 w-full items-center gap-1.5 rounded-md text-left font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           hasDetail ? 'cursor-pointer' : 'cursor-default'
