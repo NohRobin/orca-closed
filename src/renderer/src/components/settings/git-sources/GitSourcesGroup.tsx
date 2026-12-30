@@ -1,22 +1,13 @@
 // Settings › MCP servers › Team repositories: Git repositories the host pulls from. A refresh
 // only downloads; the review dialog is the one way anything gets installed.
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Button } from '@/components/ui/button'
 import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/skills/discovery/installed-agent-skills-change-event'
-import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  applyGitSourceItems,
-  gitSourceFailure,
-  listGitSources,
-  refreshGitSource,
-  removeGitSource
-} from '@/runtime/git-sources/git-sources-client'
-import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
-import type { GitSourceItem, GitSourceView } from '../../../../../shared/git-sources/git-sources'
+import { removeGitSource } from '@/runtime/git-sources/git-sources-client'
+import type { GitSourceView } from '../../../../../shared/git-sources/git-sources'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { McpAddServerRow } from '../mcp-servers/McpServerRows'
 import { useStableMcpTarget } from '../mcp-servers/use-mcp-servers'
@@ -25,15 +16,8 @@ import { GitSourceAddDialog } from './GitSourceAddDialog'
 import { GitSourceReviewDialog } from './GitSourceReviewDialog'
 import { GitSourceRow } from './GitSourceRow'
 import { WikiSearchGroup } from './WikiSearchGroup'
-import {
-  gitSourceApplySummary,
-  gitSourceErrorText,
-  isPendingGitSourceItem
-} from './git-source-words'
-
-const failureOf = (
-  work: () => Promise<void>
-): Promise<ReturnType<typeof gitSourceFailure> | null> => work().then(() => null, gitSourceFailure)
+import { isPendingGitSourceItem } from './git-source-words'
+import { useGitSources } from './use-git-sources'
 
 export function GitSourcesGroup({
   target: given
@@ -43,71 +27,15 @@ export function GitSourcesGroup({
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const target = useStableMcpTarget(given)
-  const mountedRef = useMountedRef()
-  const [sources, setSources] = useState<GitSourceView[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [unsupported, setUnsupported] = useState(false)
-  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  const { sources, error, unsupported, busy, load, show, run, refresh, apply } =
+    useGitSources(target)
   const [adding, setAdding] = useState(false)
   const [reviewing, setReviewing] = useState<string | null>(null)
-
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      const listed = await listGitSources(target)
-      if (mountedRef.current) {
-        setSources(listed)
-        setError(null)
-      }
-    } catch (caught) {
-      if (!mountedRef.current) {
-        return
-      }
-      if (caught instanceof RuntimeRpcCallError && caught.code === 'method_not_found') {
-        setUnsupported(true)
-        return
-      }
-      setError(gitSourceErrorText(gitSourceFailure(caught), t))
-    }
-  }, [mountedRef, t, target])
-
-  useEffect(() => void load(), [load])
 
   if (unsupported) {
     return null
   }
 
-  const show = (changed: GitSourceView): void =>
-    setSources((current) =>
-      current?.some(({ id }) => id === changed.id)
-        ? current.map((source) => (source.id === changed.id ? changed : source))
-        : [...(current ?? []), changed]
-    )
-  /** Runs one source's work with its buttons off; the outcome of the work is shown in its row. */
-  const run = async (id: string, work: () => Promise<void>): Promise<void> => {
-    setBusy((current) => new Set([...current, id]))
-    const failure = await failureOf(work)
-    if (failure) {
-      toast.error(gitSourceErrorText(failure, t))
-    }
-    if (mountedRef.current) {
-      setBusy((current) => new Set([...current].filter((other) => other !== id)))
-    }
-  }
-  const refresh = (id: string): Promise<void> =>
-    run(id, async () => show(await refreshGitSource(target, id)))
-  const apply = (id: string, items: GitSourceItem[]): Promise<void> =>
-    run(id, async () => {
-      const changed = await applyGitSourceItems(target, id, items)
-      show(changed)
-      setReviewing(null)
-      window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_CHANGED_EVENT))
-      const summary = gitSourceApplySummary(changed.lastApply?.results ?? [], t)
-      if (changed.lastApply?.results.some(({ outcome }) => outcome === 'failed')) {
-        toast.error(summary)
-      } else {
-        toast.success(summary)
-      }
-    })
   const remove = async (source: GitSourceView): Promise<void> => {
     const ok = await confirm({
       title: t('settings.gitSources.remove.title', 'Remove {{name}}?', { name: source.name }),
@@ -121,7 +49,7 @@ export function GitSourcesGroup({
     if (ok) {
       await run(source.id, async () => {
         await removeGitSource(target, source.id)
-        setSources((current) => current?.filter(({ id }) => id !== source.id) ?? null)
+        await load()
         window.dispatchEvent(new Event(INSTALLED_AGENT_SKILLS_CHANGED_EVENT))
       })
     }
@@ -197,7 +125,7 @@ export function GitSourcesGroup({
           target={target}
           source={reviewed}
           busy={busy.has(reviewed.id)}
-          onApply={(items) => void apply(reviewed.id, items)}
+          onApply={(items) => void apply(reviewed.id, items, () => setReviewing(null))}
           onStale={() => void load()}
           onClose={() => setReviewing(null)}
         />
