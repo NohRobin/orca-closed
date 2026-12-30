@@ -209,7 +209,7 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
 
 ### GitHub Actions로 Windows 설치 파일 게시
 
-[`Verify Windows Build`](.github/workflows/verify-windows-build.yml)는 `closed-network`와 이름이 `closed*-integration` 형식인 통합 브랜치에 커밋을 올리면 실행됩니다. Actions에서 수동으로 실행할 수도 있습니다. 단위 시험, React 문서 묶음 확인, Windows에 설치한 앱 시험이 게시할 커밋에서 모두 통과해야 합니다.
+[`Verify Windows Build`](.github/workflows/verify-windows-build.yml)는 `closed-network`와 이름이 `closed*-integration` 형식인 통합 브랜치에 커밋을 올리면 실행됩니다. Actions에서 수동으로 실행할 수도 있습니다. 단위 시험, React 문서 묶음 확인, Linux 서버 파일 만들기, Windows에 설치한 앱 시험이 게시할 커밋에서 모두 통과해야 합니다. SSH로 연결할 서버에 넣을 파일과 Node.js가 빠지면 설치 파일을 만들지 않습니다.
 
 [`Build Windows Release`](.github/workflows/build-windows-release.yml)는 그 커밋의 검증 실행이 보관한 설치 파일과 체크섬을 게시합니다. 아티팩트 보관 기간인 14일이 지났다면 동일 커밋으로 검증을 다시 실행합니다. 게시 전 같은 태그의 초안은 다시 준비할 수 있습니다. 이미 게시한 버전의 파일은 바꿀 수 없으므로 새 버전 번호를 사용합니다. 태그가 다른 커밋을 가리키면 게시가 중단됩니다.
 
@@ -225,9 +225,9 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
   gh workflow run build-windows-release.yml --ref closed-network
 
   # 태그를 입력하려면 새 releaseVersion과 같은 값을 지정
-  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.11
+  gh workflow run build-windows-release.yml --ref closed-network -f release_tag=v1.4.214-closed.12
   ```
-- **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.11`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
+- **버전 올리기:** 새 릴리스 전에 `package.json`의 `releaseVersion`만 올립니다(예: `1.4.214-closed.12`). 설정 → 일반, Orca 정보 창, `orca --version`, Windows '설치된 앱'에 이 값이 나옵니다. `version`은 호환성 비교에 쓰므로 원본 Orca 버전을 유지합니다.
 
 ---
 
