@@ -8,6 +8,8 @@ export type GitHttpTestServer = {
   credential: string | null
   /** Sends every request here instead, while set. */
   redirect: string | null
+  /** Holds each request for a path until it settles, while set. */
+  hold: ((path: string) => Promise<void> | undefined) | null
   /** How many requests arrived. */
   requests: number
   close(): Promise<void>
@@ -60,7 +62,10 @@ export async function startGitHttpTestServer(root: string, port = 0): Promise<Gi
       response.writeHead(401, { 'www-authenticate': 'Basic realm="Gitea"' }).end()
       return
     }
-    serve(root, request, response)
+    void (async () => {
+      await handle.hold?.(request.url ?? '/')
+      serve(root, request, response)
+    })()
   })
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
   const address = server.address()
@@ -68,6 +73,7 @@ export async function startGitHttpTestServer(root: string, port = 0): Promise<Gi
     url: `http://localhost:${typeof address === 'object' ? address?.port : port}`,
     credential: null,
     redirect: null,
+    hold: null,
     requests: 0,
     close: () =>
       new Promise((resolve) => {

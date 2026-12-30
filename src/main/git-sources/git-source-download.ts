@@ -16,14 +16,17 @@ export type FetchedGitSource = { repository?: StoredGitFetch; wiki?: StoredGitFe
 
 /** Never throws: a failure is the half's `error`. A new snapshot stays held for the caller.
  *  `fill` answers the commit it wrote. */
-async function fetchHalf(fill: (folder: string) => Promise<string>): Promise<StoredGitFetch> {
+async function fetchHalf(
+  from: { url: string; ref: string },
+  fill: (folder: string) => Promise<string>
+): Promise<StoredGitFetch> {
   const at = (): string => new Date().toISOString()
   try {
     let commit = ''
     const snapshot = await createGitSnapshot(async (folder) => {
       commit = await fill(folder)
     })
-    return { snapshot, commit, refreshedAt: at() }
+    return { snapshot, commit, refreshedAt: at(), from }
   } catch (error) {
     const { code, message } = gitSourceErrorOf(error)
     return { error: { code, detail: message, at: at() } }
@@ -71,6 +74,7 @@ export async function downloadGitSource<T>(
   const [repository, wiki] = await Promise.all([
     parts.skills || parts.mcp
       ? fetchHalf(
+          { url, ref },
           async (folder) =>
             (
               await readGitSourceCommit({ url, ref }, (files) =>
@@ -81,7 +85,7 @@ export async function downloadGitSource<T>(
       : undefined,
     // A branch or tag names the repository's code; the wiki has only its own default branch.
     parts.wiki
-      ? fetchHalf((folder) =>
+      ? fetchHalf({ url, ref }, (folder) =>
           fillWiki(docs ? { url, ref } : { url: wikiAddressOf(url), ref: '' }, (files, fewAtOnce) =>
             writeGitWikiSnapshot(files, folder, {
               url,

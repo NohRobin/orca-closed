@@ -1,5 +1,6 @@
 // gitSources.* on the host. Downloads run beside each other; everything that reads or changes the
 // registered state runs one at a time, so an apply always acts on the snapshot it checked.
+import { createHash } from 'node:crypto'
 import type {
   GitSourceApplyResult,
   GitSourceItemKind,
@@ -29,6 +30,7 @@ import {
 import { readGitSourceSnapshot } from './git-source-snapshot'
 import {
   gitSnapshotFolder,
+  isSameGitAddress,
   markDefaultGitSourceAsUsers,
   readGitSources,
   removeUnusedGitSnapshots,
@@ -82,6 +84,12 @@ async function storeSource(changed: StoredGitSource): Promise<void> {
   await removeUnusedGitSnapshots(next)
 }
 
+/** An approval counts only for the address it was given for, even where another has the same content. */
+const ofAddress = ({ url, ref }: StoredGitSource, token: string): string =>
+  createHash('sha256')
+    .update(JSON.stringify([url, ref, token]))
+    .digest('hex')
+
 async function planSource(
   runtime: GitSourceRuntime,
   source: StoredGitSource,
@@ -94,12 +102,13 @@ async function planSource(
   }
   const folder = gitSnapshotFolder(snapshot)
   const { skills, mcp } = await readGitSourceSnapshot(folder)
-  return [
+  const items = [
     ...(source.parts.skills
       ? await planGitSourceSkills(runtime.skills, source.id, { folder, skills }, onHost.skills)
       : []),
     ...(source.parts.mcp ? planGitSourceMcpServers(source, mcp, onHost.mcp) : [])
   ]
+  return items.map((item) => ({ ...item, token: ofAddress(source, item.token) }))
 }
 
 async function viewSource(
@@ -107,8 +116,8 @@ async function viewSource(
   source: StoredGitSource,
   onHost: OnHost
 ): Promise<GitSourceView> {
-  const { snapshot: _snapshot, ...repository } = source.repository
-  const { snapshot: wikiSnapshot, ...wikiState } = source.wiki
+  const { snapshot: _snapshot, from: _from, ...repository } = source.repository
+  const { snapshot: wikiSnapshot, from: _wikiFrom, ...wikiState } = source.wiki
   const skillProblem = wikiSnapshot ? await gitWikiSkillProblem(onHost.skills) : null
   const downloaded = wikiSnapshot
     ? await readGitWikiDownload(gitSnapshotFolder(wikiSnapshot)).catch(() => null)
@@ -242,7 +251,12 @@ export async function refreshGitSource(
   const source = await oneAtATime(async () => sourceOf(await readGitSources(), id))
   return downloadGitSource(source, (fetched) =>
     oneAtATime(async () => {
-      await storeSource(await withFetched(sourceOf(await readGitSources(), id), fetched))
+      const current = sourceOf(await readGitSources(), id)
+      // The administrator can move it while its old address still answers.
+      if (!isSameGitAddress(current, source)) {
+        return viewStored(runtime, id)
+      }
+      await storeSource(await withFetched(current, fetched))
       await syncWikiSkill(runtime, await readGitSources())
       scheduleWikiIndexing()
       return viewStored(runtime, id)

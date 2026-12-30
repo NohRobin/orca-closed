@@ -2,12 +2,12 @@
 // a removed one stays removed, and one the user added is never changed.
 import { isFirstGitDownload } from '../../shared/git-sources/git-sources'
 import {
+  isSameGitAddress,
   readDefaultGitSourceRecords,
   readGitSources,
   writeDefaultGitSourceRecords,
   writeGitSources,
   type DefaultGitSourceRecords,
-  type StoredGitFetch,
   type StoredGitSource
 } from './git-source-store'
 import { readDefaultGitSources, type DefaultGitSource } from './default-git-source-entries'
@@ -19,8 +19,6 @@ const placeOf = (url: string): string => parseGitSourceAddress(url, '').id
 
 const isRepository = (source: StoredGitSource, url: string): boolean =>
   !source.docs && placeOf(source.url) === placeOf(url)
-
-const withoutError = <T extends StoredGitFetch>({ error: _error, ...kept }: T) => kept
 
 type Registration = { sources: StoredGitSource[]; records: DefaultGitSourceRecords }
 
@@ -35,27 +33,28 @@ function register(
   const isDefaults = ({ id }: StoredGitSource): boolean =>
     [...records.values()].some((record) => record.id === id && !record.byUser)
 
-  const move = ({ key, name, url, ref }: DefaultGitSource): void => {
+  const move = (entry: DefaultGitSource): void => {
+    const { key, name, url, ref } = entry
     const record = records.get(key)!
     const index = sources.findIndex(({ id }) => id === record.id)
     const source = sources[index]
-    const asGiven = source?.url === record.url && source.ref === record.ref
-    const changed = url !== record.url || ref !== record.ref
-    if (!source || record.byUser || !asGiven || !changed) {
+    if (!source || record.byUser || isSameGitAddress(entry, record)) {
+      return
+    }
+    // The app was closed after the source moved and before its record did.
+    if (isSameGitAddress(source, entry)) {
+      records.set(key, { id: source.id, url, ref })
+      return
+    }
+    if (!isSameGitAddress(source, record)) {
       return
     }
     if (sources.some((other) => other !== source && isRepository(other, url))) {
       return
     }
-    // The id stays, since it is what the installed skills and servers are known by.
-    sources[index] = {
-      ...source,
-      name,
-      url,
-      ref,
-      repository: withoutError(source.repository),
-      wiki: withoutError(source.wiki)
-    }
+    // The id stays, since it is what the installed skills and servers are known by. The old address's
+    // downloads don't: nothing of theirs may be offered or read as the new one's.
+    sources[index] = { ...source, name, url, ref, repository: {}, wiki: {} }
     records.set(key, { id: source.id, url, ref })
     download.push(source.id)
   }

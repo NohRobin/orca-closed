@@ -22,6 +22,8 @@ const FetchState = lazyZodSchema(() =>
     snapshot: z.string().regex(SNAPSHOT_NAME).optional(),
     commit: z.string().optional(),
     refreshedAt: z.string().optional(),
+    /** The address it came from. An older Orca drops this, but never changes a source's address. */
+    from: z.object({ url: z.string(), ref: z.string() }).optional(),
     error: z
       .object({
         code: z.enum(GIT_SOURCE_ERROR_CODES).catch('failed'),
@@ -79,6 +81,21 @@ const stateFile = (): string => join(gitSourcesFolder(), 'sources.json')
 const snapshotsFolder = (): string => join(gitSourcesFolder(), 'snapshots')
 export const gitSnapshotFolder = (snapshot: string): string => join(snapshotsFolder(), snapshot)
 
+export const isSameGitAddress = (
+  one: Pick<StoredGitSource, 'url' | 'ref'>,
+  other: Pick<StoredGitSource, 'url' | 'ref'>
+): boolean => one.url === other.url && one.ref === other.ref
+
+/** What another address gave is never this source's to show, offer or search. */
+function withOwnDownloads(source: StoredGitSource): StoredGitSource {
+  const isOwn = ({ from }: StoredGitFetch): boolean => !from || isSameGitAddress(from, source)
+  return {
+    ...source,
+    repository: isOwn(source.repository) ? source.repository : {},
+    wiki: isOwn(source.wiki) ? source.wiki : {}
+  }
+}
+
 export async function readGitSources(): Promise<StoredGitSource[]> {
   let text: string
   try {
@@ -90,7 +107,7 @@ export async function readGitSources(): Promise<StoredGitSource[]> {
     throw new GitSourceError('state-unreadable')
   }
   try {
-    return StoredSources.parse(JSON.parse(text)).sources
+    return StoredSources.parse(JSON.parse(text)).sources.map(withOwnDownloads)
   } catch {
     throw new GitSourceError('state-unreadable')
   }

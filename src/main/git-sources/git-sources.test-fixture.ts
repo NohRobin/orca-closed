@@ -162,6 +162,7 @@ export function setUpGitSourcesHome(): void {
   afterEach(async () => {
     server.credential = null
     server.redirect = null
+    server.hold = null
     for (const { id } of await listGitSources(runtime)) {
       await removeGitSource(runtime, id)
     }
