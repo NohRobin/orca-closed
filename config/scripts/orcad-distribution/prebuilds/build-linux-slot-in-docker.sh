@@ -18,7 +18,6 @@ root="$(cd "$(dirname "$0")/../../../.." && pwd)"
 mkdir -p "$out_dir"
 out_dir="$(cd "$out_dir" && pwd)"
 name="${ORCA_SLOT_CONTAINER_NAME:-orca-server-slot-$arch-$$}"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 
 pin() {
   node --input-type=module -e "
@@ -29,18 +28,21 @@ pin() {
 }
 read -r node_url node_sha256 <<<"$(pin)"
 
-docker run --detach --init --platform "$platform" --name "$name" \
+container="$(docker create --init --platform "$platform" --name "$name" \
   -e ORCA_BACKGROUND_LAUNCH=1 -e CI=1 -e CC=gcc -e CXX=g++ \
   -e PYTHON=/opt/python/cp312-cp312/bin/python3 \
   -e NODE_URL="$node_url" -e NODE_SHA256="$node_sha256" \
-  "$image" sleep infinity >/dev/null
+  "$image" sleep infinity)"
+# By the id this run made: the name may be another build's.
+trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+docker start "$container" >/dev/null
 
 (cd "$root" && git ls-files -z --cached --others --exclude-standard |
   while IFS= read -r -d '' file; do [ -e "$file" ] && printf '%s\0' "$file"; done |
   COPYFILE_DISABLE=1 tar --null -T - -cf -) |
-  docker exec -i "$name" sh -c 'mkdir -p /work && tar -xf - -C /work'
+  docker exec -i "$container" sh -c 'mkdir -p /work && tar -xf - -C /work'
 
-docker exec -i "$name" bash -s <<'SLOT'
+docker exec -i "$container" bash -s <<'SLOT'
 set -euo pipefail
 curl -fsSL "$NODE_URL" -o /tmp/node.tar.gz
 echo "$NODE_SHA256  /tmp/node.tar.gz" | sha256sum -c -
@@ -58,5 +60,5 @@ node "$slots" --smoke
 SLOT
 
 rm -rf "${out_dir:?}/linux-$arch-glibc-lane"
-docker cp "$name:/work/out/orcad-prebuilds" "$out_dir/linux-$arch-glibc-lane"
+docker cp "$container:/work/out/orcad-prebuilds" "$out_dir/linux-$arch-glibc-lane"
 echo "[build-linux-slot-in-docker] $out_dir/linux-$arch-glibc-lane"
