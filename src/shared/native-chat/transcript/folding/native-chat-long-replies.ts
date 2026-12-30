@@ -7,7 +7,7 @@ import type { NativeChatTurnFoldRow } from './native-chat-turn-fold'
 const LINE_COLUMNS = 100
 /** Progress notes run to three lines or so. */
 const LONG_REPLY_LINES = 6
-/** A reply this long stays whatever the turn ends on. */
+/** A reply this long needn't be twice the closing one; the other limits still apply. */
 const ALWAYS_LONG_LINES = 20
 /** About a screen of a turn that explains each step at length. */
 const MAX_KEPT_REPLIES = 3
@@ -24,7 +24,8 @@ export function nativeChatReplyLines(markdown: string): number {
 }
 
 /** Of the replies before a closing one, those to keep beside it, given each one's lines: long, at
- *  least twice the closing (a real conclusion stands for its steps), and near the turn's longest. */
+ *  least twice the closing (a real conclusion stands for its steps) or `ALWAYS_LONG_LINES`, half
+ *  the longest of them or more, and among the last `MAX_KEPT_REPLIES` such. */
 function longRepliesBeside(
   closingLines: number,
   replies: readonly { index: number; lines: number }[]
