@@ -107,6 +107,39 @@ describe('nativeChatTurnFold', () => {
     ).toEqual([1, 2, 3])
   })
 
+  it('keeps a long answer that tools and a short closing follow, but not progress notes', () => {
+    const answer = text(Array.from({ length: 8 }, (_, i) => `- 확인한 항목 ${i + 1}`).join('\n'))
+    const progress = text('설정 파일을 읽겠습니다.')
+    expect(
+      foldedRows([
+        ['user', [text('go')]],
+        ['assistant', [progress]],
+        ['assistant', [call, result]],
+        ['assistant', [answer]],
+        ['assistant', [call, result]],
+        ['assistant', [text('정리를 마쳤습니다.')]]
+      ])
+    ).toEqual([1, 2, 4])
+  })
+
+  it('folds step explanations behind a conclusion and keeps only the last three before a sign-off', () => {
+    const step = text('이 단계에서 확인한 내용을 자세히 설명합니다. '.repeat(20))
+    const stepRows: ['assistant', NativeChatBlock[]][] = [
+      ['assistant', [step]],
+      ['assistant', [call, result]]
+    ]
+    const turn = (closing: string) =>
+      foldedRows([
+        ['user', [text('go')]],
+        ...Array.from({ length: 5 }, () => stepRows).flat(),
+        ['assistant', [text(closing)]]
+      ])
+    expect(turn('전체 결론을 차례대로 정리해서 적습니다. '.repeat(14))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    ])
+    expect(turn('끝났습니다.')).toEqual([1, 2, 3, 4, 6, 8, 10])
+  })
+
   it('keeps a words reply right before an advisor card and folds narration that work followed', () => {
     expect(
       foldedRows([
