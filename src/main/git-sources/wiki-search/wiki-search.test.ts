@@ -631,3 +631,11 @@ it('reads a page by the name a search shows, unless two pages share it', async (
   expect((await readGitWikiPage('기준', 0)).ref).toBe('team/agents:기준.md')
   await expect(readGitWikiPage('안내', 0)).rejects.toThrow('"team/agents:a.md", "team/agents:b.md"')
 })
+
+it('answers a ref whose separators were retyped with the exact one', async () => {
+  await register({ '2024/04/25/올림': '# 올림', '2024/04/26/올림': '# 다음 날' })
+  await expect(readGitWikiPage('team/agents:2024-04-25/올림.md', 0)).rejects.toThrow(
+    /exact ref: "team\/agents:2024\/04\/25\/올림\.md"$/
+  )
+  await expect(readGitWikiPage('2024-04-27/올림', 0)).rejects.toThrow('Search for it first.')
+})

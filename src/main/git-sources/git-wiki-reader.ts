@@ -121,6 +121,22 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
 
 const exact = (text: string): string => text.normalize('NFC').trim()
 const comparable = (text: string): string => exact(text).toLowerCase()
+const loose = (text: string): string =>
+  comparable(text)
+    .replace(/\.md$/, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+
+/** Agents retype refs, and turn `2024/04/25` into `2024-04-25`. */
+function nearRefs(pages: readonly SearchablePage[], name: string): string {
+  const wanted = loose(name)
+  const near = wanted
+    ? pages.filter(({ ref, path }) => loose(ref) === wanted || loose(path) === wanted)
+    : []
+  return near
+    .slice(0, MAX_NAMED_REFS)
+    .map(({ ref }) => `"${ref}"`)
+    .join(', ')
+}
 
 /** The shallowest headings after `end` first: they tell the most of the rest of the page. */
 function restOf(text: string, end: number): GitWikiRest {
@@ -161,6 +177,13 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
   }
   const page = byFile ?? byHeading[0]
   if (!page) {
+    const near = nearRefs(pages, name)
+    if (near) {
+      throw new GitSourceError(
+        'failed',
+        `No wiki page is named "${name}". Read the page by its exact ref: ${near}`
+      )
+    }
     const leftOut = wikis.reduce((sum, wiki) => sum + (wiki.leftOut?.pages ?? 0), 0)
     throw new GitSourceError(
       'failed',
