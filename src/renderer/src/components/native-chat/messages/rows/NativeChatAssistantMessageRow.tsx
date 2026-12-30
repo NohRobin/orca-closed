@@ -135,8 +135,8 @@ export function NativeChatAssistantMessageRow({
             <Button
               key={`${id}/${path}`}
               size="inline"
-              variant="link"
-              className="h-auto whitespace-normal text-start text-chat-foreground underline"
+              variant="link-underlined"
+              className="h-auto whitespace-normal text-start"
               onClick={() =>
                 appStoreActions.openWikiPage({
                   id,
