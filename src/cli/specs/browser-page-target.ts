@@ -57,6 +57,37 @@ const EXPECT_URL_COMMANDS = new Set([
   'upload'
 ])
 
+const NO_EFFECTS_COMMANDS = new Set([
+  'back',
+  'check',
+  'clear',
+  'click',
+  'dblclick',
+  'download',
+  'drag',
+  'fill',
+  'find',
+  'focus',
+  'forward',
+  'goto',
+  'hover',
+  'inserttext',
+  'keypress',
+  'mouse click',
+  'mouse down',
+  'mouse move',
+  'mouse up',
+  'mouse wheel',
+  'reload',
+  'scroll',
+  'scrollintoview',
+  'select',
+  'select-all',
+  'type',
+  'uncheck',
+  'upload'
+])
+
 /** Marks the browser commands that act on one page as taking `--page`, and mutations `--expect-url`. */
 export function withBrowserPageTarget(specs: CommandSpec[]): CommandSpec[] {
   return specs.map((spec) => {
@@ -67,9 +98,11 @@ export function withBrowserPageTarget(specs: CommandSpec[]): CommandSpec[] {
     return {
       ...spec,
       browserPageTarget: true,
-      ...(EXPECT_URL_COMMANDS.has(path)
-        ? { allowedFlags: [...spec.allowedFlags, 'expect-url'] }
-        : {})
+      allowedFlags: [
+        ...spec.allowedFlags,
+        ...(EXPECT_URL_COMMANDS.has(path) ? ['expect-url'] : []),
+        ...(NO_EFFECTS_COMMANDS.has(path) ? ['no-effects'] : [])
+      ]
     }
   })
 }

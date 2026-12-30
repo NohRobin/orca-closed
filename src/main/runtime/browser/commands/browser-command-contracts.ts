@@ -15,6 +15,7 @@ export type BrowserCommandTargetParams = {
   worktree?: string
   page?: string
   expectUrl?: string
+  noEffects?: boolean
 }
 
 export type ResolvedBrowserCommandTarget = {

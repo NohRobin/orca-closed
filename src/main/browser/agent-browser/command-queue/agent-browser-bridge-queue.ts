@@ -5,6 +5,7 @@ import { ORCA_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-sess
 import type { EnqueueTargetedCommandOptions } from './agent-browser-queued-command'
 import type { ResolvedBrowserCommandTarget } from '../session-routing/agent-browser-command-target'
 import { runWithRemoteCliPageAdmission } from '../../routing/input-ownership/remote-cli-page-admission'
+import { skipsActionEffects } from '../observation/agent-browser-effects-opt-out'
 import { runWithActionEffects } from '../observation/agent-browser-action-effects'
 import { getRequestedPageUrl, runExpectingPageUrl } from '../../cdp/input/browser-expected-page-url'
 import { AGENT_BROWSER_CLEANUP_TIMEOUT_MS } from '../session-lifecycle/agent-browser-cleanup-options'
@@ -109,7 +110,8 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
     // Fail before queueing: the turn ahead may be a command waiting on this very dialog.
     assertNoJavaScriptDialog(webContentsId, pageId, assertNotRevoked)
     const sessionName = `${ORCA_TAB_SESSION_PREFIX}${pageId}`
-    const agentCommand = this.browserManager.beginAgentCommand(pageId)
+    const skipEffects = skipsActionEffects()
+    const agentCommand = this.browserManager.beginAgentCommand(pageId, skipEffects)
     // Queued commands run under the caller ahead of them, so read this one's caller now
     // and re-enter its call, or what it marks would count as that other chat's.
     const caller = getActiveRpcCaller()
@@ -183,7 +185,8 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
                   reportEffects
                     ? runWithActionEffects(
                         this.actionEffectsHost(worktreeId, pageId, session),
-                        guarded
+                        guarded,
+                        skipEffects
                       )
                     : guarded()
                 return origin.bridged
