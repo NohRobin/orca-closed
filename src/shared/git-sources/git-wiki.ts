@@ -10,13 +10,15 @@ export type GitWikiHitSection = {
 }
 
 export type GitWikiHit = {
-  /** What `orca wiki read` takes: the wiki's name and the page's file. */
+  /** For people: the wiki's name and the page's file, which can hold characters a shell runs. */
   ref: string
+  /** What an agent passes to `orca wiki read`; absent from an older host. */
+  docId?: string
   title: string
   snippet: string
   /** From a search by meaning, the closest one always, and then in the order of closeness. */
   sections?: GitWikiHitSection[]
-  /** Where the page is; only for a search that asks for places. */
+  /** Where the page is; absent from an older host unless the search asks for places. */
   place?: GitWikiPlace
 }
 
@@ -24,7 +26,7 @@ export type GitWikiHit = {
 export type GitWikiPlace = {
   id: string
   path: string
-  /** The part a keyword search matched; a search by meaning has `sections`. */
+  /** The part a keyword search matched, for a search that asks for places; one by meaning has `sections`. */
   match?: GitWikiHitSection
 }
 
@@ -57,6 +59,7 @@ export type GitWikiPageResult = {
   /** Older hosts return only the human-readable ref. */
   place?: Pick<GitWikiPlace, 'id' | 'path'>
   ref: string
+  docId?: string
   title: string
   heading?: string
   text: string

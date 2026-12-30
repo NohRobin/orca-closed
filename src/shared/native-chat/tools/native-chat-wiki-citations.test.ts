@@ -95,6 +95,32 @@ it.each([
   ).toEqual([useEffect])
 })
 
+it.each([
+  ['shell', '"${ORCA_CLI_COMMAND:-orca}"'],
+  ['PowerShell', '& $env:ORCA_CLI_COMMAND'],
+  ['shell', '"%ORCA_CLI_COMMAND%"']
+])('keeps the citation of a page read and read on by its number from a %s', (tool, executable) => {
+  const page = {
+    ...useEffect,
+    path: 'docs/$(id) `x` %PATH%.md',
+    ref: 'team:docs/$(id) `x` %PATH%.md'
+  }
+  const number = 'doc-0123456789abcdef'
+  const collect = (options: string) =>
+    nativeChatWikiCitationsByTurn(
+      [
+        row(
+          'read',
+          command('id', `${executable} wiki read ${number}${options}`, tool),
+          output('id', wikiReadCitationOutput(number, page, '본문'))
+        )
+      ],
+      ['one']
+    ).get('one')
+  expect(collect('')).toEqual([page])
+  expect(collect(' --offset 6000')).toEqual([page])
+})
+
 it('collects chained reads and distinguishes matching titles without accepting a receipt quoted in the first document', () => {
   const second = {
     id: 'fedcba9876543210',

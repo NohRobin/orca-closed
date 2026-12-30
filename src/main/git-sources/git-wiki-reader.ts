@@ -1,5 +1,6 @@
 // `orca wiki`: reads only downloaded pages, so it works while the company network is down. A search by
 // meaning asks the model server about the question alone.
+import { createHash } from 'node:crypto'
 import {
   GIT_WIKI_READ_CHARS,
   type GitWikiHit,
@@ -59,29 +60,40 @@ async function readWikis(): Promise<DownloadedWiki[]> {
 /** A refresh can replace the snapshot between naming and reading it; the next read finds the new one. */
 const allWikis = (): Promise<DownloadedWiki[]> => readWikis().catch(readWikis)
 
+const DOC_ID = /^doc-[0-9a-f]{16}$/
+
+/** The same for a page as long as its wiki and file are, and nothing a shell reads as its own. */
+const docIdOf = (wiki: DownloadedWiki, { path }: GitWikiPage): string =>
+  `doc-${createHash('sha256').update(`${wiki.id}\0${path}`).digest('hex').slice(0, 16)}`
+
 const refOf = ({ name }: DownloadedWiki, { path }: GitWikiPage): string => `${name}:${path}`
 
 const searchable = (wikis: readonly DownloadedWiki[]): SearchablePage[] =>
   wikis.flatMap((wiki) => wiki.pages.map((page) => ({ ...page, ref: refOf(wiki, page) })))
 
-/** Each hit with the page it is of, and for a keyword hit the part that matched. */
+/** Each hit with the page it is of, and for a keyword hit the part that matches `query`. */
 function withPlaces(
   hits: readonly GitWikiHit[],
   wikis: readonly DownloadedWiki[],
-  query: string
+  query?: string
 ): GitWikiHit[] {
   const pages = new Map(
-    wikis.flatMap((wiki) => wiki.pages.map((page) => [refOf(wiki, page), { id: wiki.id, page }]))
+    wikis.flatMap((wiki) => wiki.pages.map((page) => [refOf(wiki, page), { wiki, page }]))
   )
   return hits.map((hit) => {
-    const { id, page } = pages.get(hit.ref)!
-    const place: GitWikiPlace = { id, path: page.path }
-    return { ...hit, place: hit.sections ? place : { ...place, match: keywordMatch(page, query) } }
+    const { wiki, page } = pages.get(hit.ref)!
+    const place: GitWikiPlace = { id: wiki.id, path: page.path }
+    return {
+      ...hit,
+      docId: docIdOf(wiki, page),
+      place:
+        hit.sections || query === undefined ? place : { ...place, match: keywordMatch(page, query) }
+    }
   })
 }
 
 /** By meaning when that's set up and ready, else by keywords, which need nothing but the pages. */
-export async function searchGitWikis(query: string, places = false): Promise<GitWikiSearchResult> {
+export async function searchGitWikis(query: string, matches = false): Promise<GitWikiSearchResult> {
   const wikis = await allWikis()
   const pages = searchable(wikis)
   const leftOut = wikis.flatMap((wiki) => wiki.leftOut ?? [])
@@ -93,7 +105,7 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
     throw new GitSourceError('not-registered', 'No team wiki is downloaded on this Orca host.')
   }
   const placed = (hits: GitWikiHit[]): GitWikiHit[] =>
-    places ? withPlaces(hits, wikis, query) : hits
+    withPlaces(hits, wikis, matches ? query : undefined)
   const found = await searchWikisByMeaning(
     wikis.map((wiki) => ({ ...wiki, refOf: (page) => refOf(wiki, page) })),
     query
@@ -112,6 +124,16 @@ export async function searchGitWikis(query: string, places = false): Promise<Git
   }
 }
 
+/** Null too when two pages have the ID, so neither is taken for the other. */
+function pageOfDocId(wikis: readonly DownloadedWiki[], docId: string): SearchablePage | null {
+  const [found, another] = wikis.flatMap((wiki) =>
+    wiki.pages
+      .filter((page) => docIdOf(wiki, page) === docId)
+      .map((page) => ({ ...page, ref: refOf(wiki, page) }))
+  )
+  return found && !another ? found : null
+}
+
 const exact = (text: string): string => text.normalize('NFC').trim()
 const comparable = (text: string): string => exact(text).toLowerCase()
 
@@ -122,7 +144,7 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     pages.find(({ ref }) => form(ref) === form(name)) ??
     pages.find(({ title, path }) => [title, path].some((own) => form(own) === form(name)))
   // Git can hold `Guide.md` beside `guide.md`.
-  const page = named(exact) ?? named(comparable)
+  const page = DOC_ID.test(name) ? pageOfDocId(wikis, name) : (named(exact) ?? named(comparable))
   if (!page) {
     const leftOut = wikis.reduce((sum, wiki) => sum + (wiki.leftOut?.pages ?? 0), 0)
     throw new GitSourceError(
@@ -131,11 +153,13 @@ export async function readGitWikiPage(name: string, offset: number): Promise<Git
     )
   }
   const source = wikiPageSource(page)
-  const { id, leftOut } = wikis.find((wiki) => refOf(wiki, page) === page.ref)!
+  const wiki = wikis.find((one) => refOf(one, page) === page.ref)!
+  const { id, leftOut } = wiki
   const end = offset + GIT_WIKI_READ_CHARS
   return {
     place: { id, path: page.path },
     ref: page.ref,
+    docId: docIdOf(wiki, page),
     title: page.title,
     ...(page.heading ? { heading: page.heading } : {}),
     text: source.slice(offset, end),

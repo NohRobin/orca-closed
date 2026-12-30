@@ -175,7 +175,7 @@ async function withFetched(
 
 /** Gives agents the wiki skill while any wiki is downloaded. A failure shows on the wiki's row. */
 async function syncWikiSkill(
-  runtime: GitSourceRuntime,
+  runtime: Pick<GitSourceRuntime, 'skills'>,
   sources: readonly StoredGitSource[]
 ): Promise<void> {
   const wanted = sources.some(({ parts, wiki }) => parts.wiki && wiki.snapshot)
@@ -186,8 +186,13 @@ async function syncWikiSkill(
 }
 
 /** A new version of Orca may word the skill for a search it now does another way. */
-export const refreshGitWikiSkill = (runtime: GitSourceRuntime): Promise<void> =>
-  oneAtATime(async () => syncWikiSkill(runtime, await readGitSources()))
+export const refreshGitWikiSkill = (runtime: Pick<GitSourceRuntime, 'skills'>): Promise<void> =>
+  oneAtATime(async () => {
+    const sources = await readGitSources()
+    if (sources.length > 0) {
+      await syncWikiSkill(runtime, sources)
+    }
+  })
 
 export async function addGitSource(
   runtime: GitSourceRuntime,

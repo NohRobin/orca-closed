@@ -24,7 +24,10 @@ export const WIKI_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['page'],
     variadicPositional: true,
     repeatableFlags: ['page'],
-    notes: ['A long page prints in parts; pass the offset it names to read on.'],
-    examples: ['orca wiki read "team/agents:배포-가이드.md"']
+    notes: [
+      'A search prints a ref such as doc-0123456789abcdef for each page. Use it instead of the page name, which a shell could run parts of.',
+      'A long page prints in parts; pass the offset it names to read on.'
+    ],
+    examples: ['orca wiki read doc-0123456789abcdef', 'orca wiki read "team/agents:배포-가이드.md"']
   }
 ]

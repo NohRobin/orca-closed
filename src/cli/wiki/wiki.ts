@@ -31,19 +31,23 @@ function words(flags: Map<string, string | boolean>, name: string): string {
   return text
 }
 
-function hitText({ ref, title, snippet, sections, place }: GitWikiHit): string {
+/** What to read a page by, and its name for people: a shell could run parts of the name. */
+const pageLines = ({ ref, docId }: Pick<GitWikiHit, 'ref' | 'docId'>, indent = ''): string =>
+  docId ? `${indent}ref: ${docId}\n${indent}문서 위치: ${ref}` : `${indent}ref: ${ref}`
+
+function hitText({ title, snippet, sections, place, ...page }: GitWikiHit): string {
   const link =
     place && isWikiCitationPlace(place.id, place.path)
       ? `\n  Orca wiki link: ${wikiCitationLink({ ...place, title })}`
       : ''
   return sections
     ? [
-        `\n=== ${title}\nref: ${ref}${link}`,
+        `\n=== ${title}\n${pageLines(page)}${link}`,
         ...sections.map(
           ({ heading, text, offset }) => `[${heading || title}, --offset ${offset}]\n${text.trim()}`
         )
       ].join('\n\n')
-    : `\n${title}\n  ref: ${ref}${link}\n  ${snippet}`
+    : `\n${title}\n${pageLines(page, '  ')}${link}\n  ${snippet}`
 }
 
 /** Told with the results, so an agent doesn't take a wiki with pages missing for the whole of it. */
@@ -76,7 +80,7 @@ function searchText(result: GitWikiSearchResult): string {
 }
 
 function pageText(page: string, result: GitWikiPageResult): string {
-  const { title, ref, text, nextOffset, leftOut, place } = result
+  const { title, ref, docId = `"${ref}"`, text, nextOffset, leftOut, place } = result
   const body = [
     MATERIAL,
     `Page: ${title} (${ref})`,
@@ -84,7 +88,7 @@ function pageText(page: string, result: GitWikiPageResult): string {
     text,
     ...(nextOffset === undefined
       ? []
-      : ['', `[More follows. Read on with: wiki read "${ref}" --offset ${nextOffset}]`]),
+      : ['', `[More follows. Read on with: wiki read ${docId} --offset ${nextOffset}]`]),
     ...(leftOut ? ['', `[${leftOutLines([leftOut])[0]}]`] : [])
   ].join('\n')
   const citation =
@@ -98,7 +102,7 @@ export const WIKI_HANDLERS: Record<string, CommandHandler> = {
   'wiki search': async ({ client, flags, json }) => {
     const query = words(flags, 'query')
     printResult(
-      await client.call<GitWikiSearchResult>('gitSources.wiki.search', { query, places: true }),
+      await client.call<GitWikiSearchResult>('gitSources.wiki.search', { query }),
       json,
       searchText
     )

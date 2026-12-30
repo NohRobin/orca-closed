@@ -490,6 +490,42 @@ it('keeps two repositories of one name apart, in hits and in reading them', asyn
   expect((await searchGitWikis('배포는')).hits).toHaveLength(2)
 })
 
+it('reads a page by a number no shell runs, the same after a refresh and for no other page', async () => {
+  const names = [
+    '$(touch x)',
+    '`id`',
+    '%PATH% & "y"',
+    "'; rm z #",
+    '배포',
+    '배포 '.normalize('NFD')
+  ]
+  const pages = Object.fromEntries(names.map((name) => [name, `공통 ${name}`]))
+  const other = 'fedcba9876543210'
+  const register = async (more: Record<string, string> = {}) =>
+    writeGitSources([
+      await stored(ID, 'team/docs', { ...more, ...pages }),
+      await stored(other, 'team/docs', { 배포: '다른 저장소' })
+    ])
+  await register()
+  const idOf = async (name: string, repository = ID): Promise<string> => {
+    const { docId } = await readGitWikiPage(`team/docs@${repository.slice(0, 8)}:${name}.md`, 0)
+    return docId!
+  }
+  const ids = await Promise.all(names.map((name) => idOf(name)))
+  expect(ids[0]).toBe('doc-728df11a64afd852')
+  expect(new Set([...ids, await idOf('배포', other)]).size).toBe(names.length + 1)
+  const { hits } = await searchGitWikis('공통')
+  expect(hits.length).toBeGreaterThan(0)
+  expect(hits.every(({ docId }) => ids.includes(docId!))).toBe(true)
+  await register({ 앞에: '새 문서', [ids[0]!]: '번호를 제목으로 쓴 문서' })
+  for (const [at, name] of names.entries()) {
+    expect(ids[at]).toMatch(/^doc-[0-9a-f]{16}$/)
+    expect((await readGitWikiPage(ids[at]!, 0)).text).toBe(`공통 ${name}`)
+  }
+  await writeGitSources([await stored(ID, 'team/docs', { [ids[0]!]: '없어진 번호를 딴 문서' })])
+  await expect(readGitWikiPage(ids[0]!, 0)).rejects.toThrow('No wiki page is named')
+})
+
 it('never leaves out the closest section of a page while showing a lesser one of it', async () => {
   const filler = '설명 문장입니다. '
   const part = (heading: string, topic: string, chars: number) =>

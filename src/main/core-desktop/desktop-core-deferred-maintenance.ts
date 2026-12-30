@@ -98,6 +98,9 @@ export function scheduleDeferredMaintenance(
     void import('../git-sources/wiki-search/wiki-indexer')
       .then(({ ensureWikiIndexing }) => ensureWikiIndexing())
       .catch((error) => console.warn('[git-sources] Failed to resume wiki indexing:', error))
+    void import('../git-sources/git-sources-service')
+      .then(({ refreshGitWikiSkill }) => refreshGitWikiSkill({ skills: runtime }))
+      .catch((error) => console.warn('[git-sources] Failed to update the wiki skill:', error))
   })
   // Defer noncritical plugin-file refresh past first paint.
   afterFirstWindow(() => {

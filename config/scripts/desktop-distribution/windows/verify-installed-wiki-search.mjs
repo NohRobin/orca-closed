@@ -246,6 +246,88 @@ async function keepsWhatItCannotDelete(url) {
   pass('a key file in use is reported as not deleted, and deleted once it is free')
 }
 
+// A shell that runs any part of these names makes a folder, or reads another page.
+const NAMES = [
+  '가 $(mkdir ran-a) 문서.md',
+  '나 `mkdir ran-b` 문서.md',
+  '다 %PATH% & mkdir ran-c & 문서.md',
+  "라 $HOME ! 'x' ; mkdir ran-d ; 문서.md"
+]
+const SHELLS = windows
+  ? [
+      ['read.ps1', (ref) => `& $env:ORCA_CLI_COMMAND wiki read ${ref}`, 'powershell.exe'],
+      ['read.cmd', (ref) => `@"%ORCA_CLI_COMMAND%" wiki read ${ref}`, 'cmd.exe'],
+      [
+        'read.sh',
+        (ref) => `"\${ORCA_CLI_COMMAND:-orca}" wiki read ${ref}`,
+        'C:\\Program Files\\Git\\bin\\bash.exe'
+      ]
+    ]
+  : [['read.sh', (ref) => `"\${ORCA_CLI_COMMAND:-orca}" wiki read ${ref}`, '/bin/sh']]
+const SHELL_ARGS = {
+  'powershell.exe': ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File'],
+  'cmd.exe': ['/d', '/c']
+}
+
+/** Reads each page, and reads on, in the shells an agent uses, by what a search and a page print. */
+async function readsByNumber(gitServer, server) {
+  const at = join(folder, 'shells')
+  mkdirSync(at, { recursive: true })
+  await orca.publish(
+    'names.wiki',
+    Object.fromEntries(
+      NAMES.map((name, index) => [name, `FIRST-${index}\n${'x '.repeat(3_500)}\nLAST-${index}\n`])
+    )
+  )
+  const { source } = await rpc('gitSources.add', {
+    url: `${gitServer.url}/team/names.wiki.git`,
+    parts: { skills: false, mcp: false, wiki: true }
+  })
+  await indexed()
+  const refsIn = (found) => [...found.matchAll(/^ *ref: (.*)$/gm)].map(([, ref]) => ref.trim())
+  const byMeaning = await search('FIRST')
+  expect('Names by meaning', byMeaning.includes('검색 방식: 뜻 검색'), byMeaning)
+  const refs = refsIn(byMeaning)
+  await server.close()
+  const byKeywords = await search('FIRST')
+  expect('Names by keywords', byKeywords.includes('검색 방식: 키워드'), byKeywords)
+  const known = refsIn(byKeywords).toSorted()
+  expect(
+    'The numbers of the pages',
+    known.length === NAMES.length &&
+      [...known, ...refs].every((ref) => /^doc-[0-9a-f]{16}$/.test(ref)) &&
+      known.every((ref) => refs.includes(ref)),
+    { known, refs }
+  )
+  for (const [file, command, shell] of SHELLS) {
+    const read = async (ref) => {
+      writeFileSync(join(at, file), `${command(ref)}\n`)
+      return run(shell, [...(SHELL_ARGS[shell] ?? []), join(at, file)], {
+        cwd: at,
+        env: { ...env, ORCA_CLI_COMMAND: cli }
+      })
+    }
+    const pages = []
+    for (const ref of known) {
+      const first = await read(ref)
+      const page = /FIRST-(\d)/.exec(first)?.[1]
+      const more = /wiki read (doc-[0-9a-f]{16} --offset \d+)\]/.exec(first)?.[1]
+      expect(`The first part in ${shell}`, page && more?.startsWith(ref), first.slice(-400))
+      const rest = await read(more)
+      expect(`The rest in ${shell}`, rest.includes(`LAST-${page}`), rest.slice(-400))
+      pages.push(page)
+    }
+    expect(`The pages in ${shell}`, pages.toSorted().join() === '0,1,2,3', pages)
+    expect(
+      `What ${shell} ran`,
+      readdirSync(at).every((name) => !name.startsWith('ran')),
+      at
+    )
+  }
+  await rpc('gitSources.remove', { id: source.id })
+  pass(`pages whose names hold commands are read by number in ${SHELLS.length} shell(s)`)
+}
+
 async function check(gitServer) {
   const { id, modelPort } = orca.state()
   const proxied = []
@@ -403,9 +485,9 @@ async function check(gitServer) {
   await rpc('gitSources.remove', { id: source.id })
   await until('the removed index to go', 10, () => readdirSync(indexFolder).join() === `${id}.vec`)
   pass('removing a repository deletes its index and no other')
+  await readsByNumber(gitServer, server)
   await systemProxy(0)
   proxy.close()
-  await server.close()
 }
 
 async function rollback() {

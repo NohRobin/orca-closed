@@ -43,6 +43,7 @@ import {
   applyGitSourceItems,
   listGitSources,
   refreshGitSource,
+  refreshGitWikiSkill,
   removeGitSource,
   reviewGitSourceItem
 } from './git-sources-service'
@@ -576,7 +577,7 @@ it('keeps a wiki for agents to search, also while the server is gone', async () 
   expect(existsSync(shared('orca-wiki'))).toBe(false)
 })
 
-it('brings an installed wiki skill up to date on refresh, but not one the user edited', async () => {
+it('brings an installed wiki skill up to date on refresh and at start, but not one the user edited', async () => {
   publishWiki({ 'Home.md': 'x' })
   const source = await addGitSource(runtime, {
     url: `${server.url}/team/agents.wiki.git`,
@@ -590,11 +591,12 @@ it('brings an installed wiki skill up to date on refresh, but not one the user e
   mkdirSync(older, { recursive: true })
   writeFileSync(join(older, 'SKILL.md'), current.replace(/\n[^\n]*최대 2번 더 찾는다[^\n]*/, ''))
   const { observedDigest: digest } = await observeSkillPackage(older)
-  await installSkillFolder(runtime.skills, older, { packageId: 'orca-wiki', digest })
-  expect(readFileSync(shared('orca-wiki'), 'utf8')).not.toContain('최대 2번 더 찾는다')
-  await refreshGitSource(runtime, source.id)
-  expect(readFileSync(shared('orca-wiki'), 'utf8')).toBe(current)
-
+  for (const update of [refreshGitSource, refreshGitWikiSkill]) {
+    await installSkillFolder(runtime.skills, older, { packageId: 'orca-wiki', digest })
+    expect(readFileSync(shared('orca-wiki'), 'utf8')).not.toContain('최대 2번 더 찾는다')
+    await update(runtime, source.id)
+    expect(readFileSync(shared('orca-wiki'), 'utf8')).toBe(current)
+  }
   writeFileSync(shared('orca-wiki'), `${current}내 메모\n`)
   await refreshGitSource(runtime, source.id)
   expect(readFileSync(shared('orca-wiki'), 'utf8')).toBe(`${current}내 메모\n`)

@@ -29,7 +29,7 @@ export const GitSourcesReview = lazyZodSchema(() =>
 export const GitSourcesWikiSearch = lazyZodSchema(() =>
   z.strictObject({
     query: z.string().trim().min(1).max(4000),
-    /** Also says where each page is, for the app to open; agents have no use for it. */
+    /** Also finds the part of each page that matched, for the app to show; agents have no use for it. */
     places: z.boolean().optional()
   })
 )
