@@ -7,8 +7,7 @@ const HIDDEN_START = /<(?:!--|a\s)/i
 const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/
 const CODE_OR_HIDDEN =
   /(`+)(?!`).*?[^`]\1(?!`)|<!--|<a\s+(?:id|name)=(?:"[^"]*"|'[^']*')\s*>\s*<\/a>/gi
-// `{#name}`, or the same as an MDX comment, closing a heading.
-const HEADING_ID = /[ \t]*\{(?:#([^\s{}]+)|\/\*[ \t]*(.*?)[ \t]*\*\/)\}[ \t]*$/
+const LINE_END = /[\n\r\u2028\u2029]/g
 
 export type WikiTextLine = { line: string; at: number; code: boolean }
 
@@ -33,11 +32,55 @@ export function wikiTextLines(text: string): WikiTextLine[] {
   return lines
 }
 
+// A heading can hold a very long run of blanks. These look at each character once, which a pattern
+// that ends in `$` does not: it tries again from every blank.
+const isIndent = (char: string | undefined): boolean => char === ' ' || char === '\t'
+
+/** Where the blanks right before `end` start. */
+export function blanksStart(text: string, end: number, isBlank = isIndent): number {
+  let start = end
+  while (start > 0 && isBlank(text[start - 1])) {
+    start -= 1
+  }
+  return start
+}
+
+/** A heading without the ` ##` that may close it. */
+export function withoutClosingMarks(heading: string, isBlank = isIndent): string {
+  let marks = blanksStart(heading, heading.length, isBlank)
+  const end = marks
+  while (heading[marks - 1] === '#') {
+    marks -= 1
+  }
+  const text = blanksStart(heading, marks, isBlank)
+  return marks < end && text < marks ? heading.slice(0, text) : heading
+}
+
+/** Where the `{#name}`, or the same as an MDX comment, that ends at `end` starts, and the name. */
+function headingId(heading: string, end: number): { start: number; id: string } | null {
+  if (heading[end - 1] !== '}') {
+    return null
+  }
+  if (heading.endsWith('*/}', end)) {
+    const line = [...heading.slice(0, end).matchAll(LINE_END)].at(-1)?.index ?? -1
+    const start = heading.indexOf('{/*', line + 1)
+    if (start !== -1 && start + 3 <= end - 3) {
+      return { start, id: heading.slice(start + 3, end - 3).replace(/^[ \t]+/, '') }
+    }
+  }
+  const start = heading.lastIndexOf('{', end - 1)
+  const id = heading.slice(start + 2, end - 1)
+  return start !== -1 && heading[start + 1] === '#' && /^[^\s}]+$/.test(id) ? { start, id } : null
+}
+
 /** The address a heading gives itself at its end, and the heading without it. */
 export function splitHeadingId(heading: string): { text: string; id?: string } {
-  const match = HEADING_ID.exec(heading)
-  const id = match?.[1] ?? match?.[2]
-  return match ? { text: heading.slice(0, match.index), ...(id ? { id } : {}) } : { text: heading }
+  const found = headingId(heading, blanksStart(heading, heading.length))
+  if (!found) {
+    return { text: heading }
+  }
+  const id = found.id.slice(0, blanksStart(found.id, found.id.length))
+  return { text: heading.slice(0, blanksStart(heading, found.start)), ...(id ? { id } : {}) }
 }
 
 const blank = (text: string): string => text.replace(/[^\n]/g, ' ')
@@ -88,7 +131,7 @@ export function wikiShownText(source: string): string {
     }
     text = shown + text.slice(from)
   }
-  if (!/\{[#/][^\n]*\}/.test(text)) {
+  if (!/\{[#/]/.test(text)) {
     return text
   }
   const lines = wikiTextLines(text)
@@ -96,8 +139,7 @@ export function wikiShownText(source: string): string {
     .map(({ line, at, code }, index) => {
       const { at: next = text.length, line: following = '' } = lines[index + 1] ?? {}
       const heading = /^ {0,3}#{1,6}\s/.test(line) || (line.trim() && UNDERLINE.test(following))
-      const shown =
-        heading && !code ? splitHeadingId(line.replace(/[ \t]+#+[ \t]*$/, '')) : { text: line }
+      const shown = heading && !code ? splitHeadingId(withoutClosingMarks(line)) : { text: line }
       return (shown.id ? shown.text.padEnd(line.length) : line) + text.slice(at + line.length, next)
     })
     .join('')
@@ -121,7 +163,7 @@ export function wikiBodyHeading(shown: string): string | null {
     .slice(0, match.index)
     .replace(/<[^>]*>/g, '')
     .replace(/\[?!\[[^\]]*\]\([^)]*\)(?:\]\([^)]*\))?/g, '')
-  const heading = plainHeading((match[1] ?? match[2]!).replace(/[ \t]+#+[ \t]*$/, ''))
+  const heading = plainHeading(withoutClosingMarks(match[1] ?? match[2]!))
   return before.trim() === '' && heading ? heading : null
 }
 

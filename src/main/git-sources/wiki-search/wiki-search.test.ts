@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { WikiModelInput } from '../../../shared/git-sources/wiki-search-model'
+import { wikiShownText } from '../../../shared/git-sources/wiki-shown-text'
 import { setSecretStore } from '../../../shared/secure-storage/secret-store'
 import { initOrcaProfilePaths } from '../../orca-profiles/profile-storage-paths'
 import { LazyRuntimeSkillCommands } from '../../runtime/integrations/skill/lazy-runtime-skill-commands'
@@ -191,6 +192,16 @@ it('cuts pages at headings outside code, and long sections without losing a char
   expect(sections.filter(({ heading }) => heading === 'Two').length).toBeGreaterThan(2)
   expect(Math.max(...sections.map(({ start, end }) => end - start))).toBeLessThanOrEqual(6_000)
   expect(wikiSections('😀'.repeat(5_000)).every(({ end }) => end % 2 === 0)).toBe(true)
+})
+
+it('cuts a page at a heading that holds a million blanks', () => {
+  const blanks = ' '.repeat(1_000_000)
+  const text = `첫 줄\n## 제목${blanks}끝 {/* 메모 */} ##\n본문`
+  expect([...new Set(wikiSections(text).map(({ heading }) => heading))]).toEqual([
+    '',
+    `제목${blanks}끝`
+  ])
+  expect(wikiShownText(`# 표시${blanks}끝 {#id} ##`)).toBe(`# 표시${blanks}끝${' '.repeat(9)}`)
 })
 
 it('finds a page by meaning and hands over its whole matching section', async () => {

@@ -1,6 +1,11 @@
 // Cuts a wiki page where its headings are. The parts join back into the exact page, so an offset in
 // one is an offset `wiki read` takes, and a heading inside a code block cuts nothing.
-import { splitHeadingId, wikiTextLines } from '../../../shared/git-sources/wiki-shown-text'
+import {
+  blanksStart,
+  splitHeadingId,
+  wikiTextLines,
+  withoutClosingMarks
+} from '../../../shared/git-sources/wiki-shown-text'
 
 export type WikiSection = {
   /** The heading line's own text; empty before a page's first heading. */
@@ -15,10 +20,31 @@ export const MAX_SECTION_CHARS = 6_000
 
 const HEADING = /^#{1,6}\s/
 
+const isSpace = (char: string | undefined): boolean => char !== undefined && !char.trim()
+
+/** The text without the MDX comments inside it, each with the blanks before it. */
+function withoutComments(text: string): string {
+  let shown = ''
+  let from = 0
+  for (let at = text.indexOf('{/*'); at !== -1; at = text.indexOf('{/*', at)) {
+    const end = text.indexOf('*/}', at + 3)
+    if (end === -1) {
+      break
+    }
+    const lineEnd = text.slice(at, end).search(/[\n\r\u2028\u2029]/)
+    if (lineEnd !== -1) {
+      at += lineEnd
+      continue
+    }
+    shown += text.slice(from, Math.max(from, blanksStart(text, at, isSpace)))
+    from = end + 3
+    at = from
+  }
+  return shown + text.slice(from)
+}
+
 const headingText = (line: string): string =>
-  splitHeadingId(line.replace(/^#{1,6}\s+/, ''))
-    .text.replace(/\s*\{\/\*.*?\*\/\}/g, '')
-    .replace(/\s+#+\s*$/, '')
+  withoutClosingMarks(withoutComments(splitHeadingId(line.replace(/^#{1,6}\s+/, '')).text), isSpace)
     .replaceAll('`', '')
     .trim()
 
