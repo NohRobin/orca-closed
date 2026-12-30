@@ -56,7 +56,7 @@ export function BrowserCdpLabSetting(): React.JSX.Element | null {
             <p>
               {t(
                 'settings.experimental.browserCdpLab.lostProtections',
-                "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. What is typed in a password box stays hidden from agents. Do not sign in with a work account."
+                "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and do not sign in with a work account."
               )}
             </p>
             {enabled ? (

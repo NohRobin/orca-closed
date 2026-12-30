@@ -3040,7 +3040,7 @@
       "browserCdpLab": {
         "title": "Direct browser connection (lab)",
         "description": "Agents work a test tab directly, without Orca's checks, which is faster. It only works with development servers on this computer (localhost, 127.0.0.1), and is off again each time Orca starts.",
-        "lostProtections": "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. What is typed in a password box stays hidden from agents. Do not sign in with a work account.",
+        "lostProtections": "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and do not sign in with a work account.",
         "on": "On. Agents can connect to tabs opened with the \"Direct connection lab\" profile. Turning it off disconnects them at once and deletes what those tabs stored.",
         "failed": "The lab could not be changed. Restart Orca and try again.",
         "kw": {

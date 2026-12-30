@@ -695,7 +695,7 @@ const ORCA_CLI_BROWSER_QUICK_REFERENCE_MARKDOWN = [
   "ORCA tab cdp --page <id> --action press --key Enter",
   "```",
   "",
-  "Never use a ref from `tab cdp` in another ORCA command, or the other way round. Nothing is reported after an action, so take a new `tab cdp` snapshot to see the result. If it is refused, use the commands above instead.",
+  "Never use a ref from `tab cdp` in another ORCA command, or the other way round. Nothing is reported after an action, so take a new `tab cdp` snapshot to see the result. Only that snapshot hides password boxes: other commands can read them, and `--value` shows in the process list, so never use a real password or key here. If it is refused, use the commands above instead.",
   "<!-- /host-capability -->",
   "",
 ].join('\n')
