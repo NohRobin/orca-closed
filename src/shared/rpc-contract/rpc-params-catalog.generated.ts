@@ -1482,6 +1482,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'gitSources.list': GitSourcesList,
   'gitSources.refresh': GitSourcesTarget,
   'gitSources.remove': GitSourcesTarget,
+  'gitSources.restoreDefaults': GitSourcesList,
   'gitSources.review': GitSourcesReview,
   'gitSources.wiki.image': GitSourcesWikiImage,
   'gitSources.wiki.list': GitSourcesList,

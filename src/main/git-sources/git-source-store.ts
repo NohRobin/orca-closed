@@ -100,6 +100,65 @@ export async function writeGitSources(sources: readonly StoredGitSource[]): Prom
   await writeSkillStateFile(stateFile(), { version: 1, sources })
 }
 
+const DefaultRecords = lazyZodSchema(() =>
+  z.object({
+    version: z.literal(1),
+    defaults: z.record(
+      z.string(),
+      z.object({
+        id: z.string(),
+        url: z.string(),
+        ref: z.string(),
+        /** The user added this repository, so the administrator's changes pass it by. */
+        byUser: z.literal(true).optional()
+      })
+    )
+  })
+)
+
+/** By the administrator's key: the source each became here and the address it was given. One whose
+ *  source is gone was removed by the user. */
+export type DefaultGitSourceRecords = Map<
+  string,
+  { id: string; url: string; ref: string; byUser?: true }
+>
+
+// Beside sources.json, which an older Orca rewrites without what it doesn't know.
+const defaultRecordsFile = (): string => join(gitSourcesFolder(), 'defaults.json')
+
+export async function readDefaultGitSourceRecords(): Promise<DefaultGitSourceRecords> {
+  let text: string
+  try {
+    text = await readFile(defaultRecordsFile(), 'utf8')
+  } catch (error) {
+    if (isENOENT(error)) {
+      return new Map()
+    }
+    throw new GitSourceError('state-unreadable')
+  }
+  try {
+    return new Map(Object.entries(DefaultRecords.parse(JSON.parse(text)).defaults))
+  } catch {
+    throw new GitSourceError('state-unreadable')
+  }
+}
+
+export async function writeDefaultGitSourceRecords(
+  records: DefaultGitSourceRecords
+): Promise<void> {
+  const defaults = Object.fromEntries(records)
+  await writeSkillStateFile(defaultRecordsFile(), { version: 1, defaults })
+}
+
+/** The user adds this repository themselves, also where they had removed the administrator's. */
+export async function markDefaultGitSourceAsUsers(id: string): Promise<void> {
+  const records = await readDefaultGitSourceRecords().catch(() => null)
+  const found = [...(records ?? [])].find(([, record]) => record.id === id && !record.byUser)
+  if (records && found) {
+    await writeDefaultGitSourceRecords(records.set(found[0], { ...found[1], byUser: true }))
+  }
+}
+
 /** Snapshots a refresh is still writing, which no source names yet. */
 const beingWritten = new Set<string>()
 

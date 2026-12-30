@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { refreshGitSource } from '@/runtime/git-sources/git-sources-client'
+import { FIRST_DOWNLOAD_POLL_MS, refreshGitSource } from '@/runtime/git-sources/git-sources-client'
 import { listWikis, readWikiPage } from '@/runtime/git-sources/wiki-client'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { GitWikiListed, GitWikiPageView } from '../../../../shared/git-sources/git-wiki'
@@ -28,6 +28,16 @@ export function useWikiLibrary(target: RuntimeClientTarget) {
     void reload()
   }, [reload])
 
+  const downloading =
+    wikis?.some(({ refreshedAt, error: failed }) => !refreshedAt && !failed) ?? false
+  useEffect(() => {
+    if (!downloading) {
+      return undefined
+    }
+    const timer = window.setTimeout(() => void reload(), FIRST_DOWNLOAD_POLL_MS)
+    return () => window.clearTimeout(timer)
+  }, [downloading, reload, wikis])
+
   const refresh = async (): Promise<void> => {
     setBusy(true)
     const result = await Promise.allSettled(
@@ -38,7 +48,7 @@ export function useWikiLibrary(target: RuntimeClientTarget) {
     }
     setBusy(false)
   }
-  return { wikis, error, busy, refresh, reload }
+  return { wikis, error, busy, downloading, refresh, reload }
 }
 
 export function useWikiDocument(

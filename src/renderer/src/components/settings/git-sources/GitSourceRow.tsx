@@ -9,7 +9,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { GitSourceItem, GitSourceView } from '../../../../../shared/git-sources/git-sources'
+import {
+  isFirstGitDownload,
+  type GitSourceItem,
+  type GitSourceView
+} from '../../../../../shared/git-sources/git-sources'
 import { GitSourceWikiLines } from './GitSourceWikiLines'
 import {
   gitSourceApplySummary,
@@ -122,7 +126,11 @@ export function GitSourceRow({
         </DropdownMenu>
       </div>
       <div className="space-y-1">
-        {parts.skills || parts.mcp ? (
+        {isFirstGitDownload(source) ? (
+          <p className={MUTED} role="status">
+            {t('settings.gitSources.firstDownload', 'Downloading for the first time…')}
+          </p>
+        ) : parts.skills || parts.mcp ? (
           <p className={MUTED}>
             {repository.refreshedAt
               ? t('settings.gitSources.refreshedAt', 'Last refreshed {{when}} · {{commit}}', {
@@ -194,7 +202,12 @@ export function GitSourceRow({
           </ul>
         ) : null}
         {parts.wiki ? (
-          <GitSourceWikiLines wiki={source.wiki} docs={docs !== undefined} when={when} />
+          <GitSourceWikiLines
+            wiki={source.wiki}
+            docs={docs !== undefined}
+            only={!parts.skills && !parts.mcp}
+            when={when}
+          />
         ) : null}
       </div>
     </div>

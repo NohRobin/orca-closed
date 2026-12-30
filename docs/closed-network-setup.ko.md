@@ -34,6 +34,7 @@
   - Linux: `/etc/orca/managed-settings.json`
   - 경로를 바꾸려면 `ORCA_MANAGED_SETTINGS_PATH` 환경 변수에 파일 경로를 지정합니다.
   - 키 없는 예제 파일: `closed-network-examples/orca-managed-settings.example.json`
+  - 같은 파일의 `gitSources`로 사내 저장소도 미리 등록할 수 있습니다. `closed-network-git-sources.ko.md`의 **관리자용: 기본 저장소 미리 등록하기**를 보세요.
 
 사내 도메인이나 공인 IP 대역이 사내 주소로 인식되지 않으면 `ORCA_INTERNAL_MODEL_HOSTS` 환경 변수에 호스트 이름(포트 제외, 쉼표 구분, `*.example.com` 가능)을 추가한 뒤 Orca를 다시 시작하세요. 공유 폴더에 둔 관리자 설정 파일(`ORCA_MANAGED_SETTINGS_PATH`, `CLAUDE_CODE_MANAGED_SETTINGS_PATH`)도 같은 규칙을 따릅니다. 서버가 사내인지 확인되지 않으면 파일을 열지 않습니다. 네트워크 드라이브나 폴더 링크를 거쳐도 마찬가지이며, 드라이브가 지금 어느 서버에 연결되어 있는지 열 때마다 다시 확인합니다. 단, Claude Code가 이 파일을 직접 다시 읽을 때는 Orca가 막을 수 없으므로, 관리자 설정 파일은 드라이브 문자 대신 `\\서버\공유폴더` 주소로 지정하는 것이 안전합니다. `ORCA_INTERNAL_MODEL_HOSTS`는 설정 파일이 아니라 PC의 환경 변수로 지정해야 합니다.
 
@@ -120,5 +121,5 @@ Gitea 서버 주소와 개인 액세스 토큰은 **별도로** 설정합니다.
 - `closed-network-git-sources.ko.md`: 사내 Git 저장소(스킬 · MCP · 위키 · 위키 뜻 검색 · 플러그인) 안내
 - `closed-network-examples/claude-settings.example.json`: 키 없는 Claude Code 설정 예제
 - `closed-network-examples/opencode.example.json`: 키 없는 OpenCode 설정 예제
-- `closed-network-examples/orca-managed-settings.example.json`: 관리자용 설치 파일 위치 설정 예제
+- `closed-network-examples/orca-managed-settings.example.json`: 관리자용 설치 파일 위치와 기본 저장소 설정 예제
 - `closed-network-examples/mcp.example.json`: 키 없는 `.mcp.json` 설정 예제

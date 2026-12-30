@@ -11,14 +11,18 @@ import {
   GitSourcesWikiSearch
 } from '../../../../shared/rpc-contract/git-sources-params'
 import {
+  registerDefaultGitSources,
+  removedDefaultGitSources
+} from '../../../git-sources/default-git-sources'
+import { gitSourceRuntimeOf } from '../../../git-sources/git-source-runtime'
+import {
   addGitSource,
   applyGitSourceItems,
   listGitSources,
   refreshGitWikiSkill,
   refreshGitSource,
   removeGitSource,
-  reviewGitSourceItem,
-  type GitSourceRuntime
+  reviewGitSourceItem
 } from '../../../git-sources/git-sources-service'
 import {
   listGitWikis,
@@ -33,36 +37,35 @@ import {
   saveWikiSearch,
   wikiSearchStatus
 } from '../../../git-sources/wiki-search/wiki-search-settings'
-import { agentOwnMcpConfig } from '../../../mcp-servers/agent-own-mcp-server-names'
-import type { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod, notShared } from '../core'
 import { onHost } from './mcp-servers'
-
-const hostOf = (runtime: OrcaRuntimeService): GitSourceRuntime => ({
-  skills: runtime,
-  agentMcpServerNames: async () => {
-    const configs = await Promise.all(
-      ['claude', 'opencode'].map((agent) => agentOwnMcpConfig(agent, process.env, null))
-    )
-    return new Set(
-      configs.flatMap(({ names, orcaOwned }) => names.filter((name) => !orcaOwned.has(name)))
-    )
-  }
-})
 
 export const GIT_SOURCE_METHODS = [
   defineMethod({
     name: 'gitSources.list',
     ...notShared('workspace'),
     params: GitSourcesList,
-    handler: async (_params, { runtime }) => ({ sources: await listGitSources(hostOf(runtime)) })
+    handler: async (_params, { runtime }) => ({
+      sources: await listGitSources(gitSourceRuntimeOf(runtime)),
+      removedDefaults: await removedDefaultGitSources()
+    })
+  }),
+  defineMethod({
+    name: 'gitSources.restoreDefaults',
+    ...notShared('skills-admin'),
+    params: GitSourcesList,
+    handler: async (_params, { runtime }) => {
+      // The list shows the downloads as they finish.
+      await registerDefaultGitSources(gitSourceRuntimeOf(runtime), { restore: true })
+      return { restored: true }
+    }
   }),
   defineMethod({
     name: 'gitSources.add',
     ...notShared('skills-admin'),
     params: GitSourcesAdd,
     handler: async (params, { runtime }) => ({
-      source: await addGitSource(hostOf(runtime), params)
+      source: await addGitSource(gitSourceRuntimeOf(runtime), params)
     })
   }),
   defineMethod({
@@ -70,14 +73,14 @@ export const GIT_SOURCE_METHODS = [
     ...notShared('workspace'),
     params: GitSourcesTarget,
     handler: async ({ id }, { runtime }) => ({
-      source: await refreshGitSource(hostOf(runtime), id)
+      source: await refreshGitSource(gitSourceRuntimeOf(runtime), id)
     })
   }),
   defineMethod({
     name: 'gitSources.review',
     ...notShared('workspace'),
     params: GitSourcesReview,
-    handler: (params, { runtime }) => reviewGitSourceItem(hostOf(runtime), params)
+    handler: (params, { runtime }) => reviewGitSourceItem(gitSourceRuntimeOf(runtime), params)
   }),
   defineMethod({
     name: 'gitSources.apply',
@@ -86,7 +89,9 @@ export const GIT_SOURCE_METHODS = [
     handler: ({ id, items }, context) =>
       onHost(
         context,
-        async () => ({ source: await applyGitSourceItems(hostOf(context.runtime), id, items) }),
+        async () => ({
+          source: await applyGitSourceItems(gitSourceRuntimeOf(context.runtime), id, items)
+        }),
         'written'
       )
   }),
@@ -98,7 +103,7 @@ export const GIT_SOURCE_METHODS = [
       onHost(
         context,
         async () => {
-          await removeGitSource(hostOf(context.runtime), id)
+          await removeGitSource(gitSourceRuntimeOf(context.runtime), id)
           return { removed: true }
         },
         'written'
@@ -147,7 +152,7 @@ export const GIT_SOURCE_METHODS = [
     handler: async (params, { runtime }) => {
       const refused = await saveWikiSearch(params)
       if (!refused) {
-        await refreshGitWikiSkill(hostOf(runtime))
+        await refreshGitWikiSkill(gitSourceRuntimeOf(runtime))
       }
       return { refused }
     }

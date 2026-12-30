@@ -4,19 +4,25 @@ import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/skills/discovery/i
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  FIRST_DOWNLOAD_POLL_MS,
   applyGitSourceItems,
   gitSourceFailure,
   listGitSources,
   refreshGitSource
 } from '@/runtime/git-sources/git-sources-client'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
-import type { GitSourceItem, GitSourceView } from '../../../../../shared/git-sources/git-sources'
+import {
+  isFirstGitDownload,
+  type GitSourceItem,
+  type GitSourceView
+} from '../../../../../shared/git-sources/git-sources'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { gitSourceApplySummary, gitSourceErrorText } from './git-source-words'
 
 type HostSources = {
   target: RuntimeClientTarget | null
   sources: GitSourceView[] | null
+  removedDefaults: string[]
   error: string | null
   /** The host's Orca is too old to have team repositories. */
   unsupported: boolean
@@ -26,6 +32,7 @@ type HostSources = {
 const nothingOf = (target: RuntimeClientTarget | null): HostSources => ({
   target,
   sources: null,
+  removedDefaults: [],
   error: null,
   unsupported: false,
   busy: new Set()
@@ -62,8 +69,8 @@ export function useGitSources(target: RuntimeClientTarget | null) {
       return null
     }
     try {
-      const sources = await listGitSources(target)
-      update(() => ({ sources, error: null }))
+      const { sources, removedDefaults = [] } = await listGitSources(target)
+      update(() => ({ sources, removedDefaults, error: null }))
       return sources
     } catch (caught) {
       if (caught instanceof RuntimeRpcCallError && caught.code === 'method_not_found') {
@@ -79,6 +86,15 @@ export function useGitSources(target: RuntimeClientTarget | null) {
     latest.current = target
     void load()
   }, [load, target])
+
+  const { sources } = state
+  useEffect(() => {
+    if (sources?.some(isFirstGitDownload)) {
+      const timer = window.setTimeout(() => void load(), FIRST_DOWNLOAD_POLL_MS)
+      return () => window.clearTimeout(timer)
+    }
+    return undefined
+  }, [load, sources])
 
   const show = (changed: GitSourceView): void => {
     update(({ sources }) => ({

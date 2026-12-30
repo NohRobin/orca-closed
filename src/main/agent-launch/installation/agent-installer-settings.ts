@@ -10,6 +10,8 @@ import {
   type InternalPathOptions,
   type InternalPathRefusal
 } from '../../filesystem/internal-path-check'
+import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
+import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 
 export const ORCA_MANAGED_SETTINGS_PATH_ENV = 'ORCA_MANAGED_SETTINGS_PATH'
 export const ORCA_AGENT_INSTALLER_LOCATION_ENV = 'ORCA_AGENT_INSTALLER_LOCATION'
@@ -80,10 +82,25 @@ async function readJsonFile(path: string, options: InternalPathOptions): Promise
   }
   try {
     return JSON.parse(withoutByteOrderMark(await readFile(checked.path, 'utf8')))
-  } catch {
+  } catch (error) {
+    if (!isENOENT(error)) {
+      // Never the parser's message, which quotes the file.
+      console.warn(
+        '[managed-settings] could not read the file:',
+        error instanceof SyntaxError ? 'invalid JSON' : errnoCodeOrUnknown(error)
+      )
+    }
     return null
   }
 }
+
+/** The administrator's file as parsed, for each feature to read its own part of. */
+export const readOrcaManagedSettings = (
+  options: InternalPathOptions & { env: NodeJS.ProcessEnv; platform: NodeJS.Platform } = {
+    env: process.env,
+    platform: process.platform
+  }
+): Promise<unknown> => readJsonFile(orcaManagedSettingsFile(options.env, options.platform), options)
 
 function readAgentEnvInstallerLocation(
   env: Readonly<Record<string, string | undefined>>,
@@ -110,7 +127,7 @@ export async function readRawConfiguredInstallerLocation(
     return fromEnv
   }
 
-  const orcaRaw = await readJsonFile(orcaManagedSettingsFile(env, platform), options)
+  const orcaRaw = await readOrcaManagedSettings(options)
   const orcaParsed = orcaManagedSettingsSchema.safeParse(orcaRaw)
   if (orcaParsed.success) {
     const locations = orcaParsed.data.agentInstallerLocations

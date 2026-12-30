@@ -48,7 +48,7 @@ function WikiHostPage({
   const tree = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
   const [query, setQuery] = useState('')
-  const { wikis, error, busy, refresh, reload } = useWikiLibrary(target)
+  const { wikis, error, busy, downloading, refresh, reload } = useWikiLibrary(target)
   const list = useMemo(() => wikis ?? [], [wikis])
   const home = useMemo(() => homeWikiPage(list), [list])
   const nodes = useMemo(() => wikiTree(list), [list])
@@ -243,10 +243,12 @@ function WikiHostPage({
                               'wiki.allLeftOut',
                               'Orca couldn’t download any page of this wiki. Open it in Gitea to read it.'
                             )
-                          : t(
-                              'wiki.noWiki',
-                              'The wiki is empty or you don’t have permission to read it.'
-                            )
+                          : downloading
+                            ? t('wiki.downloading', 'Downloading the wiki for the first time…')
+                            : t(
+                                'wiki.noWiki',
+                                'The wiki is empty or you don’t have permission to read it.'
+                              )
                         : t('wiki.choose', 'Choose a page to read.')}
             </p>
             {allLeftOut ? (

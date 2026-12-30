@@ -3,5 +3,17 @@
     "default": "\\\\fileserver.example.internal\\software\\orca-agents",
     "claude": "\\\\fileserver.example.internal\\software\\orca-agents\\claude-code",
     "opencode": "http://software.example.internal/agents/opencode"
-  }
+  },
+  "gitSources": [
+    {
+      "key": "team-agents",
+      "url": "http://git.example.internal:3000/team/agents",
+      "parts": ["skills", "mcp"]
+    },
+    {
+      "key": "team-wiki",
+      "url": "http://git.example.internal:3000/team/handbook",
+      "parts": ["wiki"]
+    }
+  ]
 }

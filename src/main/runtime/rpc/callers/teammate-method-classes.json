@@ -690,6 +690,7 @@
     "gitSources.list",
     "gitSources.refresh",
     "gitSources.remove",
+    "gitSources.restoreDefaults",
     "gitSources.review",
     "gitSources.wiki.image",
     "gitSources.wiki.list",

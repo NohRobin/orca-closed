@@ -132,6 +132,16 @@ export type GitSourceView = {
   lastApply?: { at: string; results: GitSourceApplyResult[] }
 }
 
+/** Registered for the user and still being downloaded, or never got that far. */
+export const isFirstGitDownload = ({
+  parts,
+  repository,
+  wiki
+}: Pick<GitSourceView, 'parts'> & Record<'repository' | 'wiki', GitSourceFetchState>): boolean =>
+  [...(parts.skills || parts.mcp ? [repository] : []), ...(parts.wiki ? [wiki] : [])].every(
+    ({ refreshedAt, error }) => !refreshedAt && !error
+  )
+
 export type GitSourceDiffLine = { type: 'context' | 'added' | 'removed' | 'gap'; text: string }
 
 export type GitSourceFileReview = {

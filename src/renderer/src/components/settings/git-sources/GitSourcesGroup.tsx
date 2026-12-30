@@ -6,7 +6,7 @@ import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirm
 import { Button } from '@/components/ui/button'
 import { INSTALLED_AGENT_SKILLS_CHANGED_EVENT } from '@/hooks/skills/discovery/installed-agent-skills-change-event'
 import { useTranslate } from '@/i18n/use-translate'
-import { removeGitSource } from '@/runtime/git-sources/git-sources-client'
+import { removeGitSource, restoreDefaultGitSources } from '@/runtime/git-sources/git-sources-client'
 import type { GitSourceView } from '../../../../../shared/git-sources/git-sources'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { McpAddServerRow } from '../mcp-servers/McpServerRows'
@@ -19,6 +19,9 @@ import { WikiSearchGroup } from './WikiSearchGroup'
 import { isPendingGitSourceItem } from './git-source-words'
 import { useGitSources } from './use-git-sources'
 
+/** Stands beside the source ids that are busy. */
+const DEFAULTS = 'defaults'
+
 export function GitSourcesGroup({
   target: given
 }: {
@@ -27,7 +30,7 @@ export function GitSourcesGroup({
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const target = useStableMcpTarget(given)
-  const { sources, error, unsupported, busy, load, show, run, refresh, apply } =
+  const { sources, removedDefaults, error, unsupported, busy, load, show, run, refresh, apply } =
     useGitSources(target)
   const [adding, setAdding] = useState(false)
   const [reviewing, setReviewing] = useState<string | null>(null)
@@ -54,6 +57,12 @@ export function GitSourcesGroup({
       })
     }
   }
+
+  const restoreDefaults = (): Promise<void> =>
+    run(DEFAULTS, async () => {
+      await restoreDefaultGitSources(target)
+      await load()
+    })
 
   const reviewed = sources?.find(({ id }) => id === reviewing)
   return (
@@ -102,6 +111,25 @@ export function GitSourcesGroup({
             onRemove={() => void remove(source)}
           />
         ))}
+        {removedDefaults.length > 0 ? (
+          <div data-settings-row="" className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-xs break-words text-muted-foreground">
+              {t(
+                'settings.gitSources.defaults.removed',
+                'Set by your administrator, removed here: {{names}}',
+                { names: removedDefaults.join(', ') }
+              )}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy.has(DEFAULTS)}
+              onClick={() => void restoreDefaults()}
+            >
+              {t('settings.gitSources.defaults.restore', 'Add default repositories again')}
+            </Button>
+          </div>
+        ) : null}
         <McpAddServerRow
           label={t('settings.gitSources.add.open', 'Add a repository')}
           disabled={!sources}

@@ -2130,6 +2130,11 @@
       "more": "{{name}}의 다른 작업",
       "refreshedAt": "마지막 새로고침 {{when}} · {{commit}}",
       "neverRefreshed": "아직 내려받지 않았습니다",
+      "firstDownload": "처음 내려받는 중입니다…",
+      "defaults": {
+        "removed": "관리자가 정한 저장소 중 제거한 항목: {{names}}",
+        "restore": "기본 저장소 다시 추가"
+      },
       "keptCopy": "마지막으로 받은 내용은 그대로 쓸 수 있습니다.",
       "applied": {
         "at": "마지막 적용 {{when}}: {{summary}}",
@@ -27571,6 +27576,7 @@
     },
     "loading": "위키를 불러오는 중…",
     "noWiki": "위키가 비어 있거나 볼 권한이 없습니다.",
+    "downloading": "위키를 처음 내려받는 중입니다…",
     "oldHost": "이 호스트의 Orca를 업데이트하면 위키를 열 수 있습니다.",
     "openGitea": "Gitea에서 열기",
     "openSettings": "설정 열기",

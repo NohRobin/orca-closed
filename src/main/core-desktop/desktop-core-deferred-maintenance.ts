@@ -101,6 +101,11 @@ export function scheduleDeferredMaintenance(
     void import('../git-sources/git-sources-service')
       .then(({ refreshGitWikiSkill }) => refreshGitWikiSkill({ skills: runtime }))
       .catch((error) => console.warn('[git-sources] Failed to update the wiki skill:', error))
+    void import('../git-sources/default-git-sources-startup')
+      .then(({ startDefaultGitSources }) => startDefaultGitSources(runtime))
+      .catch((error) =>
+        console.warn('[git-sources] Failed to add the default repositories:', error)
+      )
   })
   // Defer noncritical plugin-file refresh past first paint.
   afterFirstWindow(() => {

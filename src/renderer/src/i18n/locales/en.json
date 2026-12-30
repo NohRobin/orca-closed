@@ -3194,6 +3194,11 @@
       "more": "More actions for {{name}}",
       "refreshedAt": "Last refreshed {{when}} · {{commit}}",
       "neverRefreshed": "Not downloaded yet",
+      "firstDownload": "Downloading for the first time…",
+      "defaults": {
+        "removed": "Set by your administrator, removed here: {{names}}",
+        "restore": "Add default repositories again"
+      },
       "keptCopy": "The last downloaded copy stays in use.",
       "applied": {
         "at": "Last applied {{when}}: {{summary}}",
@@ -27656,6 +27661,7 @@
     },
     "loading": "Loading the wiki…",
     "noWiki": "The wiki is empty or you don’t have permission to read it.",
+    "downloading": "Downloading the wiki for the first time…",
     "oldHost": "Update Orca on this host to open its wiki.",
     "openGitea": "Open in Gitea",
     "openSettings": "Open settings",

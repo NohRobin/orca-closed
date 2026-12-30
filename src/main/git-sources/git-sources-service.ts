@@ -29,6 +29,7 @@ import {
 import { readGitSourceSnapshot } from './git-source-snapshot'
 import {
   gitSnapshotFolder,
+  markDefaultGitSourceAsUsers,
   readGitSources,
   removeUnusedGitSnapshots,
   writeGitSources,
@@ -58,7 +59,7 @@ async function readHost({ skills, agentMcpServerNames }: GitSourceRuntime): Prom
 
 let queue: Promise<unknown> = Promise.resolve()
 
-function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+export function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
   const run = queue.then(work, work)
   queue = run.catch(() => undefined)
   return run
@@ -206,7 +207,10 @@ export async function addGitSource(
   const source = { ...address, parts, ...(docs ? { docs } : {}) }
   const assertNew = async (): Promise<StoredGitSource[]> => {
     const sources = await readGitSources()
-    if (sources.some(({ id }) => id === address.id)) {
+    // An administrator's change of address leaves a source the id of its old one.
+    const isSame = ({ id, url, ref, docs: folder }: StoredGitSource): boolean =>
+      id === address.id || (!docs && !folder && url === address.url && ref === address.ref)
+    if (sources.some(isSame)) {
       throw new GitSourceError('already-registered')
     }
     return sources
@@ -222,6 +226,7 @@ export async function addGitSource(
       }
       const added = await withFetched({ ...source, repository: {}, wiki: {} }, fetched)
       const sources = [...(await assertNew()), added]
+      await markDefaultGitSourceAsUsers(address.id)
       await writeGitSources(sources)
       await syncWikiSkill(runtime, sources)
       scheduleWikiIndexing()

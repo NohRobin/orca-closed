@@ -10,11 +10,14 @@ const MUTED = 'text-xs text-muted-foreground'
 export function GitSourceWikiLines({
   wiki,
   docs,
+  only = false,
   when
 }: {
   wiki: GitSourceWikiState
   /** The pages are the repository's own files. */
   docs: boolean
+  /** Nothing else of the repository is used, so no other line tells how to sign in. */
+  only?: boolean
   when: (iso: string) => string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -94,7 +97,7 @@ export function GitSourceWikiLines({
       ) : null}
       {error ? (
         <p className={refreshedAt ? 'text-xs text-destructive' : MUTED}>
-          {error.code === 'access' && !refreshedAt && !docs
+          {error.code === 'access' && !refreshedAt && !docs && !only
             ? t(
                 'settings.gitSources.wiki.none',
                 'Wiki: none found, or the Git server refused access to it.'

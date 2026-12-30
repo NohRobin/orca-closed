@@ -20,6 +20,9 @@ import { RuntimeRpcCallError } from '../rpc/calls/runtime-rpc-result'
 // A download may take Git's own two minutes, twice when the server refuses a partial one.
 const DOWNLOAD_TIMEOUT = { timeoutMs: 300_000, responseTimeoutMs: 300_000 }
 
+/** The host downloads a default repository on its own, so its outcome is asked for. */
+export const FIRST_DOWNLOAD_POLL_MS = 2000
+
 const isErrorCode = (value: string): value is GitSourceErrorCode =>
   GIT_SOURCE_ERROR_CODES.some((code) => code === value)
 
@@ -35,8 +38,14 @@ export function gitSourceFailure(error: unknown): { code: GitSourceErrorCode; de
 
 type OneSource = { source: GitSourceView }
 
-export async function listGitSources(target: RuntimeClientTarget): Promise<GitSourceView[]> {
-  return (await callRuntimeRpc<{ sources: GitSourceView[] }>(target, 'gitSources.list', {})).sources
+/** `removedDefaults` names the administrator's repositories the user removed; an older host has none. */
+export const listGitSources = (
+  target: RuntimeClientTarget
+): Promise<{ sources: GitSourceView[]; removedDefaults?: string[] }> =>
+  callRuntimeRpc(target, 'gitSources.list', {})
+
+export async function restoreDefaultGitSources(target: RuntimeClientTarget): Promise<void> {
+  await callRuntimeRpc(target, 'gitSources.restoreDefaults', {}, DOWNLOAD_TIMEOUT)
 }
 
 export async function addGitSource(
