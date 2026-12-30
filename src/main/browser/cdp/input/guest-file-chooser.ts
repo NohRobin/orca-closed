@@ -32,6 +32,36 @@ export type FileChooserInterception = {
   release(): Promise<void>
 }
 
+type ChooserHold = { sessionIds: (string | undefined)[]; cancel: boolean }
+
+// Interception is one switch per CDP session, so what ends first must not turn it off for the rest.
+const holdsByGuest = new WeakMap<WebContents, Set<ChooserHold>>()
+
+function holdFileChooser(wc: WebContents, hold: ChooserHold): () => void {
+  const holds = holdsByGuest.get(wc) ?? new Set()
+  holdsByGuest.set(wc, holds.add(hold))
+  return () => void holds.delete(hold)
+}
+
+/** Sends what everyone still catching this session's choosers needs; one that closes them wins. */
+function sendFileChooserInterception(
+  wc: WebContents,
+  sessionId: string | undefined
+): Promise<unknown> {
+  const holds = [...(holdsByGuest.get(wc) ?? [])].filter((hold) =>
+    hold.sessionIds.includes(sessionId)
+  )
+  return sendGuestCdpCommand(
+    wc,
+    'Page.setInterceptFileChooserDialog',
+    {
+      enabled: holds.length > 0,
+      ...(holds.some(({ cancel }) => cancel) ? { cancel: true } : {})
+    },
+    sessionId
+  )
+}
+
 /**
  * Catches file choosers opened from a frame's CDP session, or from the page's (a click activates
  * ancestor frames too), instead of showing the OS dialog.
@@ -65,18 +95,14 @@ export async function interceptFileChooser(
   // The getter throws once the guest is destroyed, e.g. after a click that closes its popup.
   const dbg = wc.debugger
   dbg.on('message', onMessage)
+  const letGo = holdFileChooser(wc, { sessionIds, cancel })
   const enableIn = async (sessionId: string | undefined): Promise<void> => {
     // Chromium reports choosers only with Page on; a page with no agent session may not have it.
     await sendGuestCdpCommand(wc, 'Page.enable', {}, sessionId)
     if (abandoned) {
       return
     }
-    await sendGuestCdpCommand(
-      wc,
-      'Page.setInterceptFileChooserDialog',
-      cancel ? { enabled: true, cancel: true } : { enabled: true },
-      sessionId
-    )
+    await sendFileChooserInterception(wc, sessionId)
   }
   // Input routed into a cross-site frame after this began needs that frame's session caught too.
   const unregisterCoverage = registerFileChooserFrameCoverage(wc, async (sessionId) => {
@@ -94,6 +120,7 @@ export async function interceptFileChooser(
     unregisterCoverage()
     // A frame enable still waiting on its page must not turn interception back on after this.
     abandoned = true
+    letGo()
     try {
       if (wc.isDestroyed()) {
         return
@@ -104,12 +131,7 @@ export async function interceptFileChooser(
           sessionIds.map((sessionId) =>
             // Best-effort: a page that never answers keeps its queue moving.
             withTimeout(
-              sendGuestCdpCommand(
-                wc,
-                'Page.setInterceptFileChooserDialog',
-                { enabled: false },
-                sessionId
-              ),
+              sendFileChooserInterception(wc, sessionId),
               PAGE_REPLY_TIMEOUT_MS,
               undefined
             )

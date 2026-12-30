@@ -32,7 +32,7 @@ const LOCAL_ONLY = /이 컴퓨터의 개발 서버/
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Lab check</title>
 <label>Item <input id="item"></label> <button id="add">Add item</button>
 <label>Password <input id="secret" type="password" value="typed-secret-41"></label>
-<label>Upload <input id="file" type="file"></label>
+<label>Upload <input id="file" type="file"></label> <button id="pick" onclick="file.click()">Pick a file</button>
 <button id="out" onclick="location.href=outside+'/next'">Leave</button>
 <button id="redirect" onclick="location.href='/redirect'">Redirect</button>
 <button id="popup" onclick="window.open(outside+'/popup')">Popup</button>
@@ -41,6 +41,8 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>Lab check</title>
 <script>
   const outside = 'http://${OUTSIDE}:' + location.port
   jar.textContent = 'cookies:' + document.cookie
+  let closed = 0
+  file.oncancel = () => { closed++ }
   add.onclick = () => { done.textContent = 'added ' + item.value }
 </script>`
 
@@ -214,8 +216,35 @@ async function check() {
     (await read(tab, 'done.textContent')) === 'added 한글 값 1',
     await read(tab, 'done.textContent')
   )
-  await lab(tab, 'click', '--element', ref(snapshot, 'Upload')).catch(() => undefined)
-  expect('A chosen file', Number(await read(tab, 'file.files.length')) === 0, '')
+  // Orca closing a picker is told to the page; one shown to the person would not be.
+  const closesPicker = async (what) => {
+    const before = Number(await read(tab, 'closed'))
+    await lab(tab, 'click', '--element', ref(snapshot, 'Pick a file'))
+    await until(`${what} to close its file picker`, 10, async () => {
+      return Number(await read(tab, 'closed')) === before + 1
+    })
+    expect('A chosen file', Number(await read(tab, 'file.files.length')) === 0, '')
+  }
+  await closesPicker('a lab click')
+  await cli('click', '--page', tab, '--selector', '#add')
+  await closesPicker('a lab click after a usual click')
+  await refused(
+    'A usual click that opens a file picker',
+    /browser_file_chooser_opened/,
+    'click',
+    '--page',
+    tab,
+    '--selector',
+    '#pick'
+  )
+  await closesPicker('a lab click after a usual click that opened a picker')
+  const upload = join(project, 'upload.txt')
+  writeFileSync(upload, 'check')
+  await cli('upload', '--page', tab, '--element', '#pick', '--files', upload)
+  expect('An uploaded file', Number(await read(tab, 'file.files.length')) === 1, '')
+  await read(tab, "file.value = ''")
+  await closesPicker('a lab click after an upload')
+  pass('a lab tab never shows the file picker, also between usual clicks and an upload')
   await lab(tab, 'click', '--element', ref(snapshot, 'Ask'))
   await refused(
     'An action while a dialog is open',
