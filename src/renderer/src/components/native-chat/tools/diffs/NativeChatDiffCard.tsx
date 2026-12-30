@@ -1,5 +1,5 @@
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { ChevronRight, FilePlus2, FileMinus2, FilePen } from 'lucide-react'
 import { cn } from '@/lib/class-names'
@@ -19,6 +19,7 @@ import {
   warmNativeChatDiffCard
 } from './native-chat-diff-card-body-preload'
 import { NativeChatDiffView } from './NativeChatDiffView'
+import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 
 function VerbIcon({ kind }: { kind: NativeChatEditFile['changeKind'] }): React.JSX.Element {
   const className = 'size-3.5 shrink-0 text-chat-foreground-faint'
@@ -51,6 +52,7 @@ export function NativeChatDiffCard({
     disclosureKey,
     initialOpen
   )
+  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   const cardRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (revealSignal && cardRef.current) {
@@ -68,7 +70,15 @@ export function NativeChatDiffCard({
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
-          onClick={() => hasBody && setExpanded(!expanded)}
+          onClick={() => {
+            if (!hasBody) {
+              return
+            }
+            if (!expanded) {
+              transcriptScroll?.readerLeavesEnd()
+            }
+            setExpanded(!expanded)
+          }}
           // Intent to open: load the grammar now so the rows draw on the opening frame.
           onPointerEnter={warm}
           onFocus={warm}

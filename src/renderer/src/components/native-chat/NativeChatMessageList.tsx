@@ -32,13 +32,14 @@ import { useNativeChatTranscriptSlots } from './conversation/slots/use-native-ch
 import { useNativeChatTranscriptWindow } from './viewport/virtualization/use-native-chat-transcript-window'
 import { useNativeChatHistoryRetention } from './viewport/history/use-native-chat-history-retention'
 import { useNativeChatSubagentScope } from './subagents/use-native-chat-subagent-scope'
-import { useNativeChatExpandedTurns } from './messages/disclosure/use-native-chat-expanded-turns'
+import { useNativeChatOpenTurns } from './conversation/turns/use-native-chat-open-turns'
 import type { NativeChatTranscriptSlot } from './conversation/slots/native-chat-transcript-slots'
 import {
   useNativeChatSideChatForkOffer,
   useNativeChatSideChatForkPointReport
 } from './messages/actions/use-native-chat-side-chat'
 import { useNativeChatTranscriptScroll } from './viewport/scroll/use-native-chat-transcript-scroll'
+import { useNativeChatTurnToggle } from './messages/disclosure/use-native-chat-turn-toggle'
 import { useNativeChatOlderHistoryAutoload } from './viewport/history/use-native-chat-older-history-autoload'
 import { NativeChatOlderHistoryRow } from './viewport/history/NativeChatOlderHistoryRow'
 import { useNativeChatMessageRail } from './viewport/rail/use-native-chat-message-rail'
@@ -95,7 +96,6 @@ export function NativeChatMessageList({
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const transcriptKey = `${session.agent}:${session.sessionId ?? ''}:${subagentView?.agentId ?? ''}:${session.conversationKey ?? ''}`
-  const [expandedTurnIds, toggleExpandedTurn] = useNativeChatExpandedTurns(transcriptKey)
 
   const { hasMore, loadingEarlier: paging, loadEarlier } = session
   const historyRetention = useNativeChatHistoryRetention({
@@ -148,6 +148,10 @@ export function NativeChatMessageList({
     settledTurns,
     thinking: useNativeChatTranscriptThinking(journalItems, latestTurn, subagentId !== null)
   })
+  const [expandedTurnIds, toggleExpandedTurn] = useNativeChatOpenTurns(
+    { scrollRef, transcriptKey, isVisible, reading: historyRetention.reading },
+    { isWorking: turnWorking, liveTurnKey, turnKeys, turnStatuses }
+  )
   // Only unshown prompts need a waiting tail row; prompt cards explain their own wait.
   const { tailRow, waitingFor, delivering } = useNativeChatTranscriptTail(working, awaitingInput, {
     shown,
@@ -224,6 +228,7 @@ export function NativeChatMessageList({
     typography,
     transcriptKey
   })
+  const [turnToggleRevision, onToggleExpandedTurn] = useNativeChatTurnToggle(toggleExpandedTurn)
   const transcriptScroll = useNativeChatTranscriptScroll({
     scrollRef,
     contentRef,
@@ -231,6 +236,7 @@ export function NativeChatMessageList({
     isWorking: working,
     showsTailRow: tailRow !== null,
     isVisible,
+    turnToggleRevision,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
     isAlignPending: transcriptWindow.isAlignPending,
     scrollToEnd: transcriptWindow.scrollToEnd,
@@ -240,6 +246,7 @@ export function NativeChatMessageList({
     reconcileReaderScroll: transcriptWindow.reconcileReaderScroll,
     onLeaveEnd: historyRetention.leaveEnd,
     onReturnToEnd: historyRetention.returnToEnd,
+    onToggleResumesFollowing: historyRetention.resumeLive,
     transcriptKey
   })
   const { showJump, onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
@@ -320,7 +327,7 @@ export function NativeChatMessageList({
     latestTurnKey,
     deliveryNotices,
     runtimeContext,
-    onToggleExpandedTurn: toggleExpandedTurn,
+    onToggleExpandedTurn,
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
     onRevealDiff: navigation.revealDiff

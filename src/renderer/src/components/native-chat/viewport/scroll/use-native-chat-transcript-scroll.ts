@@ -3,7 +3,7 @@ import { useNativeChatReaderReturn } from './use-native-chat-reader-return'
 import { useNativeChatTranscriptResize } from './use-native-chat-transcript-resize'
 import { useNativeChatForwardedScroll } from './use-native-chat-forwarded-scroll'
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { UIEventHandler } from 'react'
 import {
   distanceFromBottom,
@@ -29,6 +29,7 @@ export function useNativeChatTranscriptScroll({
   isWorking,
   showsTailRow,
   isVisible,
+  turnToggleRevision,
   alignToViewportTop,
   isAlignPending,
   scrollToEnd,
@@ -38,6 +39,7 @@ export function useNativeChatTranscriptScroll({
   reconcileReaderScroll,
   onLeaveEnd,
   onReturnToEnd,
+  onToggleResumesFollowing,
   transcriptKey
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const [showJumpState, setShowJumpState] = useState({ key: transcriptKey, value: false })
@@ -262,12 +264,29 @@ export function useNativeChatTranscriptScroll({
     transcriptKey
   ])
 
+  // Toggling a turn or closing a row can leave the reader at the end without a scroll event.
+  const resumeAtEnd = (): void => {
+    const element = scrollRef.current
+    if (
+      !followingRef.current &&
+      hasMeasurableViewport(element) &&
+      isNearBottom(geometryOf(element), NATIVE_CHAT_FOLLOW_REARM_PX)
+    ) {
+      followingRef.current = true
+      onToggleResumesFollowing?.()
+    }
+  }
+  const onTurnToggled = useEffectEvent(resumeAtEnd)
+  useLayoutEffect(() => onTurnToggled(), [turnToggleRevision])
+
   useNativeChatTranscriptResize({
     scrollRef,
     contentRef,
     isVisibleRef,
     observeResize: readerReturn.observeResize,
     followingRef,
+    // A pending jump can shrink onto the end while its rows measure.
+    onShrink: () => !isAlignPending() && resumeAtEnd(),
     scrollToEndWhenMeasurable,
     syncScrollState
   })

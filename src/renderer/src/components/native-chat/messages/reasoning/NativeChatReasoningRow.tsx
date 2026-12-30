@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -13,6 +14,7 @@ import {
 } from './NativeChatReasoningDisclosure'
 import { NativeChatToolRunIcon } from '../../tools/lines/NativeChatToolIcon'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
+import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import {
   NativeChatReplyRevealsContext,
   useNativeChatHeldReveals
@@ -49,10 +51,18 @@ export function NativeChatReasoningRow({
   // Keyed like the live line, so a block opened while it streamed lands open, and windowing keeps it.
   const disclosureKey = nativeChatReasoningDisclosureKey(message.id)
   const disclosure = useNativeChatDisclosure(disclosureKey, false)
+  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   // Held outside the collapsible body, so collapsing and reopening a streaming thought resumes its reveal.
   const heldReveals = useNativeChatHeldReveals(disclosureKey)
   if (!markdown.trim()) {
     return null
+  }
+  const streaming = turnIsWorking && message.state !== 'completed'
+  const onOpenChange = (open: boolean): void => {
+    if (open && !streaming) {
+      transcriptScroll?.readerLeavesEnd()
+    }
+    disclosure.setOpen(open)
   }
   const label = t('components.native-chat.reasoning', 'Reasoning')
   const headline = translatedHeadline(
@@ -62,7 +72,7 @@ export function NativeChatReasoningRow({
 
   return (
     <div className="min-w-0 text-sm text-chat-foreground-faint">
-      <Collapsible open={disclosure.open} onOpenChange={disclosure.setOpen}>
+      <Collapsible open={disclosure.open} onOpenChange={onOpenChange}>
         <CollapsibleTrigger asChild>
           <button
             type="button"
@@ -81,7 +91,7 @@ export function NativeChatReasoningRow({
             <NativeChatReasoningBody
               rowKey={disclosureKey}
               markdown={markdown}
-              streaming={turnIsWorking && message.state !== 'completed'}
+              streaming={streaming}
               savedRevision={message.journalRevision}
             />
           </NativeChatReplyRevealsContext.Provider>

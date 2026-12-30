@@ -18,6 +18,10 @@ import {
 } from '../row-content/native-chat-row-content'
 import { isStoppedBeforeStartBlock } from '../pending-sends/native-chat-stopped-before-start'
 import { nativeChatRowRendersProse } from './native-chat-trailing-run'
+import {
+  nativeChatLongRepliesBeforeAnswers,
+  nativeChatReplyLines
+} from './native-chat-long-replies'
 import { isGeneratedImageOperation, isImageOperation } from '../images/native-chat-generated-image'
 import { hasNativeChatAskCall } from '../../input/questions/native-chat-ask-row'
 import type { NativeChatResolvedPrompt } from '../../input/questions/native-chat-resolution-receipt'
@@ -55,6 +59,8 @@ export type NativeChatTurnFoldRow = {
   asks: boolean
   /** How an agent's spoken reply ends; a row draws its tool calls after its words, so `work` means work followed them. */
   replyEnd: 'words' | 'work' | undefined
+  /** Lines its prose draws, roughly. */
+  proseLines: number
   botReply?: NativeChatMessage
   quietMarker?: boolean
   /** A hook failed; it reports on the turn without ending it. */
@@ -167,7 +173,8 @@ function deriveTurnFoldRow(
       (block) => block.type === 'text' && block.presentation === NATIVE_CHAT_ADVISOR_PRESENTATION
     ),
     failedHook: message.blocks.some(isFailedHookBlock),
-    asks: hasNativeChatAskCall(message.blocks)
+    asks: hasNativeChatAskCall(message.blocks),
+    proseLines: nativeChatReplyLines(content.markdown)
   }
   const speaks =
     message.role === 'assistant' &&
@@ -215,7 +222,7 @@ function reportBeforeMarker(
   return undefined
 }
 
-/** Last assistant prose/system failure per turn, before each steer or send-back, leading into each question, and before another reply; no answer means fold all work. */
+/** Last assistant prose/system failure per turn, before each steer or send-back, leading into each question, and before another reply, plus long replies a short closing follows; no answer means fold all work. */
 export function nativeChatTurnAnswerRows(
   rows: readonly NativeChatTurnFoldRow[]
 ): ReadonlySet<number> {
@@ -281,6 +288,9 @@ export function nativeChatTurnAnswerRows(
   }
   for (const index of latest.values()) {
     retainReply(index)
+  }
+  for (const index of nativeChatLongRepliesBeforeAnswers(rows, answers)) {
+    answers.add(index)
   }
   for (const answer of answers) {
     const piece = splitFrom.get(answer)

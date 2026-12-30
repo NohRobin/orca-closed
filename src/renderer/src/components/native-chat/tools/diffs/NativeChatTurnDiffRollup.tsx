@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -22,6 +23,7 @@ import {
   type NativeChatTurnDiff,
   type NativeChatTurnDiffFile
 } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
+import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
 
 function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.JSX.Element {
@@ -47,6 +49,7 @@ function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.
   const name = nativeChatEditFileBaseName(file.path)
   const disclosureKey = `turn-diff:${file.edits[0]?.target.messageId}:${file.path}`
   const { open, setOpen } = useNativeChatDisclosure(disclosureKey, false)
+  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   // Deleted by this turn: nothing to open, though the chevron still shows what it removed.
   const openAction = useNativeChatChangedFileOpen(file.path, !file.deleted)
   const worktreePath = useNativeChatFileOpen()?.worktreePath ?? null
@@ -81,7 +84,12 @@ function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.
           aria-label={t('components.native-chat.turnDiff.showDiff', 'Show diff: {{path}}', {
             path: file.path
           })}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (!open) {
+              transcriptScroll?.readerLeavesEnd()
+            }
+            setOpen(!open)
+          }}
           // Its patches open with the row, before a card of theirs could load the grammar.
           onPointerEnter={() => warmNativeChatDiffCard(file.path)}
           onFocus={() => warmNativeChatDiffCard(file.path)}
