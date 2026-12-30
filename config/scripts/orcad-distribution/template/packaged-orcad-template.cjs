@@ -15,6 +15,11 @@ const {
   ORCAD_TEMPLATE_MANIFEST_FILENAME,
   ORCAD_TEMPLATE_TARGETS_DIR
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+const {
+  BUNDLED_NODE_ARCHIVES_DIR,
+  BUNDLED_NODE_ARCHIVE_TARGETS,
+  pinnedNodeRuntimeAsset
+} = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
 const { verifyPackagedOrcadTemplate } = require('./verify-packaged-orcad-template.cjs')
 const {
   compactPackagedOrcadRipgrep,
@@ -33,6 +38,11 @@ const orcadTemplateExtraResource = { from: 'out/orcad-template', to: ORCAD_TEMPL
 const orcadTemplateNodeModulesExtraResource = {
   from: `${orcadTemplateExtraResource.from}/node_modules`,
   to: `${ORCAD_TEMPLATE_RESOURCE_DIR}/node_modules`
+}
+/** The Node a host's server runs on; an air-gapped desktop can't download it. */
+const nodeRuntimeArchivesExtraResource = {
+  from: `out/${BUNDLED_NODE_ARCHIVES_DIR}`,
+  to: BUNDLED_NODE_ARCHIVES_DIR
 }
 // Exclude whole tree from automatic codesign (ELF/PE); afterPack signs darwin files and reseals their hashes before app signing.
 const orcadTemplateMacSignIgnore = ['/orcad-template/']
@@ -65,6 +75,22 @@ function assertOrcadTemplateBuilt(
       `ORCA_REQUIRE_ORCAD_TEMPLATE=1 but ${manifest} is missing; download the merged template ` +
         'from the release template job, or build it with `pnpm build:orcad-template`.'
     )
+  }
+  if (isOrcadTemplateRequired(env)) {
+    assertBundledNodeArchives(join(projectDir, nodeRuntimeArchivesExtraResource.from))
+  }
+}
+
+function assertBundledNodeArchives(archivesDir) {
+  for (const target of BUNDLED_NODE_ARCHIVE_TARGETS) {
+    const { archive, archiveSha256 } = pinnedNodeRuntimeAsset(target)
+    const path = join(archivesDir, archive)
+    if (!existsSync(path) || sha256(path) !== archiveSha256) {
+      throw new Error(
+        `${path} is missing or is not the pinned Node; run ` +
+          '`node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs --bundled-archives`.'
+      )
+    }
   }
 }
 
@@ -139,6 +165,9 @@ function resealOrcadTemplateManifest(templateDir, signedPaths) {
 async function finalizePackagedOrcadTemplate(resourcesDir, options) {
   const { platform, env = process.env, signMacBinary } = options
   const templateDir = join(resourcesDir, ORCAD_TEMPLATE_RESOURCE_DIR)
+  if (isOrcadTemplateRequired(env)) {
+    assertBundledNodeArchives(join(resourcesDir, BUNDLED_NODE_ARCHIVES_DIR))
+  }
   if (!existsSync(templateDir)) {
     if (isOrcadTemplateRequired(env)) {
       throw new Error(`Packaged app is missing the orcad deployment template: ${templateDir}`)
@@ -197,6 +226,7 @@ function resealSignedWindowsApp(appDir, signedListFile) {
 }
 
 module.exports = {
+  nodeRuntimeArchivesExtraResource,
   ORCAD_TEMPLATE_RESOURCE_DIR,
   assertOrcadTemplateBuilt,
   finalizePackagedOrcadTemplate,

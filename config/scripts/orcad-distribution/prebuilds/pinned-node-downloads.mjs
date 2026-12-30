@@ -2,6 +2,8 @@
 import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import {
+  BUNDLED_NODE_ARCHIVES_DIR,
+  BUNDLED_NODE_ARCHIVE_TARGETS,
   NODE_RUNTIME_PIN,
   isWindowsServerTarget,
   nodeRuntimeAsset,
@@ -116,8 +118,27 @@ export async function ensurePinnedNodeExecutable({ target, cacheDir = pinnedNode
   return executable
 }
 
-// Usage: node config/scripts/pinned-node-downloads.mjs <target>... — warms the cache before packaging.
+/** The archives the installer ships for remote hosts, where packaging picks them up. */
+async function fetchBundledNodeArchives() {
+  for (const target of BUNDLED_NODE_ARCHIVE_TARGETS) {
+    const asset = nodeRuntimeAsset(target)
+    console.log(
+      await fetchPinnedFile({
+        url: nodeRuntimeReleaseUrl(asset.source, asset.archive),
+        destination: join(ROOT, 'out', BUNDLED_NODE_ARCHIVES_DIR, asset.archive),
+        sha256: asset.archiveSha256
+      })
+    )
+  }
+}
+
+// Usage: node pinned-node-downloads.mjs <target>... — warms the cache before packaging.
+//        node pinned-node-downloads.mjs --bundled-archives — fetches what the installer ships.
 if (isDirectInvocation(import.meta.url, process.argv[1])) {
+  if (process.argv.includes('--bundled-archives')) {
+    await fetchBundledNodeArchives()
+    process.exit(0)
+  }
   for (const target of process.argv.slice(2)) {
     console.log(await ensurePinnedNodeExecutable({ target }))
   }

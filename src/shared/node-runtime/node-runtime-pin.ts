@@ -26,8 +26,14 @@ export const COMPAT_SERVER_TARGET_BASES: Record<CompatServerTarget, ServerTarget
   'linux-x64-glibc217': 'linux-x64-glibc'
 }
 
-// Include every target for Windows SSH node-pty/ConPTY slots (D5), although managed orcad launch remains POSIX-only (orcad-remote-host-support.ts).
-export const ORCAD_TEMPLATE_TARGETS: readonly ServerTarget[] = SERVER_TARGETS
+/** Closed-network installers serve x64 Linux SSH hosts and WSL distros only; other hosts read as unsupported. */
+export const ORCAD_TEMPLATE_TARGETS: readonly ServerTarget[] = ['linux-x64-glibc']
+
+/** Pinned Node archives the installer carries, so an air-gapped desktop needs no download. */
+export const BUNDLED_NODE_ARCHIVE_TARGETS = ORCAD_TEMPLATE_TARGETS
+
+/** Under the app's resources, and under `out/` while building. */
+export const BUNDLED_NODE_ARCHIVES_DIR = 'node-runtime-archives'
 
 export type NodeRuntimePin = {
   version: string

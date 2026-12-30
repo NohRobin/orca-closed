@@ -11954,7 +11954,6 @@
           "failureDetails": "Détails",
           "cause": {
             "unsupportedHost": "Orca n'a pas de build de serveur pour ce système",
-            "artifactsUnavailable": "cette version d'Orca n'inclut pas le serveur",
             "libcUnidentified": "Orca n'a pas pu identifier les bibliothèques système de l'hôte",
             "runtimeSelfTest": "le runtime du serveur a échoué à son auto-test",
             "securitySoftware": "un logiciel de sécurité a modifié le runtime du serveur",
@@ -11963,9 +11962,6 @@
           "updateDeferredLater": "Exécute le serveur Orca ; il se met à jour lors d’une prochaine connexion.",
           "updateFailedPrevious": "Exécute le serveur Orca sur sa version précédente ; sa mise à jour a échoué.",
           "refusedBlocked": "Orca n’est pas encore installé sur cet hôte : un élément de l’hôte bloque le déplacement.",
-          "unsupported": "Cette version d’Orca ne prend pas en charge cet hôte ({{reason}}). Pour continuer à l’utiliser, installez une version antérieure d’Orca.",
-          "unsupportedUnknown": "Cette version d’Orca ne prend pas en charge cet hôte. Pour continuer à l’utiliser, installez une version antérieure d’Orca.",
-          "tunnelUnsupported": "Cette version d’Orca ne prend pas en charge cet hôte : son serveur SSH n’autorise pas le transfert de port, et Orca n’a pas non plus pu joindre son serveur via la session SSH. Pour continuer à l’utiliser, installez une version antérieure d’Orca.",
           "setupRetry": "Orca n’a pas pu démarrer son serveur sur cet hôte. Réessayez de vous connecter.",
           "setupFreeHostSpace": "Cet hôte n'a pas assez d'espace disque libre pour qu'Orca conserve une sauvegarde des données de son serveur au démarrage. Libérez de l'espace sur l'hôte, puis reconnectez-vous.",
           "setupStopUnmanagedRuntime": "Un serveur Orca que cette application n'a pas démarré semble encore utiliser les données Orca de cet hôte. Arrêtez-le sur l'hôte, puis reconnectez-vous. Les détails de cet hôte, dans Paramètres > Hôtes SSH, indiquent son processus.",

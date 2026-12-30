@@ -12,6 +12,8 @@ import { connectTarget } from './ssh-connect-flow'
 import { connectionManager } from './ssh-ipc-context'
 import { getPublicSshState } from './ssh-renderer-broadcast'
 import { disconnectSshHostForUser } from './ssh-host-user-disconnect'
+import { getManagedOrcadFenceEnvironmentId } from '../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
+import { findsOrcadTemplate } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import { errorMessage } from '../../../shared/errors/error-message'
 import {
   clearSshCredentialDeclined,
@@ -77,7 +79,11 @@ export function registerSshConnectionHandlers(handle: RegisterSshRequest): void 
       return state
     })
     try {
-      return { success: true, state: await probe }
+      const state = await probe
+      // Connect would fail right after a passing test, so say why now; a host with a server still connects.
+      const serverFilesMissing =
+        !getManagedOrcadFenceEnvironmentId(target) && !(await findsOrcadTemplate())
+      return { success: true, state, ...(serverFilesMissing ? { serverFilesMissing } : {}) }
     } catch (err) {
       return { success: false, error: errorMessage(err) }
     }

@@ -126,6 +126,14 @@ function sourceChangedLine(t: Translate = translate): SshHostServerStatusLine {
   }
 }
 
+/** This install can't set up any SSH host; the connection test says so before Connect does. */
+export function sshHostServerFilesMissingText(t: Translate = translate): string {
+  return t(
+    'auto.components.settings.sshHostServer.serverFilesMissing',
+    'This Orca install doesn’t include the files that set up SSH hosts. Install a newer Orca that includes them, then connect again.'
+  )
+}
+
 /** `reason` is main's OrcadHostUnavailableReason; an unknown one is shown only as a detail. */
 function unavailableLine(
   reason: string | undefined,
@@ -133,6 +141,9 @@ function unavailableLine(
 ): SshHostServerStatusLine {
   if (reason === TUNNEL_UNAVAILABLE) {
     return tunnelUnavailableLine(t)
+  }
+  if (reason === 'artifacts_unavailable') {
+    return { tone: 'destructive', text: sshHostServerFilesMissingText(t) }
   }
   const fixable = reason ? hostFixableUnavailableText(reason, t) : null
   if (fixable) {
@@ -143,8 +154,8 @@ function unavailableLine(
     return {
       tone: 'destructive',
       text: t(
-        'auto.components.settings.sshHostServer.unsupported',
-        'This host isn’t supported by this version of Orca ({{reason}}). To keep using it, install an older version of Orca.',
+        'auto.components.settings.sshHostServer.cannotSetUp',
+        'This version of Orca can’t set up this host: {{reason}}.',
         { reason: cause }
       )
     }
@@ -152,8 +163,8 @@ function unavailableLine(
   return {
     tone: 'destructive',
     text: t(
-      'auto.components.settings.sshHostServer.unsupportedUnknown',
-      'This host isn’t supported by this version of Orca. To keep using it, install an older version of Orca.'
+      'auto.components.settings.sshHostServer.cannotSetUpUnknown',
+      'This version of Orca can’t set up this host.'
     ),
     ...(reason ? { detail: reason } : {})
   }
@@ -165,11 +176,6 @@ function unavailableCause(reason: string, t: Translate = translate): string | nu
       return t(
         'auto.components.settings.sshHostServer.cause.unsupportedHost',
         'Orca has no server build for this system'
-      )
-    case 'artifacts_unavailable':
-      return t(
-        'auto.components.settings.sshHostServer.cause.artifactsUnavailable',
-        'this Orca build doesn’t include the server'
       )
     case 'libc_unidentified':
       return t(
@@ -200,8 +206,8 @@ function tunnelUnavailableLine(t: Translate = translate): SshHostServerStatusLin
   return {
     tone: 'destructive',
     text: t(
-      'auto.components.settings.sshHostServer.tunnelUnsupported',
-      'This host isn’t supported by this version of Orca: its SSH server doesn’t allow port forwarding, and Orca couldn’t reach its server through the SSH session either. To keep using it, install an older version of Orca.'
+      'auto.components.settings.sshHostServer.tunnelBlocked',
+      'Orca couldn’t reach its server on this host: the host’s SSH server doesn’t allow port forwarding, and the SSH session didn’t work as a substitute. Ask the host’s administrator to allow port forwarding (AllowTcpForwarding), then connect again.'
     )
   }
 }

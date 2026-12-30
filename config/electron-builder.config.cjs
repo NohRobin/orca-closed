@@ -91,6 +91,7 @@ const {
 const {
   assertOrcadTemplateBuilt,
   finalizePackagedOrcadTemplate,
+  nodeRuntimeArchivesExtraResource,
   orcadTemplateExtraResource,
   orcadTemplateNodeModulesExtraResource,
   orcadTemplateMacEntitlements,
@@ -258,6 +259,7 @@ const commonExtraResources = [
   relayExtraResource,
   orcadTemplateExtraResource,
   orcadTemplateNodeModulesExtraResource,
+  nodeRuntimeArchivesExtraResource,
   ...bundledRipgrepExtraResources,
   bundledPluginResources,
   pluginAuthorTypingsResources,
@@ -371,6 +373,7 @@ module.exports = {
     // Why: the pinned Node a local orcad build references (~120 MB) and its download cache.
     '!out/runtimes{,/**/*}',
     '!out/node-runtime-cache{,/**/*}',
+    '!out/node-runtime-archives{,/**/*}',
     '!config{,/**/*}',
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',

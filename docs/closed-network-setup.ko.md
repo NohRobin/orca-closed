@@ -102,7 +102,13 @@ Gitea 서버 주소와 개인 액세스 토큰은 **별도로** 설정합니다.
 
 ---
 
-## 4. API 키 보관 정책
+## 4. 사내 Linux 서버에 SSH로 연결
+
+Windows PC의 Orca에서 사내 Linux 서버(RHEL 8 등, 64비트 Intel·AMD)의 프로젝트를 열 수 있습니다. 서버에 필요한 Orca 프로그램과 Node.js는 설치본에 들어 있어 서버와 PC 모두 인터넷이 필요 없습니다. 준비할 것, 누를 순서, 자주 나는 오류는 `closed-network-ssh.ko.md`에 있습니다.
+
+---
+
+## 5. API 키 보관 정책
 
 - Orca는 위키 뜻 검색 모델 키 등 앱 안에 입력하는 API 키를 운영체제 암호화(Windows DPAPI, macOS Keychain, Linux 키링)로 암호화해서만 파일에 저장합니다.
 - 운영체제 암호화를 사용할 수 없는 PC에서는 API 키를 평문 파일로 저장하지 않습니다. 이 경우 새로 입력한 값은 앱이 켜져 있는 동안만 메모리에서 사용합니다.
@@ -114,10 +120,11 @@ Gitea 서버 주소와 개인 액세스 토큰은 **별도로** 설정합니다.
 
 ---
 
-## 5. 함께 들어 있는 문서와 예제
+## 6. 함께 들어 있는 문서와 예제
 
 - `closed-network-claude.ko.md`: Claude Code 사내 모델 제한 규칙
 - `closed-network-opencode.ko.md`: OpenCode 사내 모델 제한 규칙
+- `closed-network-ssh.ko.md`: 사내 Linux 서버에 SSH로 연결하는 순서와 자주 나는 오류
 - `closed-network-git-sources.ko.md`: 사내 Git 저장소(스킬 · MCP · 위키 · 위키 뜻 검색 · 플러그인) 안내
 - `closed-network-examples/claude-settings.example.json`: 키 없는 Claude Code 설정 예제
 - `closed-network-examples/opencode.example.json`: 키 없는 OpenCode 설정 예제

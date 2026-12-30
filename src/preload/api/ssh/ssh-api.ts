@@ -12,6 +12,7 @@ import type {
   SshTargetCreateInput,
   SshTargetUpdateInput
 } from '../../../shared/remote-runtime/ssh/ssh-types'
+import type { SshConnectionTestResult } from '../../../shared/remote-runtime/ssh/ssh-connection-test-result'
 import type { FilesystemPathFlavor } from '../../../shared/file-access/filesystem-path-flavor'
 
 export type SshApi = {
@@ -31,9 +32,7 @@ export type SshApi = {
   disconnect: (args: { targetId: string }) => Promise<void>
   getState: (args: { targetId: string }) => Promise<SshConnectionState | null>
   needsPassphrasePrompt: (args: { targetId: string }) => Promise<boolean>
-  testConnection: (args: {
-    targetId: string
-  }) => Promise<{ success: boolean; error?: string; state?: SshConnectionState }>
+  testConnection: (args: { targetId: string }) => Promise<SshConnectionTestResult>
   onStateChanged: (
     callback: (data: { targetId: string; state: SshConnectionState }) => void
   ) => () => void

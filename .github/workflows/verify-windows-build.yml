@@ -172,8 +172,84 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The servers the app installs on SSH hosts and WSL distros, built where their glibc floor is.
+  linux-server-slot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Build and smoke the server parts on glibc 2.28
+        run: config/scripts/orcad-distribution/prebuilds/build-linux-slot-in-docker.sh x64 "$RUNNER_TEMP/slots"
+
+      - name: Keep the server parts
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-server-slot-x64
+          path: ${{ runner.temp }}/slots/linux-x64-glibc-lane
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  linux-server-files:
+    needs: linux-server-slot
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Collect the server parts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: linux-server-slot-*
+          path: ${{ runner.temp }}/slots
+
+      - name: Build the server files
+        run: |
+          node config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs "$RUNNER_TEMP"/slots/*
+          pnpm build:orcad-template
+
+      - name: Get the Node.js the servers run on
+        run: node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs --bundled-archives
+
+      - name: Hand the server files to the Windows job
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-server-files
+          path: |
+            out/orcad-template
+            out/node-runtime-archives
+          # The per-target .server-target and .runtime-node markers are dotfiles.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
   installed-app:
-    needs: docs-bundle
+    needs: [docs-bundle, linux-server-files]
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -220,9 +296,17 @@ jobs:
         shell: bash
         run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
 
+      - name: Get the server files for SSH hosts and WSL distros
+        uses: actions/download-artifact@v8
+        with:
+          name: remote-server-files
+          path: out
+
       - name: Package Windows NSIS installer
         shell: bash
         env:
+          # Packaging stops when the server files or their Node.js are missing.
+          ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           ORCA_BUILD_COMMIT: ${{ github.sha }}
           ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'

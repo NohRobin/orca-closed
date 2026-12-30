@@ -14,6 +14,7 @@ import type {
   UnrestoredPortForward,
   EnrichedDetectedPort
 } from '../../../shared/remote-runtime/ssh/ssh-types'
+import type { SshConnectionTestResult } from '../../../shared/remote-runtime/ssh/ssh-connection-test-result'
 import {
   admitSshConnectionStateForAuthorityReconciliation,
   admitSshDetectedPorts
@@ -67,13 +68,9 @@ export const sshApi = {
   needsPassphrasePrompt: (args: { targetId: string }): Promise<boolean> =>
     ipcRenderer.invoke('ssh:needsPassphrasePrompt', args),
 
-  testConnection: async (args: {
-    targetId: string
-  }): Promise<{ success: boolean; error?: string; state?: SshConnectionState }> => {
-    const result: { success: boolean; error?: string; state?: unknown } = await ipcRenderer.invoke(
-      'ssh:testConnection',
-      args
-    )
+  testConnection: async (args: { targetId: string }): Promise<SshConnectionTestResult> => {
+    const result: Omit<SshConnectionTestResult, 'state'> & { state?: unknown } =
+      await ipcRenderer.invoke('ssh:testConnection', args)
     const state = result.state
       ? admitSshConnectionStateForAuthorityReconciliation(result.state, args.targetId)
       : null

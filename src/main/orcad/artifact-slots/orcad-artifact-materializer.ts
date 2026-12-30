@@ -1,6 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { chmod, copyFile, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises'
+import {
+  access,
+  chmod,
+  copyFile,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  utimes,
+  writeFile
+} from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
@@ -255,6 +265,19 @@ export function getOrcadTemplateCandidates(): string[] {
 
 export function hasOrcadTemplate(): boolean {
   return getOrcadTemplateCandidates().some((candidate) => existsSync(candidate))
+}
+
+/** hasOrcadTemplate for request paths, without blocking the main thread. */
+export async function findsOrcadTemplate(): Promise<boolean> {
+  const found = await Promise.all(
+    getOrcadTemplateCandidates().map((candidate) =>
+      access(candidate).then(
+        () => true,
+        () => false
+      )
+    )
+  )
+  return found.includes(true)
 }
 
 function resolveOrcadTemplateDir(): string {

@@ -11404,7 +11404,6 @@
           "failureDetails": "세부 정보",
           "cause": {
             "unsupportedHost": "Orca에는 이 시스템용 서버 빌드가 없습니다",
-            "artifactsUnavailable": "이 Orca 빌드에는 서버가 포함되어 있지 않습니다",
             "libcUnidentified": "Orca가 호스트의 시스템 라이브러리를 식별하지 못했습니다",
             "runtimeSelfTest": "서버 런타임이 자체 테스트에 실패했습니다",
             "securitySoftware": "보안 소프트웨어가 서버 런타임을 변경했습니다",
@@ -11413,9 +11412,9 @@
           "updateDeferredLater": "Orca 서버를 실행합니다. 다음 연결 시 업데이트됩니다.",
           "updateFailedPrevious": "Orca 서버를 이전 버전으로 실행합니다. 업데이트에 실패했습니다.",
           "refusedBlocked": "아직 이 호스트에 Orca가 설정되지 않음: 호스트의 무언가가 이동을 막고 있습니다.",
-          "unsupported": "이 버전의 Orca는 이 호스트를 지원하지 않습니다({{reason}}). 계속 사용하려면 이전 버전의 Orca를 설치하세요.",
-          "unsupportedUnknown": "이 버전의 Orca는 이 호스트를 지원하지 않습니다. 계속 사용하려면 이전 버전의 Orca를 설치하세요.",
-          "tunnelUnsupported": "이 버전의 Orca는 이 호스트를 지원하지 않습니다. 호스트의 SSH 서버가 포트 포워딩을 허용하지 않으며, SSH 세션을 통해서도 Orca 서버에 연결할 수 없었습니다. 계속 사용하려면 이전 버전의 Orca를 설치하세요.",
+          "cannotSetUp": "이 버전의 Orca는 이 호스트에 서버를 설치할 수 없습니다. {{reason}}.",
+          "cannotSetUpUnknown": "이 버전의 Orca는 이 호스트에 서버를 설치할 수 없습니다.",
+          "tunnelBlocked": "이 호스트의 Orca 서버에 연결하지 못했습니다. 호스트의 SSH 서버가 포트 포워딩을 허용하지 않고, SSH 세션으로 대신 연결하는 방법도 실패했습니다. 호스트 관리자에게 포트 포워딩(AllowTcpForwarding)을 허용해 달라고 요청한 뒤 다시 연결하세요.",
           "setupRetry": "Orca가 이 호스트에서 서버를 시작하지 못했습니다. 다시 연결해 보세요.",
           "setupFreeHostSpace": "이 호스트에는 Orca가 서버를 시작하는 동안 서버 데이터의 백업을 보관할 디스크 여유 공간이 부족합니다. 호스트의 공간을 확보한 뒤 다시 연결하세요.",
           "setupStopUnmanagedRuntime": "이 앱이 시작하지 않은 Orca 서버가 아직 이 호스트의 Orca 데이터를 사용 중인 것으로 보입니다. 호스트에서 해당 서버를 중지한 뒤 다시 연결하세요. 설정 > SSH 호스트의 이 호스트 상세 정보에 해당 프로세스가 표시됩니다.",
@@ -11448,7 +11447,8 @@
           "windowsBuildUnsupported": "이 호스트는 Windows 10 및 Windows Server 2016보다 오래된 Windows 버전을 실행하므로 Orca 서버를 실행할 수 없습니다. 더 최신 버전의 Windows를 실행하는 호스트나 Linux 또는 macOS 호스트를 사용하세요.",
           "windowsNoExtractor": "이 Windows 호스트에는 tar.exe와 PowerShell의 Expand-Archive가 모두 없어 Orca가 서버의 압축을 풀 수 없습니다. 호스트에 Windows PowerShell 5.1을 설치한 다음 다시 연결하세요.",
           "linkedProjects": "이 호스트의 Orca 서버에 {{paths}}이(가) 이미 있어 이 데스크톱은 이제 서버의 사본을 사용합니다. 이 데스크톱의 탭과 자동화 {{count}}개는 이동되지 않았으며, 여기서 만든 워크트리는 외부 워크트리로 표시됩니다.",
-          "olderTerminals": "이전 버전의 Orca에서 시작한 터미널 {{count}}개가 이 호스트에서 아직 실행 중이며 저절로 종료되지 않습니다. 해당 버전의 Orca에서 닫거나 호스트에서 종료한 후 다시 연결하세요."
+          "olderTerminals": "이전 버전의 Orca에서 시작한 터미널 {{count}}개가 이 호스트에서 아직 실행 중이며 저절로 종료되지 않습니다. 해당 버전의 Orca에서 닫거나 호스트에서 종료한 후 다시 연결하세요.",
+          "serverFilesMissing": "이 PC에 설치한 Orca에는 SSH 호스트를 설정하는 파일이 없습니다. 이 파일이 포함된 새 버전의 Orca를 설치한 뒤 다시 연결하세요."
         },
         "deltaMove": {
           "action": "새 프로젝트 이동…",

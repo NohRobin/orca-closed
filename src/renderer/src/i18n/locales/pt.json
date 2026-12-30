@@ -10289,7 +10289,6 @@
           "failureDetails": "Detalhes",
           "cause": {
             "unsupportedHost": "O Orca não tem uma compilação do servidor para este sistema",
-            "artifactsUnavailable": "esta compilação do Orca não inclui o servidor",
             "libcUnidentified": "o Orca não conseguiu identificar as bibliotecas do sistema do host",
             "runtimeSelfTest": "o ambiente de execução do servidor falhou no autoteste",
             "securitySoftware": "um software de segurança alterou o ambiente de execução do servidor",
@@ -10298,9 +10297,6 @@
           "updateDeferredLater": "Executa o servidor Orca; ele será atualizado em uma conexão futura.",
           "updateFailedPrevious": "Executa o servidor Orca na versão anterior; a atualização falhou.",
           "refusedBlocked": "O Orca ainda não está configurado neste host: algo no host está impedindo a movimentação.",
-          "unsupported": "Este host não é compatível com esta versão do Orca ({{reason}}). Para continuar usando-o, instale uma versão anterior do Orca.",
-          "unsupportedUnknown": "Este host não é compatível com esta versão do Orca. Para continuar usando-o, instale uma versão anterior do Orca.",
-          "tunnelUnsupported": "Este host não é compatível com esta versão do Orca: seu servidor SSH não permite encaminhamento de portas, e o Orca também não conseguiu acessar o servidor pela sessão SSH. Para continuar usando-o, instale uma versão anterior do Orca.",
           "setupRetry": "O Orca não conseguiu iniciar o servidor neste host. Tente conectar novamente.",
           "moveHeld": "O Orca pausou a movimentação dos projetos deste host para o servidor Orca porque não conseguiu confirmar a cópia no servidor. Nada foi perdido: o host mantém seus projetos e permanece bloqueado até a movimentação terminar. Conecte novamente para retomar. Se o servidor não puder voltar, pare-o ou esqueça-o em Configurações > Orca nos seus hosts SSH.",
           "olderTerminalsBridged": "O Orca ainda não está configurado neste host: terminais iniciados por uma versão anterior do Orca ainda estão em execução nos projetos deste host. Eles continuam funcionando aqui. Feche-os ou encerre-os no host e conecte novamente.",

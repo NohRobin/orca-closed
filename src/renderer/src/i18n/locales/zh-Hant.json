@@ -12136,7 +12136,6 @@
           "failureDetails": "詳情",
           "cause": {
             "unsupportedHost": "Orca 沒有適用於此系統的伺服器建置版本",
-            "artifactsUnavailable": "此 Orca 建置版本不包含該伺服器",
             "libcUnidentified": "Orca 無法辨識主機的系統函式庫",
             "runtimeSelfTest": "伺服器的執行環境未通過自我測試",
             "securitySoftware": "安全軟體更改了伺服器的執行環境",
@@ -12145,9 +12144,6 @@
           "updateDeferredLater": "正在執行 Orca 伺服器，將於之後連線時更新。",
           "updateFailedPrevious": "正在執行先前版本的 Orca 伺服器；更新失敗。",
           "refusedBlocked": "尚未在此主機上設定 Orca：主機上的某些因素阻止了遷移。",
-          "unsupported": "此版本的 Orca 不支援此主機（{{reason}}）。如需繼續使用，請安裝舊版本的 Orca。",
-          "unsupportedUnknown": "此版本的 Orca 不支援此主機。如需繼續使用，請安裝舊版本的 Orca。",
-          "tunnelUnsupported": "此版本的 Orca 不支援此主機：其 SSH 伺服器不允許連接埠轉送，Orca 也無法透過 SSH 工作階段連線到其伺服器。如需繼續使用，請安裝舊版本的 Orca。",
           "setupRetry": "Orca 無法在此主機上啟動其伺服器。請重新連線。",
           "setupFreeHostSpace": "此主機的可用磁碟空間不足，Orca 無法在啟動伺服器時備份其伺服器資料。請釋放主機上的空間，再重新連線。",
           "setupStopUnmanagedRuntime": "有一個不是由此應用程式啟動的 Orca 伺服器，似乎仍在使用此主機的 Orca 資料。請在主機上停止它，再重新連線。「設定 > SSH 主機」中此主機的「詳情」會列出它的行程。",

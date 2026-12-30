@@ -12133,7 +12133,6 @@
           "failureDetails": "Details",
           "cause": {
             "unsupportedHost": "Orca hat keinen Server-Build für dieses System",
-            "artifactsUnavailable": "Dieser Orca-Build enthält keinen Server",
             "libcUnidentified": "Orca konnte die Systembibliotheken des Hosts nicht erkennen",
             "runtimeSelfTest": "Der Selbsttest der Server-Laufzeitumgebung ist fehlgeschlagen",
             "securitySoftware": "Sicherheitssoftware hat die Server-Laufzeitumgebung verändert",
@@ -12142,9 +12141,6 @@
           "updateDeferredLater": "Führt den Orca-Server aus; er wird bei einer späteren Verbindung aktualisiert.",
           "updateFailedPrevious": "Führt die vorherige Version des Orca-Servers aus; das Update ist fehlgeschlagen.",
           "refusedBlocked": "Orca ist auf diesem Host noch nicht eingerichtet: Ein Hindernis auf dem Host verhindert die Verschiebung.",
-          "unsupported": "Dieser Host wird von dieser Orca-Version nicht unterstützt ({{reason}}). Eine ältere Orca-Version installieren, um ihn weiter zu verwenden.",
-          "unsupportedUnknown": "Dieser Host wird von dieser Orca-Version nicht unterstützt. Eine ältere Orca-Version installieren, um ihn weiter zu verwenden.",
-          "tunnelUnsupported": "Dieser Host wird von dieser Orca-Version nicht unterstützt: Sein SSH-Server erlaubt keine Portweiterleitung, und Orca konnte seinen Server auch nicht über die SSH-Sitzung erreichen. Eine ältere Orca-Version installieren, um ihn weiter zu verwenden.",
           "setupRetry": "Orca konnte seinen Server auf diesem Host nicht starten. Erneut verbinden.",
           "moveHeld": "Orca hat die Verschiebung der Projekte dieses Hosts auf dessen Orca-Server angehalten, weil die Kopie des Servers nicht bestätigt werden konnte. Nichts ist verloren: Der Host behält seine Projekte und bleibt gesperrt, bis die Verschiebung abgeschlossen ist. Zum Fortsetzen erneut verbinden. Falls der Server nicht wieder verfügbar wird, ihn unter „Einstellungen > Orca auf SSH-Hosts“ stoppen oder vergessen.",
           "olderTerminalsBridged": "Orca ist auf diesem Host noch nicht eingerichtet: In seinen Projekten laufen noch Terminals, die von einer älteren Orca-Version gestartet wurden. Sie funktionieren hier weiterhin. Diese schließen oder auf dem Host beenden und anschließend erneut verbinden.",

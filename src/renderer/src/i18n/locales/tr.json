@@ -12135,7 +12135,6 @@
           "failureDetails": "Ayrıntılar",
           "cause": {
             "unsupportedHost": "Orca'nın bu sistem için bir sunucu derlemesi yok",
-            "artifactsUnavailable": "bu Orca derlemesi sunucuyu içermiyor",
             "libcUnidentified": "Orca ana makinenin sistem kitaplıklarını belirleyemedi",
             "runtimeSelfTest": "sunucunun çalışma zamanı kendi testini geçemedi",
             "securitySoftware": "güvenlik yazılımı sunucunun çalışma zamanını değiştirdi",
@@ -12144,9 +12143,6 @@
           "updateDeferredLater": "Orca sunucusu çalışıyor; sonraki bir bağlantıda güncellenecek.",
           "updateFailedPrevious": "Orca sunucusunun önceki sürümü çalışıyor; güncelleme başarısız oldu.",
           "refusedBlocked": "Orca bu ana makinede henüz kurulu değil: ana makinedeki bir durum taşımayı engelliyor.",
-          "unsupported": "Bu ana makine Orca'nın bu sürümü tarafından desteklenmiyor ({{reason}}). Kullanmaya devam etmek için Orca'nın eski bir sürümünü yükleyin.",
-          "unsupportedUnknown": "Bu ana makine Orca'nın bu sürümü tarafından desteklenmiyor. Kullanmaya devam etmek için Orca'nın eski bir sürümünü yükleyin.",
-          "tunnelUnsupported": "Bu ana makine Orca'nın bu sürümü tarafından desteklenmiyor: SSH sunucusu port yönlendirmeye izin vermiyor ve Orca kendi sunucusuna SSH oturumu üzerinden de ulaşamadı. Kullanmaya devam etmek için Orca'nın eski bir sürümünü yükleyin.",
           "setupRetry": "Orca bu ana makinede sunucusunu başlatamadı. Yeniden bağlanmayı deneyin.",
           "moveHeld": "Orca, sunucudaki kopyayı doğrulayamadığı için bu ana makinenin projelerini Orca sunucusuna taşımayı duraklattı. Hiçbir şey kaybolmadı: ana makine projelerini korur ve taşıma tamamlanana kadar kilitli kalır. Sürdürmek için yeniden bağlanın. Sunucu yeniden çalıştırılamıyorsa Ayarlar > SSH sunucularınızda Orca bölümünden durdurun veya unutun.",
           "olderTerminalsBridged": "Orca bu ana makinede henüz kurulu değil: Orca'nın eski bir sürümünün başlattığı terminaller bu ana makinenin projelerinde hâlâ çalışıyor. Burada çalışmaya devam ederler. Onları kapatın veya ana makinede sonlandırın, ardından yeniden bağlanın.",

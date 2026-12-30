@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { chmod, link, mkdir, rm } from 'node:fs/promises'
+import { chmod, copyFile, link, mkdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { getMainHttpClient, type MainHttpClient } from '../network/http-client'
 import {
@@ -19,6 +19,7 @@ import {
   nodeRuntimeReleaseUrl,
   type NodeRuntimeTarget
 } from '../../shared/node-runtime/node-runtime-pin'
+import { bundledNodeRuntimeArchive } from './bundled-node-runtime-archive'
 import { errorMessage } from '../../shared/errors/error-message'
 
 export type PinnedRuntimeMaterializeOptions = {
@@ -28,6 +29,8 @@ export type PinnedRuntimeMaterializeOptions = {
   retryDelaysMs?: readonly number[]
   /** Give up, without retrying, when no response arrives in time (a firewall that drops packets). */
   connectTimeoutMs?: number
+  /** A copy this app shipped; used only when it matches the pin. */
+  bundledArchive?: string
 }
 
 export type PinnedRuntimeArchive = {
@@ -70,17 +73,7 @@ export async function materializeVerifiedRuntimeArchive(
   await mkdir(temporaryDir, { recursive: true })
   try {
     const downloaded = join(temporaryDir, name)
-    await downloadVerifiedArchive(
-      archive,
-      downloaded,
-      options.fetcher ?? getMainHttpClient().fetch,
-      options.signal,
-      options.retryDelaysMs,
-      undefined,
-      options.connectTimeoutMs
-    ).catch((error: unknown) => {
-      throw unreachableArchiveError(archive, cached.path, error, options.signal)
-    })
+    await copyBundledOrDownload(archive, downloaded, cached.path, options)
     options.signal?.throwIfAborted()
     await publishVerified(
       downloaded,
@@ -92,6 +85,29 @@ export async function materializeVerifiedRuntimeArchive(
   } finally {
     await rm(temporaryDir, { recursive: true, force: true })
   }
+}
+
+async function copyBundledOrDownload(
+  archive: PinnedRuntimeArchive,
+  destination: string,
+  offlinePath: string,
+  options: PinnedRuntimeMaterializeOptions
+): Promise<void> {
+  const bundled = options.bundledArchive
+  if (bundled && (await fileSha256(bundled, options.signal)) === archive.archiveSha256) {
+    return copyFile(bundled, destination)
+  }
+  await downloadVerifiedArchive(
+    archive,
+    destination,
+    options.fetcher ?? getMainHttpClient().fetch,
+    options.signal,
+    options.retryDelaysMs,
+    undefined,
+    options.connectTimeoutMs
+  ).catch((error: unknown) => {
+    throw unreachableArchiveError(archive, offlinePath, error, options.signal)
+  })
 }
 
 /** Attribute download failures to this computer and expose the hash-verified offline cache path. */
@@ -223,11 +239,14 @@ async function withNodeDistMirror<T>(
   const asset = pinnedNodeRuntimeAsset(target)
   const mirror = asset.source === 'official' ? configuredNodeDistMirror() : null
   if (!mirror) {
-    throw new DesktopDownloadUnreachableError(
-      'Public Node.js downloads are disabled in this build; configure an internal Node distribution mirror.',
-      'public-node-download-disabled',
-      undefined
-    )
+    // Files already on this computer still count, so only the download itself is refused.
+    return run(archive, {
+      ...options,
+      retryDelaysMs: [],
+      fetcher: async () => {
+        throw new Error('public Node.js downloads are disabled in this build')
+      }
+    })
   }
   const mirrorUrl = nodeDistMirrorUrl(mirror, NODE_RUNTIME_PIN.version, asset.archive)
   return run({ ...archive, url: mirrorUrl }, { ...options, retryDelaysMs: [] })
@@ -239,7 +258,10 @@ export function materializeNodeRuntimeArchive(
   options: PinnedRuntimeMaterializeOptions
 ): Promise<string> {
   return withNodeDistMirror(target, options, (archive, download) =>
-    materializeVerifiedRuntimeArchive(archive, nodeRuntimeArchiveDir(cacheRoot), download)
+    materializeVerifiedRuntimeArchive(archive, nodeRuntimeArchiveDir(cacheRoot), {
+      ...download,
+      bundledArchive: download.bundledArchive ?? bundledNodeRuntimeArchive(target)
+    })
   )
 }
 

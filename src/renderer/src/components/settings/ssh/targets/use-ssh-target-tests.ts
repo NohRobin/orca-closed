@@ -6,6 +6,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { isConnectingSshStatus } from '../../../../ssh/ssh-connection-recoverability'
 import { formatSshUserFacingError } from './ssh-user-facing-error'
+import { sshHostServerFilesMissingText } from '../../../../ssh/ssh-host-server-status-copy'
 import { appStoreActions } from '@/store/actions'
 
 type TestOutcome = { ok: true } | { ok: false; message: string }
@@ -47,6 +48,9 @@ export function useSshTargetTests(): {
     try {
       const result = await window.api.ssh.testConnection({ targetId })
       recordFeatureInteraction('ssh')
+      if (result.success && result.serverFilesMissing) {
+        return { ok: false, message: sshHostServerFilesMissingText(t) }
+      }
       return result.success
         ? { ok: true }
         : {
