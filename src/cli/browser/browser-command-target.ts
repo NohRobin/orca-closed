@@ -18,6 +18,7 @@ type BrowserCliTarget = {
   worktree?: string
   page?: string
   expectUrl?: string
+  noEffects?: true
 }
 
 export async function getBrowserCommandTarget(
@@ -34,7 +35,11 @@ export async function getBrowserCommandTarget(
     options.runtimeCapabilities
   )
   const target = await getBrowserPageTarget(flags, pageFlag, cwd, client)
-  return expectUrl === undefined ? target : { ...target, expectUrl }
+  return {
+    ...target,
+    ...(expectUrl === undefined ? {} : { expectUrl }),
+    ...(flags.get('no-effects') === true ? { noEffects: true } : {})
+  }
 }
 
 // Older runtimes drop unknown params and would act unguarded, so refuse before sending.

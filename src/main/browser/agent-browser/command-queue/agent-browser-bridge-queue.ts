@@ -5,6 +5,7 @@ import { ORCA_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-sess
 import type { EnqueueTargetedCommandOptions } from './agent-browser-queued-command'
 import type { ResolvedBrowserCommandTarget } from '../session-routing/agent-browser-command-target'
 import { runWithRemoteCliPageAdmission } from '../../routing/input-ownership/remote-cli-page-admission'
+import { skipsActionEffects } from '../observation/agent-browser-effects-opt-out'
 import { runWithActionEffects } from '../observation/agent-browser-action-effects'
 import { getRequestedPageUrl, runExpectingPageUrl } from '../../cdp/input/browser-expected-page-url'
 import { AGENT_BROWSER_CLEANUP_TIMEOUT_MS } from '../session-lifecycle/agent-browser-cleanup-options'
@@ -119,6 +120,7 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
     // A desktop picker would activate Orca over the user's work.
     const blockFileChooser = options.blockFileChooser === true
     const expectedUrl = getRequestedPageUrl()
+    const skipEffects = skipsActionEffects()
 
     // A dialog blocks the page until it is answered. A command still waiting never runs; one
     // already running answers its caller now and keeps its turn until it ends, so nothing overtakes it.
@@ -183,7 +185,8 @@ export abstract class AgentBrowserBridgeQueue extends AgentBrowserBridgeActionEf
                   reportEffects
                     ? runWithActionEffects(
                         this.actionEffectsHost(worktreeId, pageId, session),
-                        guarded
+                        guarded,
+                        skipEffects
                       )
                     : guarded()
                 return origin.bridged

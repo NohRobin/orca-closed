@@ -43,7 +43,8 @@ export type ActionEffectsHost = {
 /** Runs an agent action and adds what it caused, settled within NAVIGATION_SETTLE_MS + QUIET_BUDGET_MS. */
 export async function runWithActionEffects<T>(
   host: ActionEffectsHost,
-  action: () => Promise<T>
+  action: () => Promise<T>,
+  skipEffects = false
 ): Promise<T> {
   const guest = host.guest()
   if (!guest) {
@@ -62,13 +63,13 @@ export async function runWithActionEffects<T>(
   try {
     // Later actions diff against the last reading, which is what the agent saw; a fresh
     // snapshot here would also reissue refs for re-rendered nodes the agent still holds.
-    if (!host.hasDeltaBaseline()) {
+    if (!skipEffects && !host.hasDeltaBaseline()) {
       // A pending confirm refuses snapshots; the first reading is then the whole page.
       await host.snapshotDelta().catch(() => undefined)
       host.admit(guest.id)
     }
     const result = await action()
-    const effects = await settle(host, watch, events, start, startTabs)
+    const effects = await settle(host, watch, events, start, startTabs, skipEffects)
     return isRecord(result) ? { ...result, effects: withoutStated(effects, result) } : result
   } finally {
     watch.stop()
@@ -81,7 +82,8 @@ async function settle(
   watch: GuestWatch,
   events: BrowserPageEvent[],
   start: { guestId: number; url: string; title: string; loadError: string | null },
-  startTabs: Set<string>
+  startTabs: Set<string>,
+  skipEffects: boolean
 ): Promise<BrowserActionEffects> {
   const navigationDeadline = Date.now() + NAVIGATION_SETTLE_MS
   await delay(NAVIGATION_START_GRACE_MS)
@@ -123,7 +125,7 @@ async function settle(
 
   let quiet = false
   const settling = liveGuest()
-  if (settling && !loading) {
+  if (!skipEffects && settling && !loading) {
     const navigations = watch.navigations()
     // A slow tab registration must not eat the page's own quiet window.
     ;[quiet] = await Promise.all([
@@ -136,7 +138,7 @@ async function settle(
     if (!loading && renavigated && watch.navigations() !== navigations) {
       quiet = await waitForDomQuiet(renavigated, QUIET_BUDGET_MS)
     }
-  } else {
+  } else if (!skipEffects) {
     await waitForRequestedTabs()
   }
   const effects: BrowserActionEffects = { settled: false }
@@ -144,7 +146,7 @@ async function settle(
   let reply: unknown
   const reading = liveGuest()
   // A replacement guest was never admitted for this caller, so only the original is read.
-  if (reading && reading.id === start.guestId && !host.withholdsPageText()) {
+  if (!skipEffects && reading && reading.id === start.guestId && !host.withholdsPageText()) {
     host.admit(reading.id)
     const navigations = watch.navigations()
     // Unread: no `page`, so the agent snapshots.

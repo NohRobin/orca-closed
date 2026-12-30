@@ -48,6 +48,7 @@ export const CLI_BOOLEAN_FLAGS = new Set([
   'me',
   'mobile',
   'new-window',
+  'no-effects',
   'no-pairing',
   'no-screenshot',
   'screen',
