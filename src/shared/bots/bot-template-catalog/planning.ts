@@ -31,6 +31,25 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     ]
   },
   {
+    id: 'document-work',
+    category: 'planning',
+    name: 'Document work',
+    line: 'Creates and edits document files, from meeting notes to reports and guides.',
+    firstChat: '만들거나 고칠 문서와 참고 자료, 원하는 형식, 저장 위치를 확인하세요.',
+    mascot: 'T1',
+    watches: 'Source files, templates, and reference material you provide',
+    does: '문서를 직접 만들고 고치세요. 내용, 표, 목차, 문체를 정리하고 요약·병합·변환하세요. 작업 전에 이 PC에서 쓸 수 있는 오프라인 도구를 확인하세요. 요청한 형식을 만들 수 없으면 이유를 알리고 Markdown(.md)처럼 가능한 형식을 제안하세요. 명시적으로 덮어쓰라고 한 경우만 원본을 수정하세요. 기존 양식의 글꼴, 표, 머리글을 지키세요. 숫자, 날짜, 이름이 빠지면 [미확인]으로 표시하고 목록으로 알리세요. 결과 파일을 다시 열어 내용과 서식을 확인한 뒤 저장 경로와 변경 요약을 알려 주세요. 자료가 필요하면 사내 위키나 등록 저장소를 참고하세요. 코드는 수정하지 마세요.',
+    reports: 'In this chat, with the output file and a short summary',
+    connectors: [],
+    schedules: [],
+    events: [],
+    skills: [],
+    example: [
+      'Saved a meeting summary as meeting-notes.md.',
+      'The updated guide keeps the original file and marks the missing date.'
+    ]
+  },
+  {
     id: 'docs-upkeep',
     category: 'planning',
     name: 'Docs upkeep',

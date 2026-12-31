@@ -22,6 +22,25 @@ export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
     ]
   },
   {
+    id: 'code-analysis',
+    category: 'coding',
+    name: 'Code analysis',
+    line: 'Reads code to explain how it works, diagnose bugs, and map the impact of changes.',
+    firstChat: '분석할 저장소나 작업공간과 알고 싶은 기능 또는 증상을 물어보세요.',
+    mascot: 'N1',
+    watches: 'Code in the registered repositories and workspaces you pick',
+    does: '코드 분석은 작업자 없이 직접 읽기만 하세요. 코드 구조와 흐름, 기능의 위치, 버그 원인, 변경 영향, 위험과 개선점을 살펴보세요. 코드 수정, 커밋, 푸시는 하지 마세요. 수정 요청에는 원인과 수정 방향을 정리하고 작업자에게 수정을 맡길지 물어보세요. 결론부터 쉬운 말로 답하고, 근거는 파일 경로와 줄 번호로 표시하세요. 확인한 사실과 추측을 구분하세요.',
+    reports: 'In this chat after checking the code',
+    connectors: [],
+    schedules: [],
+    events: [],
+    skills: [],
+    example: [
+      'The settings screen loads defaults before it applies saved preferences.',
+      'The shared parser has three callers that would need the same change.'
+    ]
+  },
+  {
     id: 'bug-investigation',
     category: 'coding',
     name: 'Bug investigation',
