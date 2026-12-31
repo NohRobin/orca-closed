@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Package the server separately from its compatibility launcher.
+import { recordEsbuildEvidence } from '../../release/sbom/bundle-evidence.mjs'
 import { fork, spawnSync } from 'node:child_process'
 import { build } from 'esbuild'
 import {
@@ -139,10 +140,11 @@ async function stageParcelWatcher(target) {
     format: 'cjs',
     outfile: join(OUT_DIR, ORCAD_PARCEL_WATCHER_ENTRY),
     external: ['./watcher.node'],
+    metafile: process.env.ORCA_COLLECT_SBOM === '1',
     minify: true,
     sourcemap: false,
     logLevel: 'error'
-  })
+  }).then(recordEsbuildEvidence)
   copyFileSync(nativeSource, join(OUT_DIR, ORCAD_PARCEL_WATCHER_NATIVE))
 }
 
@@ -287,6 +289,10 @@ const cliPackage = {
 }
 writeFileSync(join(OUT_DIR, ORCAD_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)
 const launcherResult = await buildOrcadLauncher(OUT_FILE)
+
+for (const bundle of [launcherResult, result, cliResult, ...childResults]) {
+  recordEsbuildEvidence(bundle)
+}
 
 const output = Object.values(result.metafile.outputs).find(
   (o) => o.entryPoint === 'src/main/orcad/main.ts'

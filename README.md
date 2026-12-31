@@ -211,7 +211,7 @@ orca gitea issue comment 17 --repo team/service-api --body "수정 PR을 생성�
 
 [`Verify Windows Build`](.github/workflows/verify-windows-build.yml)는 `closed-network`와 이름이 `closed*-integration` 형식인 통합 브랜치에 커밋을 올리면 실행됩니다. Actions에서 수동으로 실행할 수도 있습니다. 단위 시험, React 문서 묶음 확인, Linux 서버 파일 만들기, Windows에 설치한 앱 시험이 게시할 커밋에서 모두 통과해야 합니다. SSH로 연결할 서버에 넣을 파일과 Node.js가 빠지면 설치 파일을 만들지 않습니다.
 
-[`Build Windows Release`](.github/workflows/build-windows-release.yml)는 그 커밋의 검증 실행이 보관한 설치 파일과 체크섬을 게시합니다. 아티팩트 보관 기간인 14일이 지났다면 동일 커밋으로 검증을 다시 실행합니다. 게시 전 같은 태그의 초안은 다시 준비할 수 있습니다. 이미 게시한 버전의 파일은 바꿀 수 없으므로 새 버전 번호를 사용합니다. 태그가 다른 커밋을 가리키면 게시가 중단됩니다.
+[`Build Windows Release`](.github/workflows/build-windows-release.yml)는 그 커밋의 검증 실행이 보관한 설치 파일, 체크섬과 구성요소 목록(SBOM)을 게시합니다. closed.13부터 릴리스 노트의 **구성요소** 절과 CycloneDX JSON, Excel용 CSV에서 설치 파일에 들어 있는 구성요소를 확인할 수 있습니다. [목록의 범위와 근거](docs/closed-network-sbom.ko.md)를 참고하세요. 아티팩트 보관 기간인 14일이 지났다면 동일 커밋으로 검증을 다시 실행합니다. 게시 전 같은 태그의 초안은 다시 준비할 수 있습니다. 이미 게시한 버전의 파일은 바꿀 수 없으므로 새 버전 번호를 사용합니다. 태그가 다른 커밋을 가리키면 게시가 중단됩니다.
 
 사내 코드 서명 인증서를 받으면 `Verify Windows Build`의 패키징 단계에서 서명하고, 서명한 설치 파일을 시험한 뒤 체크섬을 생성합니다.
 

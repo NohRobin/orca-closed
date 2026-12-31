@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Ship self-contained builtins-only CommonJS WSL hook/network/profile/Codex/SQLite/OpenCode text-task programs via out/relay/wsl extraResources.
+import { recordEsbuildEvidence } from '../../release/sbom/bundle-evidence.mjs'
 import { build } from 'esbuild'
 import { JSONC_PARSER_ESM_ALIAS } from '../../../build-plugins/jsonc-parser-esm.ts'
 import { createHash } from 'node:crypto'
@@ -31,10 +32,11 @@ const bundle = (entry, outfile, extra = {}) =>
     format: 'cjs',
     outfile: join(outDir, outfile),
     sourcemap: false,
+    metafile: process.env.ORCA_COLLECT_SBOM === '1',
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },
     ...extra
-  })
+  }).then(recordEsbuildEvidence)
 
 function stampVersion(bundleFile, versionFile) {
   const hash = createHash('sha256')

@@ -201,6 +201,8 @@ jobs:
           retention-days: 1
 
   linux-server-files:
+    env:
+      ORCA_COLLECT_SBOM: '1'
     needs: linux-server-slot
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -243,12 +245,15 @@ jobs:
           path: |
             out/orcad-template
             out/node-runtime-archives
+            out/.sbom-evidence
           # The per-target .server-target and .runtime-node markers are dotfiles.
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
   installed-app:
+    env:
+      ORCA_COLLECT_SBOM: '1'
     needs: [docs-bundle, linux-server-files]
     runs-on: windows-latest
     timeout-minutes: 120
@@ -390,6 +395,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Inventory and verify the tested installer
+        shell: pwsh
+        run: |
+          node config/scripts/release/sbom/generate-windows-sbom.mjs `
+            --installer dist/orca-windows-setup.exe --output dist `
+            --full-7zip (Join-Path $env:ProgramFiles '7-Zip/7z.exe')
+
       - name: Generate checksums for the tested installer
         shell: bash
         run: |
@@ -400,6 +412,7 @@ jobs:
           if [[ -s orca-windows-setup.exe.blockmap ]]; then
             files+=(orca-windows-setup.exe.blockmap)
           fi
+          files+=(orca-windows-sbom.cdx.json orca-windows-sbom.csv)
           sha256sum "${files[@]}" > SHA256SUMS.txt
 
       - name: Keep the tested installer for release
@@ -410,6 +423,9 @@ jobs:
             dist/orca-windows-setup.exe
             dist/orca-windows-setup.exe.blockmap
             dist/SHA256SUMS.txt
+            dist/orca-windows-sbom.cdx.json
+            dist/orca-windows-sbom.csv
+            dist/orca-windows-components.md
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
