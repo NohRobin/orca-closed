@@ -13,6 +13,7 @@ import { tuiAgentDisplayName } from '../agent-launch/catalog/tui-agent-display-n
 import { BotLaunchSchema, type BotLaunch } from './bot-launch'
 import {
   BOT_CONNECTOR_NAMES,
+  BOT_TEMPLATES,
   type BotTemplate,
   botTemplate,
   isLegacyBotTemplateId
@@ -186,12 +187,28 @@ export function proposalIdentity({
 const READ_ONLY_START =
   '- Change anything (comments, labels, pull requests, posts anywhere but here) until my owner says I can. I start by reading and reporting only.'
 
-/** SOUL.md for a bot made from a proposal: the purpose first, then how it works; it starts read-only. */
+const templateNever = (soul: NonNullable<BotTemplate['soul']>): string =>
+  soul.never.map((rule) => `- ${oneLine(rule)}`).join('\n')
+
+const templateDoes = (does: string): string =>
+  `- Does:\n${does
+    .split('\n')
+    .map((step) => `  - ${oneLine(step)}`)
+    .join('\n')}`
+
+/** SOUL.md for a bot made from a proposal. Templates may supply their own purpose and boundaries. */
 export function proposalSoul(name: string, seed: BotProposalSeed): string {
   const template = botTemplate(seed.templateId)
+  const soul = template?.soul
+  const purpose = soul && seed.purpose === template?.line ? soul.purpose : seed.purpose
+  const does =
+    seed.does &&
+    (soul && seed.does === template?.does
+      ? templateDoes(seed.does)
+      : `- Does: ${oneLine(seed.does)}`)
   const how = [
     seed.watches ? `- Watches: ${oneLine(seed.watches)}` : null,
-    seed.does ? `- Does: ${oneLine(seed.does)}` : null,
+    does || null,
     seed.reports ? `- Reports: ${oneLine(seed.reports)}` : null,
     seed.automations?.length
       ? `- Automations to set up once my owner agrees: ${seed.automations.map(oneLine).join('; ')}`
@@ -200,20 +217,33 @@ export function proposalSoul(name: string, seed: BotProposalSeed): string {
   ].filter((entry): entry is string => entry !== null)
   return `${[
     `# ${name}`,
-    oneLine(seed.purpose),
+    oneLine(purpose),
     ...(how.length ? [`## How I work\n\n${how.join('\n')}`] : []),
-    `## Never\n\n${READ_ONLY_START}`
+    `## Never\n\n${soul ? templateNever(soul) : READ_ONLY_START}`
   ].join('\n\n')}\n`
 }
 
 const NL = '\\r?\\n'
-const PROPOSAL_SOUL = new RegExp(
-  `^# .+${NL}${NL}.+${NL}${NL}(?:## How I work${NL}${NL}(?:- (?:Watches|Does|Reports|Automations to set up once my owner agrees): .+${NL}|- Started from the .+ template\\.${NL})+${NL})?## Never${NL}${NL}${escapeRegex(READ_ONLY_START)}$`
-)
+const soulPatternText = (text: string): string => text.split('\n').map(escapeRegex).join(NL)
+
+function proposalSoulPattern(never: string, does?: string): RegExp {
+  const templateSteps = does ? `|${soulPatternText(templateDoes(does))}${NL}` : ''
+  return new RegExp(
+    `^# .+${NL}${NL}.+${NL}${NL}(?:## How I work${NL}${NL}(?:- (?:Watches|Does|Reports|Automations to set up once my owner agrees): .+${NL}|- Started from the .+ template\\.${NL}${templateSteps})+${NL})?## Never${NL}${NL}${soulPatternText(never)}$`
+  )
+}
+
+const PROPOSAL_SOUL_PATTERNS = [
+  proposalSoulPattern(READ_ONLY_START),
+  ...BOT_TEMPLATES.flatMap(({ soul, does }) =>
+    soul ? [proposalSoulPattern(templateNever(soul), does)] : []
+  )
+]
 
 /** SOUL.md still in the shape proposalSoul wrote: no section or line added, moved or dropped since. */
 export function isProposalSoul(soul: string): boolean {
-  return PROPOSAL_SOUL.test(soul.trim())
+  const content = soul.trim()
+  return PROPOSAL_SOUL_PATTERNS.some((pattern) => pattern.test(content))
 }
 
 // ---- The card a bot shows with `orca bot create --offer` ----

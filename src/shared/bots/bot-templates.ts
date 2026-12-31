@@ -77,6 +77,7 @@ export type BotTemplate = {
   watches: string
   does: string
   reports: string
+  soul?: { purpose: string; never: readonly string[] }
   connectors: readonly BotPackageConnector[]
   schedules: readonly BotTemplateSchedule[]
   events: readonly BotTemplateEvent[]

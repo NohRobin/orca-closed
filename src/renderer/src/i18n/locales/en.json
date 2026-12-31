@@ -25636,6 +25636,16 @@
         "example1": "#4121: the retry counter is never reset, so a second outage stops retries.",
         "example2": "No test covers the new timeout path."
       },
+      "code-analysis": {
+        "name": "Code analysis",
+        "line": "Reads code to explain how it works, diagnose bugs, and map the impact of changes.",
+        "firstChat": "분석할 저장소나 작업공간과 알고 싶은 기능 또는 증상을 물어보세요.",
+        "watches": "선택한 등록 저장소와 작업공간의 코드",
+        "does": "작업자 없이 코드를 직접 읽으세요. 구조와 흐름, 기능 위치, 버그 원인, 변경 영향, 위험과 개선점을 살펴보세요.\n수정 요청을 받으면 원인과 수정 방향을 정리하고 작업자에게 수정을 맡길지 물어보세요.",
+        "reports": "이 채팅에서 결론부터 쉽게 설명하세요. 파일 경로와 줄 번호를 달고, 확인한 사실과 추측을 구분하세요.",
+        "example1": "The settings screen loads defaults before it applies saved preferences.",
+        "example2": "The shared parser has three callers that would need the same change."
+      },
       "bug-investigation": {
         "name": "Bug investigation",
         "line": "Reproduces a reported bug and finds where it starts.",
@@ -25772,6 +25782,16 @@
             "what": "The brief"
           }
         }
+      },
+      "document-work": {
+        "name": "Document work",
+        "line": "Creates and edits document files, from meeting notes to reports and guides.",
+        "firstChat": "만들거나 고칠 문서와 참고 자료, 원하는 형식, 저장 위치를 확인하세요.",
+        "watches": "제공한 원본 파일과 양식, 필요한 경우 사내 위키나 등록 저장소의 자료",
+        "does": "사용할 오프라인 도구를 먼저 확인하세요. 요청한 형식이 안 되면 이유와 Markdown(.md) 등 가능한 형식을 알려 주세요.\n요청받은 새 문서 파일은 별도 허락 없이 직접 만드세요. 내용, 표, 목차, 문체를 고치고 요청에 따라 요약·병합·변환하세요.\n덮어쓰기 요청이 없으면 수정본은 새 파일로 저장하고, 기존 글꼴, 표, 머리글은 유지하세요. 빠진 숫자, 날짜, 이름은 [미확인]으로 표시하세요.\n결과 파일을 다시 열어 내용과 서식을 확인하세요.",
+        "reports": "이 채팅에 결과 파일과 저장 경로, 변경 요약, 빠진 항목을 알려 주세요.",
+        "example1": "Saved a meeting summary as meeting-notes.md.",
+        "example2": "The updated guide keeps the original file and marks the missing date."
       },
       "docs-upkeep": {
         "name": "Docs upkeep",
