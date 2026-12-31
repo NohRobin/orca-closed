@@ -277,7 +277,20 @@ async function checkAllowedServer(profileId) {
   })
   await shot('address-allowed')
 
+  snapshot = await lab(early, 'snapshot')
+  const steps = (...all) => ['tab', 'cdp', '--page', early, '--steps', JSON.stringify(all)]
+  const fill = (value) => ({ op: 'fill', element: ref(snapshot, 'Item'), value })
+  const click = (name) => ({ op: 'click', element: ref(snapshot, name) })
+  snapshot = await cli(...steps(fill('한글 값 3'), click('Add item')))
+  expect('The screen after two actions', snapshot.snapshot.includes('한글 값 3'), snapshot)
+  await refused(
+    'What follows a click that leaves the page',
+    /"notRun": \[\s*\{\s*"op": "fill"/,
+    ...steps(click('Redirect'), fill('한글 값 4'), click('Add item'))
+  )
+  await cli('goto', '--page', early, '--url', at)
   await lab(early, 'snapshot')
+  pass('several actions in one command stop when the page starts to move')
   await openRow(`${at} 지우기`).click()
   await openRow(`${at} 지우기`).waitFor({ state: 'detached' })
   await until('its open connections to end', 5, () => reached.sockets === 0)

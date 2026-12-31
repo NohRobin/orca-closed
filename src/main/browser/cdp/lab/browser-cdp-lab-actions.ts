@@ -22,6 +22,7 @@ import {
   browserCdpLabBlockedNotice
 } from './browser-cdp-lab-blocked-notice'
 import { runBrowserCdpLabHelper } from './browser-cdp-lab-helper'
+import { runBrowserCdpLabSteps } from './browser-cdp-lab-steps'
 
 const leases = new Map<string, BrowserCdpLabLease>()
 const pending = new Map<string, Promise<unknown>>()
@@ -40,7 +41,11 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
   const active = activeBrowserCdpLabSession()
   const previous = pending.get(params.page)
   const operation = (previous?.catch(() => {}) ?? Promise.resolve())
-    .then(() => deliver(params, active))
+    .then(() =>
+      params.action === 'steps'
+        ? runBrowserCdpLabSteps(params, (action) => deliver(action, active))
+        : deliver(params, active)
+    )
     .finally(() => {
       if (pending.get(params.page) === operation) {
         pending.delete(params.page)
@@ -50,7 +55,10 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
   return operation
 }
 
-async function deliver(params: BrowserCdpLabPageAction, active: Session | null): Promise<unknown> {
+async function deliver(
+  params: BrowserCdpLabPageAction,
+  active: Session | null
+): Promise<Record<string, unknown>> {
   if (!active || active !== activeBrowserCdpLabSession()) {
     throw new BrowserError(
       'invalid_argument',

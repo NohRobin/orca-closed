@@ -31,10 +31,13 @@ Faster, only for a page on this computer (`localhost`, `127.0.0.1`) or at one of
 ORCA tab cdp --action status --json
 ORCA tab create --profile <profileId> --url <url> --json
 ORCA tab cdp --page <id> --action snapshot
+ORCA tab cdp --page <id> --steps '[{"op":"fill","element":"@e1","value":"Kim"},{"op":"click","element":"@e2"},{"op":"press","key":"Enter"}]'
 ORCA tab cdp --page <id> --action fill --element @e1 --value <text>
 ORCA tab cdp --page <id> --action click --element @e2
 ORCA tab cdp --page <id> --action press --key Enter
 ```
 
-Never use a ref from `tab cdp` in another ORCA command, or the other way round. Nothing is reported after an action, so take a new `tab cdp` snapshot to see the result. Only that snapshot hides password boxes: other commands can read them, and `--value` shows in the process list, so never use a real password or key here. An address must match exactly: scheme, host and port. A page may need others for its API, images or sign-in; `blocked` names them. Only the user can add one, in Settings › General › Experimental: tell them which and why, never try to add it yourself. If it is refused, use the commands above instead.
+Prefer `--steps`: up to 32 actions you can already decide from the screen you read, run in order by one command that prints the new screen, so no snapshot is needed after it. It stops when an action fails or the page starts to move, exits 1 and names what is `notRun`; `failed` may still have acted. Go on with the refs it printed, never the old ones. If the page answers later than it printed, snapshot again. Submit, approve, send, pay or delete in its own command, only when the user asked for it.
+
+Never use a ref from `tab cdp` in another ORCA command, or the other way round. Nothing is reported after a single `--action`, so take a new `tab cdp` snapshot to see the result. Only that snapshot hides password boxes: other commands can read them, and `--value` and `--steps` show in the process list, so never use a real password or key here. An address must match exactly: scheme, host and port. A page may need others for its API, images or sign-in; `blocked` names them. Only the user can add one, in Settings › General › Experimental: tell them which and why, never try to add it yourself. If it is refused, use the commands above instead.
 <!-- /host-capability -->
