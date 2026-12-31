@@ -3,6 +3,7 @@
 // shipped templates, the list's areas, and the wiki panel beside a bot's chat.
 // Usage: node verify-installed-bots.mjs <work folder> <user data> <orca cli> <app> [app arguments...]
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { startMockModelServer } from '../../../../src/main/model-connection-check/mock-model-server.test-fixture.ts'
 import {
@@ -35,10 +36,10 @@ function answer(messages, tools) {
   if (said.includes('tool_result')) {
     return { text: WIKI_ANSWER }
   }
-  if (said.includes('기다려 줘')) {
+  if (said.includes('기다려 줘') && tools.length > 0) {
     return null
   }
-  if (said.includes('골라 줘')) {
+  if (said.includes('골라 줘') && tools.includes('AskUserQuestion')) {
     const options = ['화요일', '목요일'].map((label) => ({ label, description: `${label}에 배포` }))
     const questions = [
       { question: '언제 배포할까요?', header: '배포일', multiSelect: false, options }
@@ -54,8 +55,12 @@ function answer(messages, tools) {
   return { text: '안녕하세요.' }
 }
 
-const inZone = (zone, name) =>
-  page.locator(`[data-bot-zone="${zone}"]`).getByText(name, { exact: true }).first()
+const botTitle = (scope, name) =>
+  scope
+    .locator('[data-worktree-title-inline-rename]')
+    .filter({ hasText: new RegExp(`^(?:읽지 않음:)?${name}$`) })
+    .first()
+const inZone = (zone, name) => botTitle(page.locator(`[data-bot-zone="${zone}"]`), name)
 /** The list holds still under the pointer, so it leaves first. */
 async function movesTo(zone, name) {
   await page.mouse.move(700, 300)
@@ -79,9 +84,10 @@ async function fromTemplate(name) {
   const create = page.getByRole('dialog', { name: '새 봇', exact: true })
   await create.getByRole('button', { name: '생성', exact: true }).click()
   await create.waitFor({ state: 'hidden', timeout: 60_000 })
+  await templates.waitFor({ state: 'hidden', timeout: 60_000 })
 }
 async function say(name, text) {
-  await page.locator('[data-bot-zone]').getByText(name, { exact: true }).first().click()
+  await botTitle(page.locator('[data-bot-zone]'), name).click()
   const chat = page
     .locator('[data-native-chat-root="true"]')
     .filter({ has: page.locator('[data-bot-home-banner]').getByText(name, { exact: true }) })
@@ -93,14 +99,13 @@ async function say(name, text) {
   await page.keyboard.insertText(text)
   await page.keyboard.press('Enter')
 }
-const soulOf = (words) => {
-  const homes = join(orca.userData, 'bots')
-  return readdirSync(homes)
-    .map((home) => join(homes, home, 'SOUL.md'))
+const soulOf = (words) =>
+  [join(homedir(), '.orca', 'bots'), join(orca.userData, 'bots')]
+    .filter((homes) => existsSync(homes))
+    .flatMap((homes) => readdirSync(homes).map((home) => join(homes, home, 'SOUL.md')))
     .filter((file) => existsSync(file))
     .map((file) => readFileSync(file, 'utf8'))
     .find((soul) => soul.includes(words))
-}
 
 async function bots(gitServer) {
   const clis = process.env.ORCA_CHECK_REAL_CLIS
@@ -170,6 +175,7 @@ async function bots(gitServer) {
     await shot('failed').catch(() => undefined)
     throw error
   } finally {
+    await server.close().catch(() => undefined)
     // The checks after this one count what is registered.
     for (const { id, name } of (await rpc('bots.list').catch(() => ({ bots: [] }))).bots) {
       if ([DOCUMENTS, CODE].includes(name)) {
@@ -179,10 +185,11 @@ async function bots(gitServer) {
       }
     }
     if (source) {
-      await rpc('gitSources.remove', { id: source.id })
+      await rpc('gitSources.remove', { id: source.id }).catch((error) =>
+        console.log(`NOTE leave git source was not removed: ${error.message}`)
+      )
     }
     removeExamples()
-    await server.close()
   }
 }
 
