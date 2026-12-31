@@ -108,6 +108,8 @@ async function openPage(id, path, inFolder) {
   if (inFolder && names.length > 1 && names.at(-1) === 'README') {
     names.pop()
   }
+  // The list draws folders closed, then opens those of the first page; a click in between closes them.
+  await article().waitFor()
   // A single wiki has no row of its own.
   for (let depth = (await wikis()).length > 1 ? 0 : 1; depth < names.length; depth += 1) {
     const at = await shownRow(`${id}:${names.slice(0, depth).join('/')}`)
