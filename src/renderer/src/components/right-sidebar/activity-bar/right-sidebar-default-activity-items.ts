@@ -1,5 +1,6 @@
 import {
   Activity,
+  NotebookText,
   Files,
   GitBranch,
   House,
@@ -22,7 +23,8 @@ export function getDefaultRightSidebarActivityItems({
   isBot = false,
   showsHomeTab = isBot,
   needsYou = 0,
-  showsPeopleTab = false
+  showsPeopleTab = false,
+  showsWikiTab = true
 }: {
   t: Translate
   explorerShortcut: string
@@ -35,6 +37,8 @@ export function getDefaultRightSidebarActivityItems({
   connectorsNeedingOwner?: number
   /** The owner's window on the host of a shared-capable agent: who has access, and their workspaces. */
   showsPeopleTab?: boolean
+  /** Off with the wiki button; a chat's links then open the wiki's own screen. */
+  showsWikiTab?: boolean
 }): ActivityBarItem[] {
   return [
     {
@@ -124,6 +128,19 @@ export function getDefaultRightSidebarActivityItems({
       title: t('auto.components.right.sidebar.index.441733b630', 'Ports'),
       shortcut: portsShortcut === 'Unassigned' ? '' : portsShortcut,
       remoteHostOnly: true
-    }
+    },
+    ...(showsWikiTab
+      ? [
+          {
+            id: 'wiki' as const,
+            icon: NotebookText,
+            title: t('wiki.title', 'Wiki'),
+            shortcut: '',
+            onBotPage: true,
+            onGroupPage: true,
+            labeledTab: showsHomeTab
+          }
+        ]
+      : [])
   ]
 }

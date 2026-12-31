@@ -107,7 +107,7 @@ function restLines({ cut, total, headings }: GitWikiRest, nextOffset: number): s
 }
 
 function pageText(page: string, result: GitWikiPageResult): string {
-  const { title, ref, docId, text, nextOffset, rest, leftOut, place } = result
+  const { title, ref, docId, text, offset, nextOffset, rest, leftOut, place } = result
   const body = [
     MATERIAL,
     `Page: ${title} (${ref})`,
@@ -127,7 +127,7 @@ function pageText(page: string, result: GitWikiPageResult): string {
   ].join('\n')
   const citation =
     text.trim() && place && isWikiCitationPlace(place.id, place.path)
-      ? { ...place, title: wikiPageName(result), ref }
+      ? { ...place, title: wikiPageName(result), ref, ...(offset > 0 ? { offset } : {}) }
       : null
   return wikiReadCitationOutput(page, citation, body)
 }

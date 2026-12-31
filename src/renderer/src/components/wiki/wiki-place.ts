@@ -15,6 +15,9 @@ export type WikiPageRef = WikiPlace & Pick<GitWikiListedPage, 'title' | 'heading
 /** Where to go on an opened page; absent keeps to its top. */
 export type WikiJump = { offset: number } | { anchor: string } | { scrollTop: number }
 
+/** Written while scrolling, so it isn't state: how far down, and the heading being read. */
+export type WikiScroll = { top: number; heading?: number }
+
 export const wikiPlaceKey = ({ id, path }: WikiPlace): string => `${id}/${path}`
 
 export const isSameWikiPlace = (left: WikiPlace | null, right: WikiPlace | null): boolean =>

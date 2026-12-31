@@ -116,6 +116,7 @@ export function useRightSidebarActivityItems({
   const needsYou = isGroupHome ? groupNeedsYou : botBadges.needsYou
   const showsHomeTab = isBot || isGroupHome
   const showsPeopleTab = useCanViewTeammates(bot)
+  const showsWikiTab = useAppStoreKey('settings', (s) => s?.showWikiButton !== false)
   const connectorsNeedingOwner = botBadges.connectorsNeedingOwner
   // Creation shows neither the prior chat's workers nor polls for them.
   const hasChatWorkers =
@@ -160,7 +161,8 @@ export function useRightSidebarActivityItems({
       showsHomeTab,
       needsYou,
       connectorsNeedingOwner,
-      showsPeopleTab
+      showsPeopleTab,
+      showsWikiTab
     })
     return [
       ...builtInItems,
@@ -188,6 +190,7 @@ export function useRightSidebarActivityItems({
     needsYou,
     connectorsNeedingOwner,
     showsPeopleTab,
+    showsWikiTab,
     languageRevision,
     t
   ])

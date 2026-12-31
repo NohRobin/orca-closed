@@ -19,6 +19,9 @@ import type {
 } from './automations-page-location'
 
 /** Open an automation (runId null) or one of its runs once its host's list has loaded. */
+/** `request` changes with every click, so a remounted panel doesn't open the same link again. */
+export type WikiPanelLink = WikiCitationNavigation & { request: number }
+
 export type PendingAutomationRunNavigation = {
   automationId: string
   runId: string | null
@@ -226,6 +229,11 @@ export type UISliceCore = {
   wikiCitationNavigation: WikiCitationNavigation | null
   openWikiPage: (citation?: WikiCitationNavigation) => void
   closeWikiPage: () => void
+  /** In memory: the page a chat's link last opened in each workspace's wiki panel. */
+  wikiPanelLinkByWorkspace: Record<string, WikiPanelLink>
+  /** Opens beside the chat, or on the wiki's own screen where no panel can show. */
+  openWikiPanel: (citation: WikiCitationNavigation) => void
+  leaveWikiPanelLink: (workspaceId: string) => void
   /** The template Bot templates last showed; it reopens on it. Null shows the first. */
   botTemplateSelected: string | null
   selectBotTemplate: (templateId: string) => void

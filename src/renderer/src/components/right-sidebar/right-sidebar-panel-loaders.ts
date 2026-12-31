@@ -12,7 +12,8 @@ export const rightSidebarPanelLoaders = {
   prChecks: () => import('./hosted-review/folder-checks/FolderWorkspacePrChecksPanel'),
   botActivity: () => import('../bots/BotActivityPanel'),
   botChats: () => import('../bots/BotChatsPanel'),
-  botPeople: () => import('../bots/people/BotPeoplePanel')
+  botPeople: () => import('../bots/people/BotPeoplePanel'),
+  wiki: () => import('../wiki/WikiPanel')
 } as const
 
 export const FileExplorer = lazyWithPreload(rightSidebarPanelLoaders.explorer)
@@ -57,6 +58,9 @@ export function preloadRightSidebarPanel(
       break
     case 'bot-people':
       void rightSidebarPanelLoaders.botPeople().catch(ignore)
+      break
+    case 'wiki':
+      void rightSidebarPanelLoaders.wiki().catch(ignore)
       break
     case 'bot-automations':
     default:

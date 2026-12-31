@@ -74,7 +74,11 @@ export function nativeChatWikiCitationsByTurn(
       const read = wikiReadPages(call)
       if (read) {
         for (const page of readWikiCitations(result.output, read)) {
-          pages.set(`${page.id}/${page.path}`, page)
+          const key = `${page.id}/${page.path}`
+          // Read from its top too: the answer rests on the page, not on one part of it.
+          if (!pages.has(key) || page.offset === undefined) {
+            pages.set(key, page)
+          }
         }
       }
     }

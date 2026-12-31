@@ -17,6 +17,7 @@ const FolderWorkspacePrChecksPanel = lazy(rightSidebarPanelLoaders.prChecks)
 const BotActivityPanel = lazy(rightSidebarPanelLoaders.botActivity)
 const BotChatsPanel = lazy(rightSidebarPanelLoaders.botChats)
 const BotPeoplePanel = lazy(rightSidebarPanelLoaders.botPeople)
+const WikiPanel = lazy(rightSidebarPanelLoaders.wiki)
 
 function ExplorerPanel({
   fallback,
@@ -100,6 +101,7 @@ export function RightSidebarPanelContent({
       {effectiveTab === 'bot-activity' && <BotActivityPanel.WithFallback {...loading} />}
       {effectiveTab === 'bot-chats' && <BotChatsPanel.WithFallback {...loading} />}
       {effectiveTab === 'bot-people' && <BotPeoplePanel.WithFallback {...loading} />}
+      {effectiveTab === 'wiki' && <WikiPanel.WithFallback {...loading} />}
       {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
     </div>
   )

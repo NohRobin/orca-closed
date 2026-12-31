@@ -6,7 +6,8 @@ import type { GitWikiListed, GitWikiPageView } from '../../../../shared/git-sour
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { wikiPlaceKey, type WikiPageRef } from './wiki-place'
 
-export function useWikiLibrary(target: RuntimeClientTarget) {
+/** `linkRequest` is a chat link's click: a panel left open may hold a list older than the page it asks for. */
+export function useWikiLibrary(target: RuntimeClientTarget, linkRequest?: number) {
   const [wikis, setWikis] = useState<GitWikiListed[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<'failed' | 'unsupported' | null>(null)
@@ -26,7 +27,7 @@ export function useWikiLibrary(target: RuntimeClientTarget) {
   }, [target])
   useEffect(() => {
     void reload()
-  }, [reload])
+  }, [linkRequest, reload])
 
   const downloading =
     wikis?.some(({ refreshedAt, error: failed }) => !refreshedAt && !failed) ?? false

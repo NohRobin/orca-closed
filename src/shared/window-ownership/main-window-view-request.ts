@@ -1,4 +1,8 @@
-import { isWikiCitationPlace, type WikiCitationNavigation } from '../git-sources/wiki-citations'
+import {
+  isWikiCitationPlace,
+  isWikiSectionOffset,
+  type WikiCitationNavigation
+} from '../git-sources/wiki-citations'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import { isNonEmptyString, isPlainObject, parseExactHostId } from './window-claim-codec'
 
@@ -82,6 +86,7 @@ function parseWikiCitationNavigation(raw: unknown): WikiCitationNavigation | nul
     id: raw.id,
     path: raw.path,
     environmentId: raw.environmentId,
+    ...(isWikiSectionOffset(raw.offset) ? { offset: raw.offset } : {}),
     ...(raw.sourceWindowKey ? { sourceWindowKey: raw.sourceWindowKey } : {})
   }
 }
