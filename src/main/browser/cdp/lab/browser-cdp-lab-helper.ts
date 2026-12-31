@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { app } from 'electron'
 import { access, chmod, mkdir } from 'node:fs/promises'
 import { runProcess } from '@orca/process-host'
@@ -66,7 +67,7 @@ async function runHelper(
   args: string[],
   timeoutMs: number,
   endpoint?: string
-): Promise<string> {
+): Promise<string | null> {
   const binary = await shippedHelper()
   const userDataPath = app.getPath('userData')
   const env = await helperEnvironment(userDataPath)
@@ -74,7 +75,7 @@ async function runHelper(
     // Process arguments are readable by every user of the computer.
     env.AGENT_BROWSER_CDP = endpoint
   }
-  const { stdout } = await runProcess({
+  const { stdout, timedOut } = await runProcess({
     program: binary,
     args: ['--session', session, '--json', ...args],
     env,
@@ -82,27 +83,68 @@ async function runHelper(
     timeoutMs,
     maxOutputBytes: MAX_OUTPUT_BYTES
   })
+  if (timedOut) {
+    return null
+  }
   return endpoint ? stdout.replaceAll(endpoint, '[address]') : stdout
+}
+
+export class BrowserCdpLabActionError extends BrowserError {
+  constructor(
+    message: string,
+    /** The page may have acted, so sending it again could act twice. */
+    readonly sent: boolean
+  ) {
+    super('browser_error', message)
+  }
+}
+
+function actionError(lease: BrowserCdpLabLease, action: BrowserCdpLabPageAction, why: string) {
+  const { sent, refusal } = lease.guard
+  const reason = refusal ?? why
+  // Too short to be worth hiding, and hiding it would garble the reason.
+  const value = action.action === 'fill' && action.value.length > 2 ? action.value : null
+  const shown = value ? reason.replaceAll(value, '[입력값]') : reason
+  const outcome = sent
+    ? '동작을 보냈지만 실행됐는지 알 수 없습니다. 다시 보내기 전에 화면을 확인하세요.'
+    : '실행하지 않았습니다. snapshot을 다시 실행해 화면을 확인하세요.'
+  return new BrowserCdpLabActionError(`${outcome} ${shown}`.trim(), sent)
 }
 
 export async function runBrowserCdpLabHelper(
   lease: BrowserCdpLabLease,
-  action: BrowserCdpLabPageAction
+  action: BrowserCdpLabPageAction,
+  afterFill = false
 ): Promise<Record<string, unknown>> {
-  const endpoint = await lease.endpoint
-  const output = await runHelper(lease.name, helperArgs(action), COMMAND_TIMEOUT_MS, endpoint)
+  lease.guard.begin(action.action, afterFill)
+  // A page that stopped answering must not outlast the CLI, which would lose what was done so far.
+  const waited = delay(COMMAND_TIMEOUT_MS, null, { ref: false })
+  const endpoint = await Promise.race([lease.endpoint, waited])
+  if (endpoint === null) {
+    lease.stop()
+    throw actionError(lease, action, '화면이 응답하지 않아 연결하지 못했습니다.')
+  }
+  let output: string | null = null
+  try {
+    output = await runHelper(lease.name, helperArgs(action), COMMAND_TIMEOUT_MS, endpoint)
+  } catch {}
+  if (output === null) {
+    // Its daemon would go on, and could still act after this said it did not.
+    lease.stop()
+    throw actionError(lease, action, '도우미가 답하지 않았습니다.')
+  }
   if (lease.ended) {
-    throw new BrowserError('browser_error', '실행하는 동안 직접 연결이 끊겼습니다.')
+    throw actionError(lease, action, '실행하는 동안 직접 연결이 끊겼습니다.')
   }
   let reply: unknown
   try {
     reply = JSON.parse(output)
   } catch {}
   if (!isRecord(reply) || reply.success !== true) {
-    const reason = isRecord(reply) && typeof reply.error === 'string' ? `: ${reply.error}` : '.'
-    throw new BrowserError(
-      'browser_error',
-      `직접 연결 명령이 실패했습니다. snapshot을 다시 실행해 화면을 확인하세요${reason}`
+    throw actionError(
+      lease,
+      action,
+      isRecord(reply) && typeof reply.error === 'string' ? reply.error : ''
     )
   }
   // Its bookkeeping names the address and tells an agent nothing.

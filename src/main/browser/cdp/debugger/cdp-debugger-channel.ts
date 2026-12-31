@@ -19,6 +19,8 @@ export class CdpDebuggerChannel {
   private debuggerDetachHandler: ((...args: unknown[]) => void) | null = null
   private debuggerLease: ElectronDebuggerLease | null = null
   private attached = false
+  /** Told of every tree the client reads, before passwords are masked. */
+  onAccessibilityTree?: (tree: unknown) => void
   private screencastPaintRelease: (() => void) | null = null
   private readonly describeProbeOwner = Symbol('cdp-debugger-channel')
 
@@ -141,6 +143,7 @@ export class CdpDebuggerChannel {
       const pending = this.sendDebuggerCommand(method, params, sessionId)
       const reply = isAccessibilityTreeMethod(method)
         ? pending.then((result) => {
+            this.onAccessibilityTree?.(result)
             if (!this.responder.isActiveClient(client)) {
               return result
             }

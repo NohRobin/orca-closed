@@ -30,6 +30,11 @@ export const BrowserCdpLabAction = lazyZodSchema(() =>
           )
           .min(1)
           .max(32)
+          // Anywhere else it would go to whatever the page has focused by then.
+          .refine(
+            (steps) => steps.every(({ op }, at) => op !== 'press' || steps[at - 1]?.op === 'fill'),
+            'press는 바로 앞에서 채운 칸에만 보낼 수 있습니다. fill 다음에 두세요. 실행한 동작은 없습니다.'
+          )
       })
       .strict()
   ])

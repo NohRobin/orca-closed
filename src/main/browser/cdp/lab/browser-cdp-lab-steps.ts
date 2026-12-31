@@ -4,6 +4,8 @@ import type {
   BrowserCdpLabPageAction,
   BrowserCdpLabSteps
 } from '../../../../shared/rpc-contract/browser/browser-cdp-lab-params'
+import { openedBrowserCdpLabDialog } from './browser-cdp-lab-dialogs'
+import { BrowserCdpLabActionError } from './browser-cdp-lab-helper'
 import { browserManager } from '../../guest-lifecycle/manager/browser-manager'
 
 // With one last action, load and read, this ends before the CLI stops waiting at 60 s.
@@ -37,6 +39,11 @@ async function loaded(guest: WebContents): Promise<void> {
   }
 }
 
+function reportOf(step: BrowserCdpLabSteps['steps'][number], index: number) {
+  // Never the typed value or key: this ends up in the chat's record.
+  return { step: index + 1, op: step.op, ...('element' in step ? { element: step.element } : {}) }
+}
+
 /** Each step passes the same checks as an action sent alone; the reply ends with the new screen. */
 export async function runBrowserCdpLabSteps(
   { page, steps }: BrowserCdpLabSteps,
@@ -45,7 +52,7 @@ export async function runBrowserCdpLabSteps(
   const guestId = browserManager.getGuestWebContentsId(page)
   const guest = guestId === null ? undefined : webContents.fromId(guestId)
   const started = Date.now()
-  let moved = false
+  let moved = guest?.isWaitingForResponse() === true
   const watch = (details: { isMainFrame: boolean }): void => {
     moved ||= details.isMainFrame
   }
@@ -64,6 +71,13 @@ export async function runBrowserCdpLabSteps(
         stopped = '시간이 오래 걸려 멈췄습니다.'
         break
       }
+      const opened = guest ? await openedBrowserCdpLabDialog(guest) : false
+      if (opened !== false) {
+        stopped = opened
+          ? '읽은 화면에 없던 대화상자가 열려 멈췄습니다.'
+          : '화면이 응답하지 않아 멈췄습니다.'
+        break
+      }
       await deliver(actionOf(page, step))
       done++
     }
@@ -76,18 +90,19 @@ export async function runBrowserCdpLabSteps(
   if (guest && moved) {
     await loaded(guest)
   }
+  const sent = failure instanceof BrowserCdpLabActionError && failure.sent
+  const reports = steps.map(reportOf)
   const progress = {
     done,
-    ...(stopped ? { stopped } : {}),
-    ...(failure ? { failed: steps[done], notRun: steps.slice(done + 1) } : {}),
-    ...(stopped && !failure ? { notRun: steps.slice(done) } : {})
+    ...(stopped ? { stopped, notRun: reports.slice(failure ? done + 1 : done) } : {}),
+    ...(failure ? { failed: { ...reports[done], outcome: sent ? 'unknown' : 'not-sent' } } : {})
   }
   try {
     return { ...(await deliver({ page, action: 'snapshot' })), ...progress }
   } catch (error) {
-    if (done === 0) {
+    if (done === 0 && !sent) {
       throw failure ?? error
     }
-    return { ...progress, unread: messageOf(error) }
+    return { ...progress, unread: `화면을 읽지 못했습니다. ${messageOf(error)}` }
   }
 }

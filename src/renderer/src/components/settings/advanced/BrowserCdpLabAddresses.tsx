@@ -6,7 +6,7 @@ import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 
-type Problem = { kind: 'invalid' | 'this-computer'; typed: string }
+type Problem = { kind: 'invalid' | 'this-computer' | 'comma-list'; typed: string }
 
 function AddressRows({
   addresses,
@@ -66,7 +66,7 @@ export function BrowserCdpLabAddresses({
 
   const submit = async (): Promise<void> => {
     // Several can be pasted at once, as the list starts empty each time.
-    const typed = text.split(/[\s,]+/).filter(Boolean)
+    const typed = text.split(/\s+/).filter(Boolean)
     const addresses: string[] = []
     for (const one of typed) {
       const input = parseBrowserCdpLabAddress(one)
@@ -156,11 +156,17 @@ export function BrowserCdpLabAddresses({
                   '{{address}} is this computer, which always works.',
                   { address: problem.typed }
                 )
-              : t(
-                  'settings.experimental.browserCdpLab.addresses.invalid',
-                  '{{address}} cannot be added. Enter one address, such as http://10.0.0.5:8080, without wildcards (*), a user name or a password.',
-                  { address: problem.typed }
-                )}
+              : problem.kind === 'comma-list'
+                ? t(
+                    'settings.experimental.browserCdpLab.addresses.commaList',
+                    '{{address}}: separate addresses with spaces, not commas. Nothing was added.',
+                    { address: problem.typed }
+                  )
+                : t(
+                    'settings.experimental.browserCdpLab.addresses.invalid',
+                    '{{address}} cannot be added. Enter one address, such as http://10.0.0.5:8080, without wildcards (*), a user name or a password.',
+                    { address: problem.typed }
+                  )}
           </p>
         ) : null}
       </div>
