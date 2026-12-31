@@ -68,16 +68,42 @@ function csvCell(value) {
   return `"${escaped.replaceAll('"', '""')}"`
 }
 
+const VERSION_TOKEN = '\\d+(?:\\.\\d+){1,3}(?:(?:[-+]|%2B)[a-z0-9.]+)?'
+const JSON_VERSION_RE = new RegExp(`("version"\\s*:\\s*")${VERSION_TOKEN}(")`, 'gi')
+const PACKAGE_REF_VERSION_RE = new RegExp(
+  `((?:^|["'\\s(])(?:pkg:[a-z0-9.+-]+/|(?:npm|cargo|generic|file):)[a-z0-9._/%@+-]*@)${VERSION_TOKEN}(?=[?#"',\\s)]|$)`,
+  'gi'
+)
+const CSV_VERSION_CELL_RE = new RegExp(
+  `^("(?:[^"]|"")*","(?:[^"]|"")*",")${VERSION_TOKEN}(",)`,
+  'gim'
+)
+const VERSION_TOKEN_GLOBAL_RE = new RegExp(`\\b${VERSION_TOKEN}\\b`, 'gi')
+
+function withoutVersionSlots(value) {
+  return value
+    .replace(JSON_VERSION_RE, '$1<version>$2')
+    .replace(PACKAGE_REF_VERSION_RE, '$1<version>')
+    .replace(CSV_VERSION_CELL_RE, '$1<version>$2')
+    .replace(/^(\|[^|\n]+\|)([^|\n]+)(\|)/gm, (_match, col1, col2, bar) => {
+      return `${col1}${col2.replace(VERSION_TOKEN_GLOBAL_RE, '<version>')}${bar}`
+    })
+}
+
 export function assertPublicText(value) {
   const username = process.env.USERNAME ?? process.env.USER
-  const secretPatterns = [
-    /(?:^|["\s])(?:[A-Z]:[/\\]|\/(?:Users|home|private|tmp|var\/folders)\/)/i,
-    /\b(?:[\w-]+\.)+(?:internal|corp|local|lan|localhost)(?![\w.-])/i,
-    /\b(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/i,
-    /[\w.%+-]+@[\w.-]+\.[a-z]{2,}(?=[\s"']|$)/i,
-    /(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-|AKIA)[a-z0-9_-]{12,})/i
+  const nonVersionText = withoutVersionSlots(value)
+  const secretChecks = [
+    [/(?:^|["\s])(?:[A-Z]:[/\\]|\/(?:Users|home|private|tmp|var\/folders)\/)/i, value],
+    [/\b(?:[\w-]+\.)+(?:internal|corp|local|lan|localhost)(?![\w.-])/i, value],
+    [
+      /\b(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/i,
+      nonVersionText
+    ],
+    [/[\w.%+-]+@[\w.-]+\.[a-z]{2,}(?=[\s"']|$)/i, nonVersionText],
+    [/(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-|AKIA)[a-z0-9_-]{12,})/i, value]
   ]
-  const pattern = secretPatterns.findIndex((candidate) => candidate.test(value))
+  const pattern = secretChecks.findIndex(([candidate, target]) => candidate.test(target))
   if (pattern !== -1) {
     throw new Error(`SBOM export failed privacy check ${pattern + 1}`)
   }
