@@ -82,8 +82,14 @@ async function fromTemplate(name) {
 }
 async function say(name, text) {
   await page.locator('[data-bot-zone]').getByText(name, { exact: true }).first().click()
-  await page.getByRole('heading', { name, exact: true }).or(page.getByText(name)).first().waitFor()
-  await page.locator('[contenteditable=true]:visible').last().click()
+  const chat = page
+    .locator('[data-native-chat-root="true"]')
+    .filter({ has: page.locator('[data-bot-home-banner]').getByText(name, { exact: true }) })
+  await chat
+    .locator('[data-bot-home-banner]')
+    .getByText(name, { exact: true })
+    .waitFor({ state: 'attached' })
+  await chat.locator('[contenteditable=true]:visible').last().click()
   await page.keyboard.insertText(text)
   await page.keyboard.press('Enter')
 }

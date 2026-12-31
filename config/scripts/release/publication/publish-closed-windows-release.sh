@@ -50,13 +50,32 @@ check_target() {
   fi
 }
 
-changes=".github/release-notes/${tag#v}.md"
+version=${VERSION:-${tag#v}}
+changes=".github/release-notes/$version.md"
+
+draft_has_body() {
+  [[ "$release" != null ]] && jq -e '(.body // "") | test("\\S")' <<< "$release" >/dev/null
+}
+
+default_notes() {
+  printf '폐쇄망 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca %s, 커밋 `%s`, 미서명)\n\n%s' \
+    "${version%-closed.*}" "$commit" "$(cat "$changes")"
+}
+
+release_body() {
+  if draft_has_body; then
+    jq -r '.body // ""' <<< "$release"
+  else
+    default_notes
+  fi
+}
+
 require_filled_notes() {
   local body
-  if [[ "$release" == null ]]; then
-    body=$(cat "$changes")
-  else
+  if draft_has_body; then
     body=$(jq -r '.body // ""' <<< "$release")
+  else
+    body=$(cat "$changes")
   fi
   [[ "$body" != *'[ ]'* ]] ||
     fail "The release notes of $tag still have [ ] to fill in. Edit the draft, or $changes if there is none."
@@ -90,8 +109,7 @@ assets=("${files[@]}" SHA256SUMS.txt)
 )
 
 if [[ "$release" == null ]]; then
-  notes="폐쇄망 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`$commit\`, 미서명)"
-  notes+=$'\n\n'"$(cat "$changes")"
+  notes=$(default_notes)
   gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$commit" \
     --title "Orca 폐쇄망 배포판 $tag" --notes "$notes"
   read_release
@@ -126,10 +144,11 @@ done
 
 require_same_draft
 require_filled_notes
-notes=$(jq -r --rawfile components dist/orca-windows-components.md '
-  (.body // "" | sub("(?s)\\n*<!-- orca-components:start -->.*?<!-- orca-components:end -->"; "")) +
-  "\n\n<!-- orca-components:start -->\n" + $components + "<!-- orca-components:end -->"
-' <<< "$release")
+notes=$(release_body | jq -Rrs --rawfile components dist/orca-windows-components.md '
+  sub("(?s)(?:\\r?\\n)*<!-- orca-components:start -->.*?<!-- orca-components:end -->"; "")
+  | sub("(?:\\r?\\n)+$"; "")
+  | . + "\n\n<!-- orca-components:start -->\n" + $components + "<!-- orca-components:end -->"
+')
 
 read_tag_commit
 if [[ -z "$tag_commit" ]]; then
@@ -141,4 +160,4 @@ read_tag_commit
   fail "Tag $tag points to ${tag_commit:-no commit}, but the installer was built at $commit."
 
 require_same_draft
-gh api --method PATCH "$repo/releases/$release_id" -F draft=false -f body="$notes" --jq '.html_url'
+gh api --method PATCH "$repo/releases/$release_id" -F draft=false -f target_commitish="$commit" -f body="$notes" --jq '.html_url'

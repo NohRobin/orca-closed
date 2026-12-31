@@ -50,12 +50,12 @@ export function* walk(root, current = root) {
 
 export function* archiveFiles(asar, path) {
   for (const key of asar.listPackage(path)) {
-    const location = key.slice(1).replaceAll('\\', '/')
-    const entry = asar.statFile(path, location, false)
+    const internal = key.replace(/^[\\/]+/, '')
+    const entry = asar.statFile(path, internal, false)
     if (!entry.files && !entry.link && !entry.unpacked) {
       yield {
-        location: `resources/app.asar/${location}`,
-        read: () => asar.extractFile(path, location)
+        location: `resources/app.asar/${internal.replaceAll('\\', '/')}`,
+        read: () => asar.extractFile(path, internal)
       }
     }
   }

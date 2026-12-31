@@ -1,8 +1,10 @@
 import type { Plugin } from 'vite'
 import { createInheritedOrcaIdentityDropBanner } from './inherited-orca-identity-banner'
 
-const MAIN_RUNTIME_FILE_NAME = 'main-runtime.js'
+export const MAIN_ENTRY_FILE_NAME = 'index.js'
+export const MAIN_RUNTIME_FILE_NAME = 'main-runtime.js'
 const MAIN_RUNTIME_MAP_FILE_NAME = `${MAIN_RUNTIME_FILE_NAME}.map`
+const MAIN_CJS_ENTRY_SHIM_TAIL = `module.exports = require('./${MAIN_RUNTIME_FILE_NAME}')\n`
 const MAIN_COMPILE_CACHE_DIRNAME = 'node-compile-cache'
 const GENERATE_COMPILE_CACHE_ENV = 'ORCA_GENERATE_COMPILE_CACHE'
 const MACOS_COMPILE_CACHE_APP_ID = 'com.stablyai.orca'
@@ -93,11 +95,15 @@ export function createMainCompileCacheEnableBanner(): string {
  * loading the runtime bundle via `require('./main-runtime.js')` avoids retaining a second ~7.5 MiB
  * copy of the main bundle source in V8 heap.
  */
+export function isMainCjsEntryShim(code: string): boolean {
+  return code.endsWith(MAIN_CJS_ENTRY_SHIM_TAIL)
+}
+
 export function createMainCjsEntryShimPlugin(): Plugin {
   return {
     name: 'orca-main-cjs-entry-shim',
     generateBundle(_options, bundle) {
-      const entry = bundle['index.js']
+      const entry = bundle[MAIN_ENTRY_FILE_NAME]
       if (!entry || entry.type !== 'chunk') {
         return
       }
@@ -106,16 +112,16 @@ export function createMainCjsEntryShimPlugin(): Plugin {
         fileName: MAIN_RUNTIME_FILE_NAME,
         source: entry.code
       })
-      const entryMap = bundle['index.js.map']
+      const entryMap = bundle[`${MAIN_ENTRY_FILE_NAME}.map`]
       if (entryMap && entryMap.type === 'asset') {
         this.emitFile({
           type: 'asset',
           fileName: MAIN_RUNTIME_MAP_FILE_NAME,
           source: entryMap.source
         })
-        delete bundle['index.js.map']
+        delete bundle[`${MAIN_ENTRY_FILE_NAME}.map`]
       }
-      entry.code = `${createInheritedOrcaIdentityDropBanner()}${createMainCompileCacheEnableBanner()}module.exports = require('./${MAIN_RUNTIME_FILE_NAME}')\n`
+      entry.code = `${createInheritedOrcaIdentityDropBanner()}${createMainCompileCacheEnableBanner()}${MAIN_CJS_ENTRY_SHIM_TAIL}`
     }
   }
 }

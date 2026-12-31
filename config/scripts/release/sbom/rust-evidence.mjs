@@ -11,15 +11,20 @@ export const windowsRustBinaries = new Map([
   ['orca-terminal-host.exe', 'orca-terminal-host']
 ])
 
-export function rustRuntimePackages(crate, sourceRoot, target = 'x86_64-pc-windows-msvc') {
+export function rustRuntimePackages(
+  crate,
+  sourceRoot,
+  target = 'x86_64-pc-windows-msvc',
+  run = command
+) {
   const manifest = join(sourceRoot, 'native', crate, 'Cargo.toml')
   const lockPath = join(sourceRoot, 'native', crate, 'Cargo.lock')
   if (!existsSync(lockPath)) {
     throw new Error(`Missing lockfile for ${crate}`)
   }
-  const lock = readFileSync(lockPath, 'utf8')
+  const lock = readFileSync(lockPath, 'utf8').replaceAll('\r\n', '\n')
   const graph = JSON.parse(
-    command('cargo', [
+    run('cargo', [
       'metadata',
       '--format-version',
       '1',

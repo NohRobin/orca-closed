@@ -92,3 +92,90 @@ it.each([
   expect(asked).toEqual([7, 'field'])
   expect(guard.sent).toBe(focused)
 })
+
+it('fails closed on unread nodes, clicks without target resolution, and target switching in one action', async () => {
+  const guard = readScreen()
+  guard.begin('click')
+  expect(
+    await guard.check('DOM.resolveNode', { backendNodeId: 999 }, async () => tree('Delete', 999))
+  ).toEqual(expect.any(String))
+  expect(guard.sent).toBe(false)
+
+  guard.begin('click')
+  expect(await guard.check('Input.dispatchMouseEvent', press, async () => tree('Save'))).toEqual(
+    expect.any(String)
+  )
+  expect(guard.sent).toBe(false)
+
+  guard.begin('click')
+  expect(
+    await guard.check('DOM.resolveNode', { backendNodeId: 7 }, async () => tree('Save'))
+  ).toBeNull()
+  expect(
+    await guard.check('DOM.resolveNode', { backendNodeId: 999 }, async () => tree('Delete', 999))
+  ).toEqual(expect.any(String))
+  expect(guard.sent).toBe(false)
+})
+
+it.each(['DOM.getBoxModel', 'DOM.getContentQuads', 'DOM.scrollIntoViewIfNeeded'])(
+  'tracks and validates backendNodeId passed to %s',
+  async (method) => {
+    const guard = readScreen()
+    guard.begin('click')
+    expect(
+      await guard.check(method, { backendNodeId: 999 }, async () => tree('Delete', 999))
+    ).toEqual(expect.any(String))
+
+    guard.begin('click')
+    expect(await guard.check(method, { backendNodeId: 7 }, async () => tree('Save'))).toBeNull()
+    expect(guard.check(method, { objectId: 'obj-7' }, async () => tree('Save'))).toBeNull()
+    expect(
+      await guard.check('Input.dispatchMouseEvent', press, async () => tree('Save'))
+    ).toBeNull()
+    expect(guard.sent).toBe(true)
+  }
+)
+
+it('allows fill key events under steps and lets press char proceed after rawKeyDown moves focus', async () => {
+  const guard = readScreen()
+  const calls: string[] = []
+  guard.begin('fill', true)
+  expect(
+    await guard.check('DOM.resolveNode', { backendNodeId: 7 }, async (method) => {
+      calls.push(method)
+      return tree('Save')
+    })
+  ).toBeNull()
+  expect(
+    await guard.check(
+      'Input.dispatchKeyEvent',
+      { type: 'keyDown', key: 'Backspace' },
+      async (m) => {
+        calls.push(m)
+        return {}
+      }
+    )
+  ).toBeNull()
+  expect(calls).toEqual(['Accessibility.getPartialAXTree'])
+  expect(guard.sent).toBe(true)
+
+  guard.begin('press', true)
+  let focused = true
+  let focusChecks = 0
+  const send = async (method: string) => {
+    if (method === 'DOM.resolveNode') {
+      focusChecks += 1
+      return { object: { objectId: 'field' } }
+    }
+    return { result: { value: focused } }
+  }
+  expect(
+    await guard.check('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter' }, send)
+  ).toBeNull()
+  expect(guard.sent).toBe(true)
+  // A page keydown handler may blur or move focus before the matching char event arrives.
+  focused = false
+  expect(await guard.check('Input.dispatchKeyEvent', { type: 'char', text: '\r' }, send)).toBeNull()
+  expect(guard.check('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter' }, send)).toBeNull()
+  expect(focusChecks).toBe(1)
+})

@@ -44,7 +44,9 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
   const operation = (previous?.catch(() => {}) ?? Promise.resolve())
     .then(() =>
       params.action === 'steps'
-        ? runBrowserCdpLabSteps(params, (action) => deliver(action, active, true))
+        ? runBrowserCdpLabSteps(params, (action) =>
+            deliver(action, active, action.action === 'press')
+          )
         : deliver(params, active)
     )
     .finally(() => {

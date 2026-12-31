@@ -73,6 +73,7 @@ function refusesBrowserCdpLabCommand(
 }
 
 type Command = { id: number; method: string; params?: Record<string, unknown> }
+const clientQueues = new WeakMap<object, Promise<void>>()
 
 /** Runs the command if the lab has it, once the guard of the current action has let it through. */
 export function runBrowserCdpLabCommand(
@@ -91,23 +92,59 @@ export function runBrowserCdpLabCommand(
   frameSession: string | undefined,
   run: () => void
 ): void {
-  if (refusesBrowserCdpLabCommand(responder, client, command.id, command, frameSession)) {
-    return
-  }
-  const refusal = guard?.check(command.method, command.params, (method, params) =>
-    page.sendDebuggerCommand(method, params)
-  )
-  if (!refusal) {
-    run()
-    return
-  }
-  void refusal.then((reason) => {
-    if (reason) {
-      responder.sendError(command.id, reason, client)
-    } else if (responder.isActiveClient(client)) {
-      run()
+  const execute = (): Promise<void> | void => {
+    if (!responder.isActiveClient(client)) {
+      return
     }
-  })
+    if (refusesBrowserCdpLabCommand(responder, client, command.id, command, frameSession)) {
+      return
+    }
+    const refusal = guard?.check(command.method, command.params, (method, params) =>
+      page.sendDebuggerCommand(method, params)
+    )
+    if (!refusal) {
+      run()
+      return
+    }
+    return refusal.then((reason) => {
+      if (!responder.isActiveClient(client)) {
+        return
+      }
+      if (reason) {
+        responder.sendError(command.id, reason, client)
+      } else {
+        run()
+      }
+    })
+  }
+
+  const queued = clientQueues.get(client)
+  if (!queued) {
+    const pending = execute()
+    if (!pending) {
+      return
+    }
+    const settled = pending
+      .catch(() => {})
+      .finally(() => {
+        if (clientQueues.get(client) === settled) {
+          clientQueues.delete(client)
+        }
+      })
+    clientQueues.set(client, settled)
+    return
+  }
+
+  // Pipelined commands wait behind an async guard check so releases cannot overtake presses or bypass refusals.
+  const next = queued
+    .then(execute)
+    .catch(() => {})
+    .finally(() => {
+      if (clientQueues.get(client) === next) {
+        clientQueues.delete(client)
+      }
+    })
+  clientQueues.set(client, next)
 }
 
 export type BrowserCdpLabSocketPolicy = {

@@ -6,6 +6,14 @@ type Params = Record<string, unknown> | undefined
 const CHANGED = '읽은 요소가 없어졌거나 다른 것으로 바뀌었습니다.'
 const LEFT = '화면이 다른 주소로 이동하기 시작했습니다.'
 const NOT_FOCUSED = '방금 채운 칸에 초점이 없습니다.'
+const TARGET_NODE_METHODS = new Set([
+  'DOM.resolveNode',
+  'DOM.describeNode',
+  'DOM.focus',
+  'DOM.getBoxModel',
+  'DOM.getContentQuads',
+  'DOM.scrollIntoViewIfNeeded'
+])
 
 const HOLDS_FOCUS = `function () {
   if (!this.contains(this.getRootNode().activeElement)) return false
@@ -51,10 +59,10 @@ export class BrowserCdpLabTargetGuard {
     this.sent = false
     this.refusal = null
     this.leaving = false
-    this.filled = action === 'press' ? this.target : undefined
+    this.filled = action === 'press' && this.action === 'fill' ? this.target : undefined
     this.target = undefined
     this.action = action
-    this.needsFilled = needsFilled
+    this.needsFilled = action === 'press' && needsFilled
     if (action === 'snapshot') {
       this.read.clear()
     }
@@ -81,22 +89,37 @@ export class BrowserCdpLabTargetGuard {
     if (acting && method === 'Accessibility.getFullAXTree') {
       return this.settle(async () => CHANGED)
     }
-    if (acting && method === 'DOM.resolveNode' && this.target === undefined) {
-      const id = params?.backendNodeId
-      this.target = typeof id === 'number' ? id : undefined
-      return this.settle(() => this.changed(send), this.action === 'fill')
+    if (acting && TARGET_NODE_METHODS.has(method)) {
+      const hasBackendNodeId = params?.backendNodeId !== undefined
+      if (method === 'DOM.resolveNode' || hasBackendNodeId) {
+        const id = typeof params?.backendNodeId === 'number' ? params.backendNodeId : undefined
+        if (id === undefined || (this.target !== undefined && this.target !== id)) {
+          return this.settle(async () => CHANGED)
+        }
+        this.target = id
+        return this.settle(() => this.changed(send), this.action === 'fill')
+      }
     }
     if (method === 'Input.dispatchMouseEvent' && params?.type === 'mousePressed') {
       return this.settle(() => this.changed(send), true)
     }
     if (method === 'Input.dispatchKeyEvent' && params?.type !== 'keyUp') {
+      const checkFocus = this.needsFilled && !this.sent
       return this.settle(async () => {
-        const held = !this.needsFilled || (await this.holdsFocus(send))
+        if (this.action === 'fill' && this.target === undefined) {
+          return CHANGED
+        }
+        const held = !checkFocus || (await this.holdsFocus(send))
         return held ? null : NOT_FOCUSED
       }, true)
     }
     if (method === 'Input.insertText') {
-      return this.settle(async () => null, true)
+      return this.settle(async () => {
+        if (this.action === 'fill' && this.target === undefined) {
+          return CHANGED
+        }
+        return null
+      }, true)
     }
     return null
   }
@@ -114,9 +137,8 @@ export class BrowserCdpLabTargetGuard {
   private async changed(send: Send): Promise<string | null> {
     const id = this.target
     const before = id === undefined ? undefined : this.read.get(id)
-    // Without a name in the tree that was read, being the same node is all there is to compare.
     if (id === undefined || before === undefined) {
-      return null
+      return CHANGED
     }
     const tree = await send('Accessibility.getPartialAXTree', {
       backendNodeId: id,
@@ -126,10 +148,16 @@ export class BrowserCdpLabTargetGuard {
   }
 
   private async holdsFocus(send: Send): Promise<boolean> {
+    if (this.filled === undefined) {
+      return false
+    }
     const resolved = await send('DOM.resolveNode', { backendNodeId: this.filled })
     const object = isRecord(resolved) && isRecord(resolved.object) ? resolved.object : null
+    if (!object?.objectId) {
+      return false
+    }
     const answer = await send('Runtime.callFunctionOn', {
-      objectId: object?.objectId,
+      objectId: object.objectId,
       functionDeclaration: HOLDS_FOCUS,
       returnByValue: true
     })
