@@ -1,8 +1,15 @@
 import { wikiPageName } from './git-wiki'
 import { encodeWellFormedURIComponent } from '../text/well-formed-uri-component'
 
-export type WikiCitation = { id: string; path: string; title: string; ref?: string }
-export type WikiCitationNavigation = Pick<WikiCitation, 'id' | 'path'> & {
+/** `offset` is where in the page's text the reading started, when that wasn't its top. */
+export type WikiCitation = {
+  id: string
+  path: string
+  title: string
+  ref?: string
+  offset?: number
+}
+export type WikiCitationNavigation = Pick<WikiCitation, 'id' | 'path' | 'offset'> & {
   environmentId: string | null
   sourceWindowKey?: string
 }
@@ -48,7 +55,13 @@ function wikiReadReceipt(line: string, pages: ReadonlySet<string>): WikiCitation
     ) {
       return null
     }
-    return { id: value.id, path: value.path, title: value.title, ref: value.ref }
+    return {
+      id: value.id,
+      path: value.path,
+      title: value.title,
+      ref: value.ref,
+      ...('offset' in value && isWikiSectionOffset(value.offset) ? { offset: value.offset } : {})
+    }
   } catch {
     return null
   }
@@ -84,6 +97,10 @@ export function wikiCitationLabels(citations: readonly WikiCitation[]): string[]
   return citations.map(({ title, ref, path, id }) =>
     duplicates.has(title) ? `${title} (${ref ?? `${path} · ${id}`})` : title
   )
+}
+
+export function isWikiSectionOffset(offset: unknown): offset is number {
+  return typeof offset === 'number' && Number.isSafeInteger(offset) && offset > 0
 }
 
 export function isWikiCitationPlace(id: unknown, path: unknown): path is string {

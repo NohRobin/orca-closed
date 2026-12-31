@@ -72,3 +72,28 @@ it('publishes nothing when mounted during creation, then the shown tab once it e
   setCreationShown(false)
   expect(published()).toBe('explorer')
 })
+
+it('comes back to a bot page’s wiki tab after its full screen, and leads with the first tab otherwise', () => {
+  const mountBotPage = (workspaceKey: string) =>
+    renderHook(() =>
+      useRightSidebarTabRouting({
+        visibleItems: [item('bot-activity'), item('wiki')],
+        activeFolderWorkspaceKey: workspaceKey,
+        pluginSystemEnabled: false,
+        pluginFetchStatus: 'ready',
+        installedPluginTabKeys: new Set(),
+        isBotPage: true
+      })
+    )
+  const page = mountBotPage('folder:bot-1')
+  expect(page.result.current.effectiveTab).toBe('bot-activity')
+  act(() => page.result.current.selectActivityTab('wiki', false))
+  page.unmount()
+
+  expect(mountBotPage('folder:bot-2').result.current.effectiveTab).toBe('bot-activity')
+  const again = mountBotPage('folder:bot-1')
+  expect(again.result.current.effectiveTab).toBe('wiki')
+  act(() => again.result.current.selectActivityTab('bot-activity', false))
+  again.unmount()
+  expect(mountBotPage('folder:bot-1').result.current.effectiveTab).toBe('bot-activity')
+})

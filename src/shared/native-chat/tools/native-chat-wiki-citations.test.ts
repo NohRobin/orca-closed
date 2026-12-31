@@ -163,3 +163,29 @@ it('accepts the Orca launcher alias without treating a reassignment or substitut
   expect(collect(`${launcher}; ORCA=printf; ${read}`)).toBeUndefined()
   expect(collect(`ORCA="$(printf orca)"; ${read}`)).toBeUndefined()
 })
+
+it('points at the part of a page that was read, unless the page was also read from its top', () => {
+  const read = (id: string, offset?: number): NativeChatMessage =>
+    row(
+      id,
+      command(id, `orca wiki read "${ownerRef}"${offset ? ` --offset ${offset}` : ''}`),
+      output(
+        id,
+        wikiReadCitationOutput(ownerRef, { ...useEffect, ...(offset ? { offset } : {}) }, '본문')
+      )
+    )
+  const cited = (...messages: NativeChatMessage[]): (number | undefined)[] | undefined =>
+    nativeChatWikiCitationsByTurn(
+      messages,
+      messages.map(() => 'turn')
+    )
+      .get('turn')
+      ?.map(({ offset }) => offset)
+  expect(cited(read('a', 4200), read('b', 9000))).toEqual([4200])
+  expect(cited(read('a', 4200), read('b'))).toEqual([undefined])
+  expect(cited(read('a'), read('b', 4200))).toEqual([undefined])
+  const bad = wikiReadCitationOutput(ownerRef, { ...useEffect, offset: -5 }, '본문')
+  expect(cited(row('a', command('a', `orca wiki read "${ownerRef}"`), output('a', bad)))).toEqual([
+    undefined
+  ])
+})

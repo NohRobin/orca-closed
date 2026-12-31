@@ -8,6 +8,11 @@ import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { rewindHistoryIndexPastView } from './workspace-navigation-history'
 import { isAutomationsHistoryEntry } from './automations-page-location'
 import { appendAutomationsPageEntry } from './automations-page-history'
+import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { selectRightSidebarOwnerWorktreeId } from '@/lib/workspace/creation/worktree-creation-surface'
+import { omitRecordKeys } from '../worktrees/teardown/record-key-omission'
+
+let lastWikiPanelRequest = 0
 
 export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
@@ -149,6 +154,29 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         void focusWindowByKey(sourceWindowKey).catch(() => {})
       }
     },
+    wikiPanelLinkByWorkspace: {},
+    openWikiPanel: (citation) => {
+      const state = get()
+      const workspaceId = selectRightSidebarOwnerWorktreeId(state)
+      if (
+        !workspaceId ||
+        state.settings?.showWikiButton === false ||
+        !canShowRightSidebarForView(state.activeView)
+      ) {
+        state.openWikiPage(citation)
+        return
+      }
+      const link = { ...citation, request: ++lastWikiPanelRequest }
+      set((s) => ({
+        wikiPanelLinkByWorkspace: { ...s.wikiPanelLinkByWorkspace, [workspaceId]: link }
+      }))
+      state.setRightSidebarTab('wiki')
+      state.setRightSidebarOpen(true)
+    },
+    leaveWikiPanelLink: (workspaceId) =>
+      set((s) => ({
+        wikiPanelLinkByWorkspace: omitRecordKeys(s.wikiPanelLinkByWorkspace, new Set([workspaceId]))
+      })),
     botTemplateSelected: null,
     selectBotTemplate: (templateId) => set({ botTemplateSelected: templateId }),
     openSkillShare: (shareId) => {

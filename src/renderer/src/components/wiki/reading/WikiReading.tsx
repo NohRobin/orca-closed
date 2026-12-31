@@ -13,7 +13,8 @@ import {
   wikiPageTrail,
   type WikiJump,
   type WikiPageRef,
-  type WikiPlace
+  type WikiPlace,
+  type WikiScroll
 } from '../wiki-place'
 import { WikiDocumentNav, type WikiOutline } from './WikiDocumentNav'
 import { WikiMarkdown } from './WikiMarkdown'
@@ -37,8 +38,22 @@ function findWikiAnchor(doc: HTMLElement, anchor: string): HTMLElement | undefin
 }
 
 /** Kept outside React's state: scrolling draws nothing new. */
-function keepScroll(scroll: { top: number }, top: number): void {
+function keepScroll(scroll: WikiScroll, top: number): void {
   scroll.top = top
+}
+
+function keepHeading(scroll: WikiScroll, offset: number | null): void {
+  scroll.heading = offset ?? undefined
+}
+
+/** Someone writing elsewhere, as in the chat beside the panel, keeps the focus. */
+function isWritingOutside(doc: HTMLElement): boolean {
+  const focused = document.activeElement
+  return (
+    focused instanceof HTMLElement &&
+    !doc.closest('[data-wiki-reader]')?.contains(focused) &&
+    (focused.isContentEditable || focused.matches('input, textarea'))
+  )
 }
 
 export function WikiReading({
@@ -57,7 +72,7 @@ export function WikiReading({
   page: WikiPageRef
   view: GitWikiPageView
   visit: WikiVisit
-  scroll: { top: number }
+  scroll: WikiScroll
   onOpen: (place: WikiPlace, jump?: WikiJump) => void
   onStale: () => void
   header: (outlineControl?: React.ReactNode) => React.ReactNode
@@ -79,12 +94,14 @@ export function WikiReading({
     [view.text]
   )
 
-  function updateActive(): void {
+  function updateActive(spot: WikiScroll): void {
     const limit = (scroller.current?.getBoundingClientRect().top ?? 0) + 32
     const current = headings.current.findLast(
       (heading) => heading.getBoundingClientRect().top <= limit
     )
-    setActive(current ? Number(current.dataset.wikiOffset) : null)
+    const offset = current ? Number(current.dataset.wikiOffset) : null
+    keepHeading(spot, offset)
+    setActive(offset)
   }
 
   useLayoutEffect(() => {
@@ -113,7 +130,7 @@ export function WikiReading({
     const jump = next ? visit.jump : undefined
     if (!jump || 'scrollTop' in jump) {
       container.scrollTop = jump?.scrollTop ?? scroll.top
-      updateActive()
+      updateActive(scroll)
       return
     }
     const elements = Array.from(doc.querySelectorAll<HTMLElement>('[data-wiki-offset]'))
@@ -125,10 +142,12 @@ export function WikiReading({
       const top = destination.getBoundingClientRect().top - container.getBoundingClientRect().top
       container.scrollTop += top - 16
       keepScroll(scroll, container.scrollTop)
-      destination.focus({ preventScroll: true })
+      if (!isWritingOutside(doc)) {
+        destination.focus({ preventScroll: true })
+      }
       setHighlight(destination)
     }
-    updateActive()
+    updateActive(scroll)
   }, [scroll, view.text, visit])
 
   useLayoutEffect(() => {
@@ -165,9 +184,17 @@ export function WikiReading({
     outline.length || relations.length ? (
       <Popover open={popover} onOpenChange={setPopover}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="@min-[790px]/reading:hidden">
+          <Button
+            variant="outline"
+            size="sm"
+            className="@min-[790px]/reading:hidden"
+            aria-label={t('wiki.outline', 'Contents')}
+            title={t('wiki.outline', 'Contents')}
+          >
             <ListTree aria-hidden />
-            {t('wiki.outline', 'Contents')}
+            <span className="hidden @min-[320px]/reading:inline">
+              {t('wiki.outline', 'Contents')}
+            </span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-64">
@@ -187,12 +214,12 @@ export function WikiReading({
           className="min-w-0 flex-1 overflow-y-auto px-5 py-6 scrollbar-editor @min-[560px]/reading:px-9"
           onScroll={(event) => {
             keepScroll(scroll, event.currentTarget.scrollTop)
-            updateActive()
+            updateActive(scroll)
           }}
         >
           <article
             ref={article}
-            className="markdown-body mx-auto max-w-[calc(var(--markdown-reading-measure-em)*1em)] text-sm leading-[1.7] break-words [word-break:keep-all] [&_pre]:border [&>h1:first-of-type]:mt-0! [&_pre]:bg-muted/40 [&_td]:[word-break:normal] [&_tr:nth-child(even)]:bg-muted/40"
+            className="markdown-body mx-auto max-w-[calc(var(--markdown-reading-measure-em)*1em)] text-sm leading-[1.7] break-words [word-break:keep-all] [&_pre]:border [&>h1:first-of-type]:mt-0! [&_pre]:bg-muted/40 @min-[560px]/reading:[&_td]:[word-break:normal] [&_tr:nth-child(even)]:bg-muted/40"
           >
             {trail ? <div className="mb-1 text-xs text-muted-foreground">{trail}</div> : null}
             {startsWithHeading ? null : (

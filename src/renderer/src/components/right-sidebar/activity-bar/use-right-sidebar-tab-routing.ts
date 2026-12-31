@@ -15,6 +15,9 @@ import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/wor
 // made while closed or in Settings (open a bot's Connectors) is still new when the panel mounts.
 let seenRouteRequestId = 0
 
+// Workspaces left on the wiki tab: its full screen unmounts the panel, and closing it comes back here.
+const workspacesOnWiki = new Set<string>()
+
 export type RightSidebarTabRouting = {
   effectiveTab: ActiveRightSidebarTab
   selectActivityTab: (tab: ActiveRightSidebarTab, fromKeyboard: boolean) => void
@@ -59,7 +62,9 @@ export function useRightSidebarTabRouting(
   items: RightSidebarActivityItems
 ): RightSidebarTabRouting {
   const { visibleItems, activeFolderWorkspaceKey, pluginSystemEnabled, pluginFetchStatus } = items
-  const rememberedFolderTabByWorkspaceKeyRef = useRef<Record<string, ActiveRightSidebarTab>>({})
+  const rememberedFolderTabByWorkspaceKeyRef = useRef<Record<string, ActiveRightSidebarTab>>(
+    Object.fromEntries([...workspacesOnWiki].map((key) => [key, 'wiki']))
+  )
   const lastRightSidebarRouteRequestIdRef = useRef(seenRouteRequestId)
   const { effectiveTab, normalizedActiveTab, rightSidebarTab, rightSidebarRouteRequestId } =
     useRightSidebarTabSelection(
@@ -101,6 +106,11 @@ export function useRightSidebarTabRouting(
       return
     }
     rememberedFolderTabByWorkspaceKeyRef.current[activeFolderWorkspaceKey] = effectiveTab
+    if (effectiveTab === 'wiki') {
+      workspacesOnWiki.add(activeFolderWorkspaceKey)
+    } else {
+      workspacesOnWiki.delete(activeFolderWorkspaceKey)
+    }
   }, [activeFolderWorkspaceKey, effectiveTab, visibleItems])
   const selectActivityTab = (tab: ActiveRightSidebarTab, fromKeyboard: boolean): void => {
     // The user picked another panel: a remembered shared-agent click no longer holds this one.

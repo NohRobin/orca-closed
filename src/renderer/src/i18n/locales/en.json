@@ -27666,6 +27666,7 @@
     "noWiki": "The wiki is empty or you don’t have permission to read it.",
     "downloading": "Downloading the wiki for the first time…",
     "oldHost": "Update Orca on this host to open its wiki.",
+    "openFull": "Open in the full wiki",
     "openGitea": "Open in Gitea",
     "openSettings": "Open settings",
     "outline": "Contents",

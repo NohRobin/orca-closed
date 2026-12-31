@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, List, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ExternalLink, List, Loader2, Maximize2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -14,6 +14,8 @@ export function WikiToolbar({
   onList,
   onBack,
   backToChat,
+  onOpenFull,
+  inPanel,
   onRefresh,
   refreshEnabled,
   busy,
@@ -28,6 +30,9 @@ export function WikiToolbar({
   onList: () => void
   onBack?: () => void
   backToChat: boolean
+  onOpenFull?: () => void
+  /** Beside a chat there is little room: icons, and the title keeps the rest. */
+  inPanel: boolean
   onRefresh: () => void
   refreshEnabled: boolean
   busy: boolean
@@ -43,9 +48,23 @@ export function WikiToolbar({
   const refreshLabel = busy
     ? t('wiki.refreshing', 'Refreshing…')
     : t('wiki.refresh', 'Refresh wiki')
+  const openFullLabel = t('wiki.openFull', 'Open in the full wiki')
+  const refreshedText = refreshedAt
+    ? t('wiki.lastRefresh', 'Last refreshed {{time}}', {
+        time: new Intl.DateTimeFormat(locale, {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        }).format(new Date(refreshedAt))
+      })
+    : null
   return (
     <>
-      <header className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+      <header
+        className={cn(
+          'flex h-10 shrink-0 items-center border-b',
+          inPanel ? 'px-1 @min-[300px]/reading:gap-1 @min-[300px]/reading:px-2' : 'gap-1 px-2'
+        )}
+      >
         {hasPages ? (
           <Button
             ref={listButton}
@@ -53,6 +72,7 @@ export function WikiToolbar({
             size="icon-sm"
             className="@min-[680px]/wiki:hidden"
             aria-label={t('wiki.list.label', 'Wiki pages')}
+            title={t('wiki.list.label', 'Wiki pages')}
             onClick={onList}
           >
             <List aria-hidden />
@@ -69,30 +89,50 @@ export function WikiToolbar({
             <ArrowLeft aria-hidden />
           </Button>
         ) : null}
-        <span className="min-w-0 flex-1 truncate px-2 text-xs font-medium" title={title}>
-          {title ?? t('wiki.title', 'Wiki')}
-        </span>
+        <div className="min-w-0 flex-1">
+          <span
+            className={cn(
+              'truncate px-2 text-xs font-medium',
+              inPanel ? 'hidden @min-[300px]/reading:block' : 'block'
+            )}
+            title={title}
+          >
+            {title ?? t('wiki.title', 'Wiki')}
+          </span>
+        </div>
         {pageUrl ? (
           <Button
             variant="ghost"
             size="sm"
             aria-label={t('wiki.openGitea', 'Open in Gitea')}
+            title={t('wiki.openGitea', 'Open in Gitea')}
             onClick={() => openWikiWeb(pageUrl)}
           >
             <ExternalLink aria-hidden />
-            <span className="hidden @min-[320px]/reading:inline">
+            <span
+              className={cn(
+                'hidden',
+                inPanel ? '@min-[560px]/reading:inline' : '@min-[320px]/reading:inline'
+              )}
+            >
               {t('wiki.openGitea', 'Open in Gitea')}
             </span>
           </Button>
         ) : null}
-        {refreshedAt ? (
+        {onOpenFull ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={openFullLabel}
+            title={openFullLabel}
+            onClick={onOpenFull}
+          >
+            <Maximize2 aria-hidden />
+          </Button>
+        ) : null}
+        {refreshedText ? (
           <span className="hidden px-1 text-2xs text-muted-foreground @min-[720px]/reading:inline">
-            {t('wiki.lastRefresh', 'Last refreshed {{time}}', {
-              time: new Intl.DateTimeFormat(locale, {
-                dateStyle: 'medium',
-                timeStyle: 'short'
-              }).format(new Date(refreshedAt))
-            })}
+            {refreshedText}
           </span>
         ) : null}
         {outlineControl}
@@ -108,7 +148,10 @@ export function WikiToolbar({
               <RefreshCw aria-hidden className={cn('size-4', busy && 'motion-safe:animate-spin')} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{refreshLabel}</TooltipContent>
+          <TooltipContent>
+            {refreshLabel}
+            {inPanel && refreshedText ? <div>{refreshedText}</div> : null}
+          </TooltipContent>
         </Tooltip>
       </header>
       {error ? (

@@ -2,6 +2,7 @@ import { wikiCitationLabels } from '../../../../../../shared/git-sources/wiki-ci
 import { Button } from '@/components/ui/button'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { appStoreActions } from '@/store/actions'
+import { isTerminalLinkActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useContext } from 'react'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
@@ -131,21 +132,25 @@ export function NativeChatAssistantMessageRow({
       {showControls && wikiCitations?.length ? (
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-chat-foreground-faint">
           <span>{t('wiki.citations', 'References')}</span>
-          {wikiCitations.map(({ id, path }, index) => (
+          {wikiCitations.map(({ id, path, offset }, index) => (
             <Button
               key={`${id}/${path}`}
               size="inline"
               variant="link-underlined"
               className="h-auto whitespace-normal text-start"
-              onClick={() =>
-                appStoreActions.openWikiPage({
+              onClick={(event) => {
+                const open = isTerminalLinkActivation(event)
+                  ? appStoreActions.openWikiPage
+                  : appStoreActions.openWikiPanel
+                open({
                   id,
                   path,
+                  ...(offset ? { offset } : {}),
                   environmentId: runtimeContext
                     ? runtimeTargetEnvironmentId(runtimeContext.target)
                     : null
                 })
-              }
+              }}
             >
               {wikiLabels?.[index]}
             </Button>

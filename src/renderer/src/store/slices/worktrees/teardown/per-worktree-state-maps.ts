@@ -13,6 +13,7 @@ export const DIRECT_PER_WORKTREE_RECORD_KEYS = [
   'recentlyClosedBrowserTabsByWorktree',
   'pendingReconnectTabByWorktree',
   'rightSidebarExplorerViewByWorktree',
+  'wikiPanelLinkByWorkspace',
   'gitStatusByWorktree',
   'remoteStatusesByWorktree',
   'gitStatusHeadByWorktree',
