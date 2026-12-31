@@ -167,10 +167,19 @@ export function computeProjectGroupHeaderDropPreview(args: {
   rects: readonly ProjectGroupHeaderDragRect[]
   sidebarProjectGroupHeaderIds: readonly string[]
   contentBottom?: number
+  /** Read a pointer past the headers as resting on the nearest one. */
+  clampToRects?: boolean
 }): ProjectGroupHeaderDropPreview | null {
   const { rects, sidebarProjectGroupHeaderIds } = args
+  const first = rects[0]
+  const last = rects.at(-1)
+  const offset = args.containerTop - args.scrollTop
+  const pointerY =
+    args.clampToRects && first && last
+      ? Math.min(last.bottom + offset, Math.max(first.top + offset, args.pointerY))
+      : args.pointerY
   return computeWorktreeSidebarHeaderDropPreview({
-    pointerY: args.pointerY,
+    pointerY,
     containerTop: args.containerTop,
     scrollTop: args.scrollTop,
     rects,

@@ -18,6 +18,7 @@ import {
   rankBotsForPreview,
   type BotPreviewSignal
 } from '../../../../shared/bots/bot-collapsed-preview'
+import { botSidebarZone } from '../../../../shared/bots/bot-sidebar-zones'
 import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
@@ -87,7 +88,8 @@ export function useBotPreviewFacts(
             : mark === 'p'
               ? 'attention'
               : botPreviewSignal({ ...facts, attention })
-        return { ...facts, bot, home, attention, sortSignal }
+        const zone = botSidebarZone(sortSignal, facts.status, mark === 'd')
+        return { ...facts, bot, home, attention, sortSignal, zone }
       }),
     [rows, homeWorkersByHostIdentity, hostMarks]
   )

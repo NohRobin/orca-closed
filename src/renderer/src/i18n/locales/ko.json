@@ -26815,6 +26815,21 @@
       "needYou_other": "확인 필요 {{count}}개",
       "needYou_one": "{{count}}개 확인 필요",
       "tryAgain": "다시 시도"
+    },
+    "zones": {
+      "attention": "확인 필요",
+      "working": "작업 중",
+      "rest": "다른 봇",
+      "none": "없음",
+      "justStarted": "방금 시작",
+      "elapsed": "{{duration}}째",
+      "finished": "끝남",
+      "workers": "작업자 {{count}}명",
+      "workersRunning": "작업자 {{count}}명 실행 중",
+      "showAttention": "확인 필요 {{count}}개 보기",
+      "showAttention_other": "확인 필요 {{count}}개 보기",
+      "workers_other": "작업자 {{count}}명",
+      "workersRunning_other": "작업자 {{count}}명 실행 중"
     }
   },
   "plugins": {

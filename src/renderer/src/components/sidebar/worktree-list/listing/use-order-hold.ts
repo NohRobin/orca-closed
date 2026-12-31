@@ -20,6 +20,8 @@ const LIST_SELECTORS: [OrderHoldList, string][] = [
 let pointerList: OrderHoldList | null = null
 let pressedList: OrderHoldList | null = null
 let dragList: OrderHoldList | null = null
+// Only the bots list: a keyboard reader's place there must hold as a pointer's does.
+let keyboardList: OrderHoldList | null = null
 const listeners = new Set<() => void>()
 
 function listOf(target: EventTarget | null): OrderHoldList | null {
@@ -33,20 +35,28 @@ type Engagement = {
   pointer: OrderHoldList | null
   pressed: OrderHoldList | null
   drag: OrderHoldList | null
+  keyboard: OrderHoldList | null
 }
 
 function update(next: Partial<Engagement>): void {
-  const before = [pointerList, pressedList, dragList].join()
+  const before = [pointerList, pressedList, dragList, keyboardList].join()
   pointerList = next.pointer === undefined ? pointerList : next.pointer
   pressedList = next.pressed === undefined ? pressedList : next.pressed
   dragList = next.drag === undefined ? dragList : next.drag
-  if (before !== [pointerList, pressedList, dragList].join()) {
+  keyboardList = next.keyboard === undefined ? keyboardList : next.keyboard
+  if (before !== [pointerList, pressedList, dragList, keyboardList].join()) {
     listeners.forEach((listener) => listener())
   }
 }
 
 function isEngaged(list: OrderHoldList): boolean {
-  return pointerList === list || pressedList === list || dragList === list
+  return pointerList === list || pressedList === list || dragList === list || keyboardList === list
+}
+
+function keyboardListOf(target: EventTarget | null): OrderHoldList | null {
+  return target instanceof Element && listOf(target) === 'bots' && target.matches(':focus-visible')
+    ? 'bots'
+    : null
 }
 
 const DOCUMENT_HANDLERS: [string, (event: Event) => void][] = [
@@ -65,7 +75,16 @@ const DOCUMENT_HANDLERS: [string, (event: Event) => void][] = [
   ['dragstart', (event) => update({ drag: listOf(event.target) })],
   // Pointer events pause during a drag, so its end also ends the hover hold.
   ['dragend', () => update({ drag: null, pointer: null })],
-  ['drop', () => update({ drag: null, pointer: null })]
+  ['drop', () => update({ drag: null, pointer: null })],
+  ['focusin', (event) => update({ keyboard: keyboardListOf(event.target) })],
+  [
+    'focusout',
+    (event) => {
+      if (event instanceof FocusEvent && listOf(event.relatedTarget) !== 'bots') {
+        update({ keyboard: null })
+      }
+    }
+  ]
 ]
 
 function subscribe(listener: () => void): () => void {
@@ -81,7 +100,7 @@ function subscribe(listener: () => void): () => void {
       for (const [type, handler] of DOCUMENT_HANDLERS) {
         document.removeEventListener(type, handler, true)
       }
-      pointerList = pressedList = dragList = null
+      pointerList = pressedList = dragList = keyboardList = null
     }
   }
 }
@@ -128,6 +147,21 @@ export function useOrderHeldWhileEngaged(
     setShown(next)
   }
   return enabled ? next.ids : ids
+}
+
+/** Which area each row shows in: while engaged a listed row keeps its area, and an arrival takes its own. */
+export function useZonesHeldWhileEngaged<Zone extends string>(
+  live: ReadonlyMap<string, Zone>,
+  list: OrderHoldList
+): ReadonlyMap<string, Zone> {
+  const engaged = useListEngaged(list)
+  const [shown, setShown] = useState(live)
+  const next = new Map([...live].map(([id, zone]) => [id, (engaged && shown.get(id)) || zone]))
+  if (next.size === shown.size && [...next].every(([id, zone]) => shown.get(id) === zone)) {
+    return shown
+  }
+  setShown(next)
+  return next
 }
 
 /** As above for project sections in Recent order: they keep the stamps they had at engagement. */

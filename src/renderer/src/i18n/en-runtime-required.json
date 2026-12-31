@@ -1600,6 +1600,17 @@
       "moreAgents": "{{count}} more agents",
       "moreAgents_one": "{{count}} more agent",
       "moreAgents_other": "{{count}} more agents"
+    },
+    "zones": {
+      "showAttention": "Show {{count}} that need you",
+      "showAttention_one": "Show {{count}} that needs you",
+      "showAttention_other": "Show {{count}} that need you",
+      "workers": "{{count}} workers",
+      "workersRunning": "{{count}} workers running",
+      "workersRunning_one": "{{count}} worker running",
+      "workersRunning_other": "{{count}} workers running",
+      "workers_one": "{{count}} worker",
+      "workers_other": "{{count}} workers"
     }
   },
   "browser": {

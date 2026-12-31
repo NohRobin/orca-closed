@@ -11,7 +11,7 @@ import {
   type BotWindowClaim
 } from '../../../../shared/window-ownership/window-claims'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import type React from 'react'
 import { toast } from 'sonner'
 import { useFloatingProjectGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
@@ -24,32 +24,56 @@ import { readBotHostState } from '@/lib/bot-catalog-snapshot'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { botErrorMessage } from './bot-presentation'
 import type { BotSidebarSelectionEntry } from './use-bot-sidebar-selection'
+import {
+  botSidebarOrdersAfterZoneDrop,
+  type BotSidebarZone,
+  type BotSidebarZoneGroup
+} from '../../../../shared/bots/bot-sidebar-zones'
 
-/** Drag-reorder controller for the Bots sidebar's single root bucket. */
+const zoneParentId = (zone: BotSidebarZone): string => `zone:${zone}`
+
+/** The drag bucket of one area's rows; without areas the whole list is one bucket. */
+export function botSidebarDragBucket(zone: BotSidebarZone | null): string {
+  return zone ? `parent:${zoneParentId(zone)}` : ROOT_PROJECT_GROUP_HEADER_BUCKET
+}
+
+const orderOf = (entry: BotSidebarSelectionEntry): number | undefined =>
+  (entry.kind === 'bot' ? entry.bot : entry.group).sidebarOrder
+
+/** Drag-reorder controller for the Bots sidebar. Each area is a bucket of its own, so a drop past
+ *  its edge lands at that edge: dragging never changes what a bot is doing. */
 export function useBotSidebarReorder(
   entries: readonly BotSidebarSelectionEntry[],
+  groups: readonly BotSidebarZoneGroup<BotSidebarSelectionEntry>[] | null,
   listRef: React.RefObject<HTMLDivElement | null>,
   canReorder: boolean
 ) {
   const botIdsByBucket = useMemo(
-    () => new Map([[ROOT_PROJECT_GROUP_HEADER_BUCKET, entries.map(({ id }) => id)]]),
-    [entries]
-  )
-  const dragItemById = useMemo(
     () =>
-      new Map<string, ProjectGroupHeaderDragItem>(
-        // An entry never placed takes no order, so the first drop writes one for every entry.
-        entries.map((entry) => [
-          entry.id,
-          {
-            parentGroupId: null,
-            tabOrder: (entry.kind === 'bot' ? entry.bot : entry.group).sidebarOrder ?? -1
-          }
-        ])
+      new Map(
+        groups
+          ? groups.map((group) => [
+              botSidebarDragBucket(group.zone),
+              group.entries.map(({ id }) => id)
+            ])
+          : [[botSidebarDragBucket(null), entries.map(({ id }) => id)]]
       ),
-    [entries]
+    [entries, groups]
   )
-  const commitOrder = useCallback(
+  const dragItemById = useMemo(() => {
+    // -1 matches no place, so a drop reports its whole bucket and `commitOrder` can weigh it whole.
+    const item = (parentGroupId: string | null): ProjectGroupHeaderDragItem => ({
+      parentGroupId,
+      tabOrder: -1
+    })
+    const items = new Map(entries.map((entry) => [entry.id, item(null)]))
+    for (const group of groups ?? []) {
+      items.set(zoneParentId(group.zone), item(null))
+      group.entries.forEach(({ id }) => items.set(id, item(zoneParentId(group.zone))))
+    }
+    return items
+  }, [entries, groups])
+  const saveOrder = useCallback(
     (id: string, sidebarOrder: number) => {
       const entry = entries.find((candidate) => candidate.id === id)
       // A disconnected server's rows keep their place; a first drop doesn't write to them.
@@ -69,6 +93,24 @@ export function useBotSidebarReorder(
       saved.catch((error: unknown) => toast.error(botErrorMessage(error)))
     },
     [entries]
+  )
+  const dropped = useRef<string[]>([])
+  const commitOrder = useCallback(
+    (id: string, index: number) => {
+      const order = index === 0 ? [] : dropped.current
+      order.push(id)
+      dropped.current = order
+      const bucket = [...botIdsByBucket.values()].find((ids) => ids.includes(id))
+      if (order.length !== bucket?.length) {
+        return
+      }
+      dropped.current = []
+      const saved = entries.map((entry) => ({ id: entry.id, sidebarOrder: orderOf(entry) }))
+      for (const next of botSidebarOrdersAfterZoneDrop(saved, order)) {
+        saveOrder(next.id, next.sidebarOrder)
+      }
+    },
+    [botIdsByBucket, entries, saveOrder]
   )
   const drag = useFloatingProjectGroupHeaderDrag({
     sidebarProjectGroupHeaderIdsByBucket: botIdsByBucket,
@@ -102,6 +144,7 @@ export function useBotSidebarReorder(
             return undefined
           })
       : undefined,
+    clampToBucket: groups !== null,
     getScrollContainer: () => listRef.current
   })
   return { ...drag, offsets: canReorder ? drag.state.previewOffsetsById : undefined }

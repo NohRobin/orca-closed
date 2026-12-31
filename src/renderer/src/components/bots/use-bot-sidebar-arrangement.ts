@@ -37,6 +37,7 @@ import {
 import {
   botPreviewFacts,
   botPreviewSignal,
+  type BotPreviewFacts,
   type BotPreviewSignal
 } from '../../../../shared/bots/bot-collapsed-preview'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
@@ -145,6 +146,48 @@ const createRoomStatusesSelector = () =>
     return statuses
   })
 
+const NO_GROUP_FACTS: ReadonlyMap<string, BotPreviewFacts> = new Map()
+
+/** Each group's activity: its home's, its workers' and its room members' turns, which its home's
+ *  status doesn't hold. Compared shallowly, so another agent's turn doesn't re-render the section. */
+export function useBotGroupFacts(
+  entries: readonly Entry[],
+  homeWorkers: readonly BotHomeWorkersEntry[],
+  enabled: boolean
+): ReadonlyMap<string, BotPreviewFacts> {
+  const groups = useMemo(
+    () => entries.flatMap((entry) => (entry.kind === 'group' ? [entry] : [])),
+    [entries]
+  )
+  const [selectRoomStatuses] = useState(createRoomStatusesSelector)
+  const roomStatuses = useAppStore(
+    useShallow((s) =>
+      enabled && groups.length > 0 ? selectRoomStatuses(s, groups) : NO_ROOM_STATUSES
+    )
+  )
+  return useMemo(() => {
+    if (!enabled || groups.length === 0) {
+      return NO_GROUP_FACTS
+    }
+    return new Map(
+      entries.flatMap((entry, index) => {
+        if (entry.kind !== 'group') {
+          return []
+        }
+        const { own, workerStatuses } = homeWorkers[index]!
+        const room = roomStatuses.get(entry.id)
+        const facts = botPreviewFacts({
+          own,
+          workspaces: room ? [...workerStatuses, room] : workerStatuses,
+          homeUnread: entry.home.isUnread,
+          paused: false
+        })
+        return [[entry.id, facts] as const]
+      })
+    )
+  }, [enabled, entries, groups, homeWorkers, roomStatuses])
+}
+
 /** The Bots section's entries as Bot options list them, held still while the pointer is on the list.
  *  `sortSignals` is each bot's Agent Activity rank: what its row shows, so a down host ranks quiet. */
 export function useBotSidebarArrangement(
@@ -184,20 +227,7 @@ export function useBotSidebarArrangement(
   const folderActivityStamps = useAppStoreKey('folderActivityStamps', (folderActivityStamps) =>
     readsActivity ? folderActivityStamps : NO_ACTIVITY_STAMPS
   )
-  // A group's row dot is its room members' turns, which its home's status doesn't hold. Compared
-  // shallowly, so another agent's turn doesn't re-render the section.
-  const groups = useMemo(
-    () => entries.flatMap((entry) => (entry.kind === 'group' ? [entry] : [])),
-    [entries]
-  )
-  const [selectRoomStatuses] = useState(createRoomStatusesSelector)
-  const roomStatuses = useAppStore(
-    useShallow((s) =>
-      view.sortBy === 'smart' && groups.length > 0
-        ? selectRoomStatuses(s, groups)
-        : NO_ROOM_STATUSES
-    )
-  )
+  const groupFacts = useBotGroupFacts(entries, homeWorkers, view.sortBy === 'smart')
   const activityStamps = { worktreeActivityStamps, folderActivityStamps }
   const ranked = arrangeBotSidebarEntries(
     withoutPoppedOutBots(
@@ -215,21 +245,16 @@ export function useBotSidebarArrangement(
     ),
     effectiveView,
     ({ index, ...entry }) => {
-      const { own, workers, workerStatuses } = homeWorkers[index]!
-      const room = roomStatuses.get(entry.id)
+      const { workers } = homeWorkers[index]!
+      const facts = groupFacts.get(entry.id)
       return {
         asleep: asleepIds.has(entry.id),
         signal:
           entry.kind === 'bot'
             ? (sortSignals.get(entry.id) ?? null)
-            : botPreviewSignal(
-                botPreviewFacts({
-                  own,
-                  workspaces: room ? [...workerStatuses, room] : workerStatuses,
-                  homeUnread: entry.home.isUnread,
-                  paused: false
-                })
-              ),
+            : facts
+              ? botPreviewSignal(facts)
+              : null,
         activityAt: Math.max(
           selectWorkspaceLastActivityAt(
             folderActivityStamps,

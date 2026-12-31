@@ -129,6 +129,8 @@
   --color-agent-working: var(--agent-working);
   --color-agent-working-text: var(--agent-working-text);
   --color-agent-question-text: var(--agent-question-text);
+  --color-bot-attention-surface: var(--bot-attention-surface);
+  --color-bot-attention-border: var(--bot-attention-border);
   --color-question-card-border: var(--question-card-border);
   --color-question-option-border: var(--question-option-border);
   --color-chat-focus-ring: var(--chat-focus-ring);
@@ -401,6 +403,10 @@
   --agent-working-text: var(--color-amber-700);
   /* Legible weight for text/glyphs on a tinted --agent-question surface. */
   --agent-question-text: var(--color-orange-700);
+  /* The Bots list's Needs you area, and the open bot's row inside it. */
+  --bot-attention-surface: color-mix(in srgb, var(--agent-question) 8%, var(--background));
+  --bot-attention-border: color-mix(in srgb, var(--agent-question) 38%, transparent);
+  --bot-attention-active: color-mix(in srgb, var(--agent-question) 19%, transparent);
   /* Answer card edge and the outline shared by its option tiles, badges, answer field and Skip. */
   --question-card-border-mix: 14%;
   --question-option-border-mix: 16%;
@@ -594,6 +600,9 @@
   --agent-question: var(--color-orange-500);
   --agent-working-text: var(--color-yellow-400);
   --agent-question-text: var(--color-orange-300);
+  --bot-attention-surface: color-mix(in srgb, var(--agent-question) 8%, var(--worktree-sidebar));
+  --bot-attention-border: color-mix(in srgb, var(--agent-question) 38%, transparent);
+  --bot-attention-active: color-mix(in srgb, var(--agent-question) 19%, transparent);
   --question-card-border-mix: 16%;
   --question-option-border-mix: 12%;
   --unread: var(--color-blue-400);
