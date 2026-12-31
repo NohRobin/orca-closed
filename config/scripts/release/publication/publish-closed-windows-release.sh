@@ -50,7 +50,20 @@ check_target() {
   fi
 }
 
+changes=".github/release-notes/${tag#v}.md"
+require_filled_notes() {
+  local body
+  if [[ "$release" == null ]]; then
+    body=$(cat "$changes")
+  else
+    body=$(jq -r '.body // ""' <<< "$release")
+  fi
+  [[ "$body" != *'[ ]'* ]] ||
+    fail "The release notes of $tag still have [ ] to fill in. Edit the draft, or $changes if there is none."
+}
+
 check_target
+require_filled_notes
 case "${1:-}" in
   check) exit 0 ;;
   publish) ;;
@@ -78,10 +91,7 @@ assets=("${files[@]}" SHA256SUMS.txt)
 
 if [[ "$release" == null ]]; then
   notes="폐쇄망 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`$commit\`, 미서명)"
-  changes=".github/release-notes/$VERSION.md"
-  if [[ -s "$changes" ]]; then
-    notes+=$'\n\n'"$(cat "$changes")"
-  fi
+  notes+=$'\n\n'"$(cat "$changes")"
   gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$commit" \
     --title "Orca 폐쇄망 배포판 $tag" --notes "$notes"
   read_release
@@ -115,6 +125,7 @@ for name in "${assets[@]}"; do
 done
 
 require_same_draft
+require_filled_notes
 notes=$(jq -r --rawfile components dist/orca-windows-components.md '
   (.body // "" | sub("(?s)\\n*<!-- orca-components:start -->.*?<!-- orca-components:end -->"; "")) +
   "\n\n<!-- orca-components:start -->\n" + $components + "<!-- orca-components:end -->"
