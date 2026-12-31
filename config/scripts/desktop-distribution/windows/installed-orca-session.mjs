@@ -1,8 +1,9 @@
 // What the checks of an installed Orca share: starting and stopping it, its command line and local
 // connection, and a Git server on this computer for the repositories it registers.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createConnection } from 'node:net'
+import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
@@ -212,6 +213,37 @@ export async function openWindow(orca, extraEnv = {}) {
     await page.locator('[data-onboarding-overlay]').waitFor({ state: 'detached' })
   }
   return { browser, page }
+}
+
+/** Adds the shipped examples to the settings the CLIs read, with this check's model server as the
+ *  company's, and returns what puts those settings back. */
+export function writeExamples(docs, url) {
+  const example = (name) =>
+    JSON.parse(readFileSync(join(docs, 'closed-network-examples', name), 'utf8'))
+  const claude = example('claude-settings.example.json')
+  claude.env.ANTHROPIC_BASE_URL = url
+  const openCode = example('opencode.example.json')
+  openCode.provider['internal-litellm'].options.baseURL = `${url}/v1`
+  const before = new Map()
+  for (const [file, settings] of [
+    [join(homedir(), '.claude', 'settings.json'), claude],
+    [join(homedir(), '.config', 'opencode', 'opencode.json'), openCode]
+  ]) {
+    const saved = existsSync(file) ? readFileSync(file, 'utf8') : null
+    before.set(file, saved)
+    mkdirSync(dirname(file), { recursive: true })
+    // Orca keeps hooks of its own in Claude Code's settings.
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(saved ?? '{}'), ...settings }, null, 2))
+  }
+  return () => {
+    for (const [file, saved] of before) {
+      if (saved === null) {
+        rmSync(file, { force: true })
+      } else {
+        writeFileSync(file, saved)
+      }
+    }
+  }
 }
 
 /** Runs the named phase with a Git server, and leaves nothing running. */

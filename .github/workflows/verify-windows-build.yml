@@ -363,6 +363,19 @@ jobs:
             (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
           exit $LASTEXITCODE
 
+      - name: Bots from the shipped templates, their areas in the list and the wiki panel in the installed app
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          ORCA_CHECK_REAL_CLIS: ${{ runner.temp }}\clis\node_modules\.bin
+        run: |
+          . ./config/scripts/desktop-distribution/windows/installed-orca.ps1
+          $dir = (Get-InstalledOrca).Dir
+          node config/scripts/desktop-distribution/windows/verify-installed-bots.mjs `
+            (Join-Path $env:RUNNER_TEMP 'orca-bots') (Join-Path $env:APPDATA 'orca') `
+            (Join-Path $dir 'resources\bin\orca.exe') (Join-Path $dir 'Orca.exe')
+          exit $LASTEXITCODE
+
       - name: Get the React documents archive
         uses: actions/download-artifact@v8
         with:
@@ -386,6 +399,7 @@ jobs:
           path: |
             ${{ runner.temp }}/orca-model/screens
             ${{ runner.temp }}/orca-lab/screens
+            ${{ runner.temp }}/orca-bots/screens
             ${{ runner.temp }}/orca-wiki/screens
           if-no-files-found: warn
           retention-days: 7

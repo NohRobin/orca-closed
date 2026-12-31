@@ -5,8 +5,7 @@
 //   connected the CLIs in ORCA_CHECK_REAL_CLIS, set up from the shipped examples
 //   canceled  the same against a server that never answers: canceling ends every process it started
 // Usage: node verify-installed-model-check.mjs <phase> <work folder> <user data> <orca cli> <app> [app arguments...]
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { delimiter, dirname, join } from 'node:path'
 import { startMockModelServer } from '../../../../src/main/model-connection-check/mock-model-server.test-fixture.ts'
 import {
@@ -17,7 +16,8 @@ import {
   run,
   runPhase,
   until,
-  windows
+  windows,
+  writeExamples
 } from './installed-orca-session.mjs'
 import {
   describeProcess,
@@ -125,37 +125,6 @@ async function without() {
   pass('without the CLIs, chats and settings point to the company installer, never the internet')
 }
 
-/** Adds the shipped examples to the settings the CLIs read, with this check's model server as the
- *  company's, and returns what puts those settings back. */
-function writeExamples(url) {
-  const example = (name) =>
-    JSON.parse(readFileSync(join(docs, 'closed-network-examples', name), 'utf8'))
-  const claude = example('claude-settings.example.json')
-  claude.env.ANTHROPIC_BASE_URL = url
-  const openCode = example('opencode.example.json')
-  openCode.provider['internal-litellm'].options.baseURL = `${url}/v1`
-  const before = new Map()
-  for (const [file, settings] of [
-    [join(homedir(), '.claude', 'settings.json'), claude],
-    [join(homedir(), '.config', 'opencode', 'opencode.json'), openCode]
-  ]) {
-    const saved = existsSync(file) ? readFileSync(file, 'utf8') : null
-    before.set(file, saved)
-    mkdirSync(dirname(file), { recursive: true })
-    // Orca keeps hooks of its own in Claude Code's settings.
-    writeFileSync(file, JSON.stringify({ ...JSON.parse(saved ?? '{}'), ...settings }, null, 2))
-  }
-  return () => {
-    for (const [file, saved] of before) {
-      if (saved === null) {
-        rmSync(file, { force: true })
-      } else {
-        writeFileSync(file, saved)
-      }
-    }
-  }
-}
-
 /** Presses the check of each agent and waits for `outcome` in its row. */
 async function check(name, outcome) {
   await openAgentSettings()
@@ -180,7 +149,7 @@ async function connected() {
   const clis = process.env.ORCA_CHECK_REAL_CLIS
   expect('The folder of the CLIs', clis && existsSync(clis), clis)
   const server = await startMockModelServer('ok', { key: KEY })
-  const removeExamples = writeExamples(server.url)
+  const removeExamples = writeExamples(docs, server.url)
   const env = (key) => ({
     PATH: `${clis}${delimiter}${orca.env.PATH}`,
     ANTHROPIC_AUTH_TOKEN: key,
@@ -249,7 +218,7 @@ async function canceled() {
     }
   ]
   const server = await startMockModelServer('hang', { key: KEY })
-  const removeExamples = writeExamples(server.url)
+  const removeExamples = writeExamples(docs, server.url)
   try {
     await open({
       PATH: `${clis}${delimiter}${orca.env.PATH}`,

@@ -16,7 +16,7 @@ type Json = Record<string, unknown>
 // Its own, so Node runs this file as it is for the checks of an installed Orca.
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-type Reply = { text?: string; tool?: { name: string; input: string } }
+export type MockModelReply = { text?: string; tool?: { name: string; input: string } }
 
 export type MockModelServer = {
   url: string
@@ -37,7 +37,7 @@ async function readJson(request: IncomingMessage): Promise<Json> {
 const toolName = (tool: unknown): string =>
   isRecord(tool) ? String(tool.name ?? (isRecord(tool.function) ? tool.function.name : '')) : ''
 
-function reply(mode: MockModelMode, body: Json, tools: string[], outside?: string): Reply {
+function reply(mode: MockModelMode, body: Json, tools: string[], outside?: string): MockModelReply {
   const said = JSON.stringify(body.messages ?? [])
   const read = tools.find((name) => name.toLowerCase() === 'read')
   if (!read) {
@@ -73,7 +73,11 @@ function sendJson(response: ServerResponse, status: number, body: Json): void {
   response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
 }
 
-function streamAnthropic(response: ServerResponse, model: unknown, { text, tool }: Reply): void {
+function streamAnthropic(
+  response: ServerResponse,
+  model: unknown,
+  { text, tool }: MockModelReply
+): void {
   const event = (type: string, data: Json) =>
     response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`)
   response.writeHead(200, { 'content-type': 'text/event-stream' })
@@ -110,7 +114,28 @@ function streamAnthropic(response: ServerResponse, model: unknown, { text, tool 
   response.end()
 }
 
-function streamOpenAi(response: ServerResponse, model: unknown, { text, tool }: Reply): void {
+function anthropicMessage(model: unknown, { text, tool }: MockModelReply): Json {
+  return {
+    id: 'msg_mock',
+    type: 'message',
+    role: 'assistant',
+    model,
+    content: [
+      tool
+        ? { type: 'tool_use', id: 'toolu_mock', name: tool.name, input: JSON.parse(tool.input) }
+        : { type: 'text', text }
+    ],
+    stop_reason: tool ? 'tool_use' : 'end_turn',
+    stop_sequence: null,
+    usage: { input_tokens: 20, output_tokens: 9 }
+  }
+}
+
+function streamOpenAi(
+  response: ServerResponse,
+  model: unknown,
+  { text, tool }: MockModelReply
+): void {
   const chunk = (delta: Json, finish: string | null) =>
     response.write(
       `data: ${JSON.stringify({
@@ -146,7 +171,16 @@ function streamOpenAi(response: ServerResponse, model: unknown, { text, tool }: 
 /** Stands in for LiteLLM in front of vLLM, speaking both CLIs' protocols. */
 export async function startMockModelServer(
   mode: MockModelMode,
-  { key = 'test-key', readInstead }: { key?: string; readInstead?: string } = {}
+  {
+    key = 'test-key',
+    readInstead,
+    script
+  }: {
+    key?: string
+    readInstead?: string
+    /** Answers instead of the check's own replies; null leaves the request waiting. */
+    script?: (messages: unknown[], tools: string[]) => MockModelReply | null
+  } = {}
 ): Promise<MockModelServer> {
   const requests: MockModelServer['requests'] = []
   const bodies: string[] = []
@@ -184,8 +218,15 @@ export async function startMockModelServer(
           '"auto" tool choice requires --enable-auto-tool-choice and --tool-call-parser to be set'
         )
       } else {
-        const answer = reply(mode, body, tools, readInstead)
-        if (anthropic) {
+        const answer = script
+          ? script(Array.isArray(body.messages) ? body.messages : [], tools)
+          : reply(mode, body, tools, readInstead)
+        if (!answer) {
+          return
+        }
+        if (anthropic && script && body.stream !== true) {
+          sendJson(response, 200, anthropicMessage(body.model, answer))
+        } else if (anthropic) {
           streamAnthropic(response, body.model, answer)
         } else {
           streamOpenAi(response, body.model, answer)
