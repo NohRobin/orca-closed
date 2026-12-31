@@ -118,6 +118,11 @@ async function bots(gitServer) {
     }))
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    const back = page.getByRole('button', { name: '앱으로 돌아가기', exact: true })
+    if (await back.isVisible().catch(() => false)) {
+      await back.click()
+      await back.waitFor({ state: 'hidden' })
+    }
     ;({ source } = await rpc('gitSources.add', {
       url: `${gitServer.url}/team/leave.git`,
       ref: 'main',

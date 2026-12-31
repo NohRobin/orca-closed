@@ -543,6 +543,11 @@ await runPhase(orca, { check }, 'check', async () => {
         .catch(() => '')
     )
   }
+  const back = page?.getByRole('button', { name: '앱으로 돌아가기', exact: true })
+  if (back && (await back.isVisible().catch(() => false))) {
+    await back.click().catch(() => undefined)
+    await back.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined)
+  }
   await browser?.close().catch(() => undefined)
   site.closeAllConnections()
   site.close()
