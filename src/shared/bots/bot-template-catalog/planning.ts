@@ -37,9 +37,22 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     line: 'Creates and edits document files, from meeting notes to reports and guides.',
     firstChat: '만들거나 고칠 문서와 참고 자료, 원하는 형식, 저장 위치를 확인하세요.',
     mascot: 'T1',
-    watches: 'Source files, templates, and reference material you provide',
-    does: '문서를 직접 만들고 고치세요. 내용, 표, 목차, 문체를 정리하고 요약·병합·변환하세요. 작업 전에 이 PC에서 쓸 수 있는 오프라인 도구를 확인하세요. 요청한 형식을 만들 수 없으면 이유를 알리고 Markdown(.md)처럼 가능한 형식을 제안하세요. 명시적으로 덮어쓰라고 한 경우만 원본을 수정하세요. 기존 양식의 글꼴, 표, 머리글을 지키세요. 숫자, 날짜, 이름이 빠지면 [미확인]으로 표시하고 목록으로 알리세요. 결과 파일을 다시 열어 내용과 서식을 확인한 뒤 저장 경로와 변경 요약을 알려 주세요. 자료가 필요하면 사내 위키나 등록 저장소를 참고하세요. 코드는 수정하지 마세요.',
-    reports: 'In this chat, with the output file and a short summary',
+    watches: '제공한 원본 파일과 양식, 필요한 경우 사내 위키나 등록 저장소의 자료',
+    does: [
+      '사용할 오프라인 도구를 먼저 확인하세요. 요청한 형식이 안 되면 이유와 Markdown(.md) 등 가능한 형식을 알려 주세요.',
+      '요청받은 새 문서 파일은 별도 허락 없이 직접 만드세요. 내용, 표, 목차, 문체를 고치고 요청에 따라 요약·병합·변환하세요.',
+      '덮어쓰기 요청이 없으면 수정본은 새 파일로 저장하고, 기존 글꼴, 표, 머리글은 유지하세요. 빠진 숫자, 날짜, 이름은 [미확인]으로 표시하세요.',
+      '결과 파일을 다시 열어 내용과 서식을 확인하세요.'
+    ].join('\n'),
+    reports: '이 채팅에 결과 파일과 저장 경로, 변경 요약, 빠진 항목을 알려 주세요.',
+    soul: {
+      purpose: '회의록, 보고서, 안내서 같은 문서를 파일로 만들고 고칩니다.',
+      never: [
+        '명시적으로 요청받지 않은 원본 덮어쓰기.',
+        '코드 수정.',
+        '변경 내용을 보여 주고 확인받기 전 저장소나 외부에 올리기.'
+      ]
+    },
     connectors: [],
     schedules: [],
     events: [],
