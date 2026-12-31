@@ -67,7 +67,9 @@ it.each([
   ['http://10.20.30.40:8080', 'http://10.20.30.40:8080/'],
   ['10.20.30.40:8080/login?next=1', 'http://10.20.30.40:8080/'],
   [' HTTPS://Dev.Company.Example ', 'https://dev.company.example:443/'],
-  ['http://[fd00::12]:3000', 'http://[fd00::12]:3000/']
+  ['http://[fd00::12]:3000', 'http://[fd00::12]:3000/'],
+  ['https://dev.company.example/items?tags=a,evil.example', 'https://dev.company.example/'],
+  ['http://dev.company.example/a,b', 'http://dev.company.example/']
 ])('opens what a person typed as %s, and nothing once withdrawn', (typed, url) => {
   const input = parseBrowserCdpLabAddress(typed)
   replaceBrowserCdpLabAddresses('address' in input ? [input.address] : [])
@@ -104,7 +106,6 @@ it.each([
   '.company.example',
   '10.0.0.0/8',
   '10.0.0.1;*',
-  'http://10.0.0.1,*',
   '<local>',
   'http://0.0.0.0:8080',
   'http://[::]:8080',
@@ -115,6 +116,16 @@ it.each([
   ''
 ])('takes no address from %j', (typed) => {
   expect(parseBrowserCdpLabAddress(typed)).toEqual({ problem: 'invalid' })
+})
+
+it.each([
+  'http://10.0.0.1,http://10.0.0.2',
+  '10.0.0.1:8080,10.0.0.2:8080',
+  'http://dev.company.example/,evil.example',
+  'http://dev.company.example/a,https://evil.example',
+  'dev.company.example,'
+])('tells a person that %j is several addresses instead of taking one', (typed) => {
+  expect(parseBrowserCdpLabAddress(typed)).toEqual({ problem: 'comma-list' })
 })
 
 it('never lends its profile to a page routed through another computer', () => {

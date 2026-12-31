@@ -1,4 +1,6 @@
 import type WebSocket from 'ws'
+import type { BrowserCdpLabTargetGuard } from './browser-cdp-lab-target-guard'
+import type { CdpDebuggerChannel } from '../debugger/cdp-debugger-channel'
 import type { CdpClientResponseWriter } from '../transport/cdp-client-response-writer'
 
 // Only what reading, clicking, typing and pressing need; everything else is refused.
@@ -46,7 +48,7 @@ const LAB_CDP_METHODS = new Set([
 const LAB_ANSWERED_METHODS = new Set(['Network.enable', 'Target.setAutoAttach'])
 
 /** True once the lab answered the command itself, so it must not reach the page. */
-export function refusesBrowserCdpLabCommand(
+function refusesBrowserCdpLabCommand(
   responder: CdpClientResponseWriter,
   client: WebSocket,
   id: number,
@@ -70,8 +72,47 @@ export function refusesBrowserCdpLabCommand(
   return false
 }
 
+type Command = { id: number; method: string; params?: Record<string, unknown> }
+
+/** Runs the command if the lab has it, once the guard of the current action has let it through. */
+export function runBrowserCdpLabCommand(
+  {
+    responder,
+    client,
+    page,
+    guard
+  }: {
+    responder: CdpClientResponseWriter
+    client: WebSocket
+    page: Pick<CdpDebuggerChannel, 'sendDebuggerCommand'>
+    guard: BrowserCdpLabTargetGuard | undefined
+  },
+  command: Command,
+  frameSession: string | undefined,
+  run: () => void
+): void {
+  if (refusesBrowserCdpLabCommand(responder, client, command.id, command, frameSession)) {
+    return
+  }
+  const refusal = guard?.check(command.method, command.params, (method, params) =>
+    page.sendDebuggerCommand(method, params)
+  )
+  if (!refusal) {
+    run()
+    return
+  }
+  void refusal.then((reason) => {
+    if (reason) {
+      responder.sendError(command.id, reason, client)
+    } else if (responder.isActiveClient(client)) {
+      run()
+    }
+  })
+}
+
 export type BrowserCdpLabSocketPolicy = {
   canConnect: () => boolean
   connected: () => void
   stopped: () => void
+  guard?: BrowserCdpLabTargetGuard
 }

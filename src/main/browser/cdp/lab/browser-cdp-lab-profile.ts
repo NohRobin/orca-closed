@@ -59,6 +59,8 @@ export async function setBrowserCdpLabEnabled(enabled: boolean): Promise<Browser
       }
       browserSessionRegistry.setTransientProfile(current.profile.id, null)
       void current.session.clearStorageData().catch(() => {})
+      // Only unused ones: a stream still open in a tab lasts until that tab closes.
+      await current.session.closeAllConnections().catch(() => {})
     }
   } else if (!active) {
     const pending = (starting ??= createLabProfile())

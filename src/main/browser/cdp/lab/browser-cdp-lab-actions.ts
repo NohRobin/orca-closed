@@ -21,6 +21,7 @@ import {
   BROWSER_CDP_LAB_REFUSAL,
   browserCdpLabBlockedNotice
 } from './browser-cdp-lab-blocked-notice'
+import { openedBrowserCdpLabDialog } from './browser-cdp-lab-dialogs'
 import { runBrowserCdpLabHelper } from './browser-cdp-lab-helper'
 import { runBrowserCdpLabSteps } from './browser-cdp-lab-steps'
 
@@ -43,7 +44,7 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
   const operation = (previous?.catch(() => {}) ?? Promise.resolve())
     .then(() =>
       params.action === 'steps'
-        ? runBrowserCdpLabSteps(params, (action) => deliver(action, active))
+        ? runBrowserCdpLabSteps(params, (action) => deliver(action, active, true))
         : deliver(params, active)
     )
     .finally(() => {
@@ -57,7 +58,8 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
 
 async function deliver(
   params: BrowserCdpLabPageAction,
-  active: Session | null
+  active: Session | null,
+  afterFill = false
 ): Promise<Record<string, unknown>> {
   if (!active || active !== activeBrowserCdpLabSession()) {
     throw new BrowserError(
@@ -98,7 +100,10 @@ async function deliver(
     leases.set(params.page, activeLease)
     lease = activeLease
   }
-  const result = await runBrowserCdpLabHelper(lease, params)
+  if (params.action === 'snapshot') {
+    await openedBrowserCdpLabDialog(guest)
+  }
+  const result = await runBrowserCdpLabHelper(lease, params, afterFill)
   const blocked = notice()
   return blocked ? { ...result, blocked } : result
 }

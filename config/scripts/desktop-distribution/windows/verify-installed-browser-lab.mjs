@@ -214,6 +214,7 @@ async function checkAllowedServer(profileId) {
   expect('Addresses allowed by a script', addresses.length === 0, addresses)
   for (const [typed, answer] of [
     ['http://*', '추가할 수 없습니다'],
+    ['http://10.0.0.1,http://10.0.0.2', '띄어쓰기로 나눠'],
     ['10.0.0.0/8', '추가할 수 없습니다'],
     ['http://localhost:3000', '추가하지 않아도 됩니다']
   ]) {
@@ -285,7 +286,7 @@ async function checkAllowedServer(profileId) {
   expect('The screen after two actions', snapshot.snapshot.includes('한글 값 3'), snapshot)
   await refused(
     'What follows a click that leaves the page',
-    /"notRun": \[\s*\{\s*"op": "fill"/,
+    /"notRun": \[\s*\{\s*"step": 2,\s*"op": "fill"/,
     ...steps(click('Redirect'), fill('한글 값 4'), click('Add item'))
   )
   await cli('goto', '--page', early, '--url', at)

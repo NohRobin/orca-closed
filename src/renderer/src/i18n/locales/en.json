@@ -3057,6 +3057,7 @@
           "add": "Add",
           "remove": "Remove",
           "thisComputer": "{{address}} is this computer, which always works.",
+          "commaList": "{{address}}: separate addresses with spaces, not commas. Nothing was added.",
           "invalid": "{{address}} cannot be added. Enter one address, such as http://10.0.0.5:8080, without wildcards (*), a user name or a password.",
           "blockedTitle": "Blocked addresses",
           "blockedHelp": "Lab tabs asked for these. Add only what the page needs, then reload the tab.",

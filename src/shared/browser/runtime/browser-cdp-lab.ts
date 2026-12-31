@@ -5,6 +5,8 @@ export const BROWSER_CDP_LAB_PROFILE_PREFIX = 'cdp-lab-'
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 const PAGE_PROTOCOLS = new Set(['http:', 'https:'])
 const REQUEST_PROTOCOLS = new Set([...PAGE_PROTOCOLS, 'ws:', 'wss:'])
+// A comma right after a server, or before another one; elsewhere it is part of a path or query.
+const COMMA_LIST = /^(?:https?:\/\/)?[^/?#,]+\/?,|,https?:\/\//i
 // Also what keeps an address from meaning something else in Chromium's proxy bypass rules.
 const EXACT_HOST = /^(?:[a-z0-9_][a-z0-9._-]*|\[[0-9a-f:]+\])$/
 
@@ -53,11 +55,14 @@ export function isBrowserCdpLabRequestUrl(url: string, addresses: readonly strin
 
 export type BrowserCdpLabAddressInput =
   | { address: string }
-  | { problem: 'invalid' | 'this-computer' }
+  | { problem: 'invalid' | 'this-computer' | 'comma-list' }
 
 /** One exact address a person typed: scheme, host and port. Never a pattern. */
 export function parseBrowserCdpLabAddress(text: string): BrowserCdpLabAddressInput {
   const typed = text.trim()
+  if (COMMA_LIST.test(typed)) {
+    return { problem: 'comma-list' }
+  }
   const url = URL.parse(typed.includes('://') ? typed : `http://${typed}`)
   if (
     !url ||

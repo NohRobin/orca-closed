@@ -2,7 +2,7 @@ import type WebSocket from 'ws'
 import { CdpLoopbackServer } from './cdp-loopback-server'
 import type { WebContents } from 'electron'
 import {
-  refusesBrowserCdpLabCommand,
+  runBrowserCdpLabCommand,
   type BrowserCdpLabSocketPolicy
 } from '../lab/browser-cdp-lab-command-policy'
 import { CdpClientResponseWriter } from './cdp-client-response-writer'
@@ -16,7 +16,7 @@ import { CdpPageCaptureCommands } from '../commands/cdp-page-capture-commands'
 import type { CapturePaintHold } from '../debugger/guest-paint-hold'
 import type { AgentInputFocusGuard } from '../input/agent-input-focus-guard'
 import { CdpPageInputCommands, type ShowAgentPointer } from '../input/cdp-page-input-commands'
-import { parseCdpClientCommand } from './cdp-client-command'
+import { parseCdpClientCommand, type CdpClientCommandParse } from './cdp-client-command'
 import { screenAgentCdpCommand } from './cdp-agent-storage-wipe-guard'
 import {
   assertRemoteCliPageAccess,
@@ -63,6 +63,7 @@ export class CdpWsProxy {
       () => this.stop(),
       holdPaint
     )
+    this.debuggerChannel.onAccessibilityTree = (tree) => labPolicy?.guard?.sawTree(tree)
     this.navigation = new CdpPageNavigationCommands(
       webContents,
       this.responder,
@@ -227,12 +228,22 @@ export class CdpWsProxy {
       this.labPolicy.connected()
     }
     const effectiveSessionId = this.sessions.resolveDebuggerSessionId(msg.sessionId)
-    if (
-      this.labPolicy &&
-      refusesBrowserCdpLabCommand(this.responder, client, clientId, msg, effectiveSessionId)
-    ) {
+    const run = (): void => this.routeCommand(client, msg, effectiveSessionId)
+    if (!this.labPolicy) {
+      run()
       return
     }
+    const { responder, debuggerChannel: page } = this
+    const lab = { responder, client, page, guard: this.labPolicy.guard }
+    runBrowserCdpLabCommand(lab, msg, effectiveSessionId, run)
+  }
+
+  private routeCommand(
+    client: WebSocket,
+    msg: NonNullable<CdpClientCommandParse['command']>,
+    effectiveSessionId: string | undefined
+  ): void {
+    const clientId = msg.id
     if (this.discovery.handleCommand(client, clientId, msg)) {
       return
     }
