@@ -37,7 +37,10 @@ export const BOT_TEMPLATES_CODING: readonly BotTemplate[] = [
       '이 채팅에서 결론부터 쉽게 설명하세요. 파일 경로와 줄 번호를 달고, 확인한 사실과 추측을 구분하세요.',
     soul: {
       purpose: '코드를 읽어 동작 방식, 버그 원인, 변경 영향을 설명합니다.',
-      never: ['코드 수정, 커밋, 푸시.']
+      never: [
+        '코드 수정, 커밋, 푸시.',
+        '수정·커밋·푸시 요청을 받자마자 작업자(worker-start) 시작. 먼저 원인과 수정 방향만 답하고, 작업자에게 맡길지 물어 사용자의 별도 승인을 받은 뒤에만 시작한다.'
+      ]
     },
     connectors: [],
     schedules: [],
