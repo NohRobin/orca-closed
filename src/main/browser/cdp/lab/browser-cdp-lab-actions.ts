@@ -3,10 +3,6 @@ import type {
   BrowserCdpLabAction,
   BrowserCdpLabPageAction
 } from '../../../../shared/rpc-contract/browser/browser-cdp-lab-params'
-import {
-  BROWSER_CDP_LAB_LOCAL_ONLY,
-  isBrowserCdpLabPageUrl
-} from '../../../../shared/browser/runtime/browser-cdp-lab'
 import { browserManager } from '../../guest-lifecycle/manager/browser-manager'
 import { BrowserError } from '../../browser-error'
 import { assertNoJavaScriptDialog } from '../../agent-browser/command-queue/agent-browser-dialog-errors'
@@ -16,7 +12,15 @@ import {
   onBrowserCdpLabRevoked
 } from './browser-cdp-lab-profile'
 import { BrowserCdpLabLease } from './browser-cdp-lab-lease'
-import { registerBrowserCdpLabPage } from './browser-cdp-lab-session-policy'
+import {
+  allowsBrowserCdpLabNavigation,
+  blockedBrowserCdpLabAddresses,
+  registerBrowserCdpLabPage
+} from './browser-cdp-lab-session-policy'
+import {
+  BROWSER_CDP_LAB_REFUSAL,
+  browserCdpLabBlockedNotice
+} from './browser-cdp-lab-blocked-notice'
 import { runBrowserCdpLabHelper } from './browser-cdp-lab-helper'
 
 const leases = new Map<string, BrowserCdpLabLease>()
@@ -31,7 +35,7 @@ onBrowserCdpLabRevoked(() => {
 export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unknown> {
   if (params.action === 'status') {
     const status = getBrowserCdpLabStatus()
-    return Promise.resolve({ enabled: status !== null, ...status })
+    return Promise.resolve({ enabled: status.profileId !== null, ...status })
   }
   const active = activeBrowserCdpLabSession()
   const previous = pending.get(params.page)
@@ -46,7 +50,7 @@ export function runBrowserCdpLabAction(params: BrowserCdpLabAction): Promise<unk
   return operation
 }
 
-function deliver(params: BrowserCdpLabPageAction, active: Session | null): Promise<unknown> {
+async function deliver(params: BrowserCdpLabPageAction, active: Session | null): Promise<unknown> {
   if (!active || active !== activeBrowserCdpLabSession()) {
     throw new BrowserError(
       'invalid_argument',
@@ -61,9 +65,13 @@ function deliver(params: BrowserCdpLabPageAction, active: Session | null): Promi
       '직접 연결은 실험실 프로필로 연 탭에서만 됩니다. 평소 프로필의 탭에는 연결하지 않습니다.'
     )
   }
-  if (!isBrowserCdpLabPageUrl(guest.getURL())) {
+  const notice = (): string => {
+    const blocked = blockedBrowserCdpLabAddresses(active, guest.id)
+    return blocked.length > 0 ? browserCdpLabBlockedNotice(blocked) : ''
+  }
+  if (!allowsBrowserCdpLabNavigation(active, guest.getURL(), guest.id)) {
     leases.get(params.page)?.stop()
-    throw new BrowserError('invalid_argument', BROWSER_CDP_LAB_LOCAL_ONLY)
+    throw new BrowserError('invalid_argument', `${BROWSER_CDP_LAB_REFUSAL} ${notice()}`.trim())
   }
   assertNoJavaScriptDialog(guest.id, params.page, () => {})
   let lease = leases.get(params.page)
@@ -82,5 +90,7 @@ function deliver(params: BrowserCdpLabPageAction, active: Session | null): Promi
     leases.set(params.page, activeLease)
     lease = activeLease
   }
-  return runBrowserCdpLabHelper(lease, params)
+  const result = await runBrowserCdpLabHelper(lease, params)
+  const blocked = notice()
+  return blocked ? { ...result, blocked } : result
 }

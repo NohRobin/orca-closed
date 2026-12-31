@@ -2,8 +2,10 @@ import { registerBrowserCdpLabDesktopHandler } from '../../runtime/rpc/methods/b
 import { app, ipcMain } from 'electron'
 import { isFullTrustUIRendererMainFrame } from '../ui'
 import {
+  allowBrowserCdpLabAddress,
   getBrowserCdpLabStatus,
-  setBrowserCdpLabEnabled
+  setBrowserCdpLabEnabled,
+  withdrawBrowserCdpLabAddress
 } from '../../browser/cdp/lab/browser-cdp-lab-profile'
 
 const stopLab = (): void => {
@@ -17,15 +19,31 @@ export function registerBrowserCdpLabHandlers(): void {
   })
   app.removeListener('before-quit', stopLab)
   app.on('before-quit', stopLab)
-  ipcMain.removeHandler('browser:cdpLabStatus')
-  ipcMain.removeHandler('browser:cdpLabSetEnabled')
-  ipcMain.handle('browser:cdpLabStatus', (event) =>
-    isFullTrustUIRendererMainFrame(event) ? getBrowserCdpLabStatus() : null
+  // Only the app's own window: no command, remote client or web page reaches these.
+  const handle = <T>(
+    channel: string,
+    isValid: (value: unknown) => value is T,
+    run: (value: T) => unknown
+  ): void => {
+    ipcMain.removeHandler(channel)
+    ipcMain.handle(channel, (event, value: unknown) => {
+      if (!isFullTrustUIRendererMainFrame(event) || !isValid(value)) {
+        throw new Error('직접 연결 실험실은 앱의 설정 화면에서만 바꿀 수 있습니다.')
+      }
+      return run(value)
+    })
+  }
+  const isText = (value: unknown): value is string => typeof value === 'string'
+  handle(
+    'browser:cdpLabStatus',
+    (value): value is undefined => value === undefined,
+    getBrowserCdpLabStatus
   )
-  ipcMain.handle('browser:cdpLabSetEnabled', (event, enabled: unknown) => {
-    if (!isFullTrustUIRendererMainFrame(event) || typeof enabled !== 'boolean') {
-      throw new Error('직접 연결 실험실은 앱의 설정 화면에서만 바꿀 수 있습니다.')
-    }
-    return setBrowserCdpLabEnabled(enabled)
-  })
+  handle(
+    'browser:cdpLabSetEnabled',
+    (value): value is boolean => typeof value === 'boolean',
+    setBrowserCdpLabEnabled
+  )
+  handle('browser:cdpLabAllowAddress', isText, allowBrowserCdpLabAddress)
+  handle('browser:cdpLabWithdrawAddress', isText, withdrawBrowserCdpLabAddress)
 }

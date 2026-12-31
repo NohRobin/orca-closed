@@ -1,3 +1,4 @@
+import { sendBrowserCdpLabBlocked } from '../../../cdp/lab/browser-cdp-lab-blocked-notice'
 import {
   closeBrowserMemoryPage,
   isRetiredBrowserGuest,
@@ -126,6 +127,7 @@ export abstract class BrowserManagerRegistration extends BrowserManagerGuestPoli
     const rendererContext = this.getRendererContextForGuest(webContentsId)
     showBrowserPagePromptsAwaitingRegistration(webContentsId, rendererContext)
     syncBrowserPasskeyRequestForGuest(webContentsId, rendererContext)
+    sendBrowserCdpLabBlocked(guest, rendererContext)
     // Events before registration named no page; the row reads the page whole now.
     this.windowPageRows.changed(worktreeId)
     return true

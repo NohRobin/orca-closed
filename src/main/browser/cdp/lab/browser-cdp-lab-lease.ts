@@ -1,4 +1,4 @@
-import { isBrowserCdpLabPageUrl } from '../../../../shared/browser/runtime/browser-cdp-lab'
+import { allowsBrowserCdpLabNavigation } from './browser-cdp-lab-session-policy'
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import { browserManager } from '../../guest-lifecycle/manager/browser-manager'
@@ -25,7 +25,11 @@ export class BrowserCdpLabLease {
     private readonly release: () => void
   ) {
     this.releaseGuest = browserManager.holdGuestActive(guest.id)
-    guest.setWindowOpenHandler(() => ({ action: 'deny' }))
+    guest.setWindowOpenHandler(({ url }) => {
+      // Never opens; asking only records an address that is not allowed.
+      allowsBrowserCdpLabNavigation(guest.session, url, guest.id)
+      return { action: 'deny' }
+    })
     this.proxy = new CdpWsProxy(
       guest,
       () => browserManager.holdPaintForCapture(guest.id),
@@ -56,7 +60,7 @@ export class BrowserCdpLabLease {
   }
 
   private readonly stopOutsideLab = (_event: unknown, url: string): void => {
-    if (!isBrowserCdpLabPageUrl(url)) {
+    if (!allowsBrowserCdpLabNavigation(this.guest.session, url)) {
       this.stop()
     }
   }

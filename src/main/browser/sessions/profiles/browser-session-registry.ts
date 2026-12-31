@@ -299,7 +299,7 @@ class BrowserSessionRegistry {
   }
 
   requireRouteBrowserProfile(browserProfileId: string): void {
-    if (!this.profiles.has(browserProfileId)) {
+    if (!this.profiles.canRoute(browserProfileId)) {
       throw new Error('browser_route_partition_profile_unavailable')
     }
   }

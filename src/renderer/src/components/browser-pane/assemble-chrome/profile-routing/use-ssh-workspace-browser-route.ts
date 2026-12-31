@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../../../../shared/browser/runtime/browser-cdp-lab'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -98,7 +99,11 @@ export function useSshWorkspaceBrowserRoute(
     environments
   )
   const sshTargetId = routeEligibility?.targetId ?? null
-  const targetId = routeEligibility?.eligible === true ? routeEligibility.targetId : null
+  // Lab tabs keep the session that limits them, so they always load from this computer.
+  const targetId =
+    routeEligibility?.eligible === true && !isBrowserCdpLabPartition(sessionProfileId ?? '')
+      ? routeEligibility.targetId
+      : null
   const expectedSshTargetGeneration = routeEligibility?.expectedSshTargetGeneration
   const browserProfileId = sessionProfileId ?? 'default'
   const [attempt, setAttempt] = useState<{ count: number; skipProbe: boolean }>({

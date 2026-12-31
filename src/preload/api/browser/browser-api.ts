@@ -1,4 +1,4 @@
-import type { BrowserCdpLabStatus } from '../../../shared/browser/runtime/browser-cdp-lab'
+import type { BrowserCdpLabApi } from './browser-cdp-lab-api'
 import type { BrowserCookieSourceSitesResult } from '../../../shared/browser/cookies/browser-cookie-source-sites'
 import type { CopyBrowserServerDownload } from '../../../shared/browser/downloads/browser-server-download-copy'
 import type { BrowserGuestMetadata } from '../../../shared/browser/guest-lifecycle/browser-guest-metadata'
@@ -77,8 +77,6 @@ import type {
 } from '../../../shared/browser/client-hosting/browser-client-page-renderer-protocol'
 
 export type BrowserApi = {
-  cdpLabStatus?: () => Promise<BrowserCdpLabStatus>
-  setCdpLabEnabled?: (enabled: boolean) => Promise<BrowserCdpLabStatus>
   /** Absent on clients that host no browser guests, including web clients. */
   readClientHostId?: () => string | null
   onClientPageRendererRequest?: (
@@ -310,6 +308,7 @@ export type BrowserApi = {
   BrowserAgentPresenceApi &
   BrowserPasskeyRequestApi &
   BrowserSignInImportApi &
+  BrowserCdpLabApi &
   BrowserTabAudioApi
 
 export type DetectedBrowserProfileInfo = {

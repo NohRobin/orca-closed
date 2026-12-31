@@ -25,6 +25,8 @@ export const browserCdpLabHandler: CommandHandler = async ({ flags, client, json
     )
   })
   printResult(result, json, (value) =>
-    isRecord(value) && typeof value.snapshot === 'string' ? value.snapshot : JSON.stringify(value)
+    isRecord(value) && typeof value.snapshot === 'string'
+      ? [value.snapshot, value.blocked].filter(Boolean).join('\n\n')
+      : JSON.stringify(value)
   )
 }

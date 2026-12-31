@@ -1,3 +1,4 @@
+import { isBrowserCdpLabPartition } from '../../../../shared/browser/runtime/browser-cdp-lab'
 import type { BrowserSessionProfile } from '../../../../shared/browser/workspaces/browser-workspace-types'
 
 /** Profiles by id, with lazy partition and session indexes invalidated on mutation. */
@@ -13,6 +14,11 @@ export class BrowserSessionProfileMap extends Map<string, BrowserSessionProfile>
 
   setDefault(partition: string, source: BrowserSessionProfile['source']): void {
     this.set('default', { id: 'default', scope: 'default', partition, label: 'Default', source })
+  }
+
+  /** Routed pages use a session of their own, which has none of the direct connection lab's limits. */
+  canRoute(id: string): boolean {
+    return this.has(id) && !isBrowserCdpLabPartition(id)
   }
 
   put(id: string, profile: BrowserSessionProfile | null): void {
