@@ -57,23 +57,33 @@ case "${1:-}" in
   *) fail 'Expected check or publish.' ;;
 esac
 
-assets=(orca-windows-setup.exe SHA256SUMS.txt)
 files=(orca-windows-setup.exe)
 if [[ -e dist/orca-windows-setup.exe.blockmap ]]; then
-  assets+=(orca-windows-setup.exe.blockmap)
   files+=(orca-windows-setup.exe.blockmap)
 fi
+files+=(orca-windows-sbom.cdx.json orca-windows-sbom.csv)
+assets=("${files[@]}" SHA256SUMS.txt)
 (
   cd dist
-  test -s orca-windows-setup.exe
+  for file in "${assets[@]}" orca-windows-components.md; do
+    test -s "$file"
+  done
   # Written on Windows, where sha256sum marks each name with `*`.
   sha256sum "${files[@]}" | diff - <(sed -E 's/^([0-9a-f]{64}) \*/\1  /' SHA256SUMS.txt)
+  installer_sha=$(awk 'NR == 1 {print $1}' SHA256SUMS.txt)
+  jq -e --arg version "${VERSION:?}" --arg sha "$installer_sha" '
+    .metadata.component | .version == $version and any(.hashes[]; .alg == "SHA-256" and .content == $sha)
+  ' orca-windows-sbom.cdx.json >/dev/null
 )
 
 if [[ "$release" == null ]]; then
+  notes="폐쇄망 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`$commit\`, 미서명)"
+  changes=".github/release-notes/$VERSION.md"
+  if [[ -s "$changes" ]]; then
+    notes+=$'\n\n'"$(cat "$changes")"
+  fi
   gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$commit" \
-    --title "Orca 폐쇄망 배포판 $tag" \
-    --notes "폐쇄망 환경용 Orca Windows x64 NSIS 설치 파일입니다. (기반: Orca ${VERSION%-closed.*}, 커밋 \`$commit\`, 미서명)"
+    --title "Orca 폐쇄망 배포판 $tag" --notes "$notes"
   read_release
 fi
 release_id=$(jq -er '.id' <<< "$release")
@@ -84,8 +94,8 @@ require_same_draft() {
     fail "Release $tag is no longer the draft selected for publication."
 }
 
-# Refresh only the managed installer assets. Keep other attachments on the draft.
-for name in orca-windows-setup.exe orca-windows-setup.exe.blockmap SHA256SUMS.txt; do
+# Refresh the managed installer assets and retain other attachments on the draft.
+for name in orca-windows-setup.exe orca-windows-setup.exe.blockmap SHA256SUMS.txt orca-windows-sbom.cdx.json orca-windows-sbom.csv; do
   require_same_draft
   asset_id=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .id' <<< "$release")
   if [[ -n "$asset_id" ]]; then
@@ -94,6 +104,21 @@ for name in orca-windows-setup.exe orca-windows-setup.exe.blockmap SHA256SUMS.tx
 done
 require_same_draft
 gh release upload "$tag" "${assets[@]/#/dist/}" --repo "$GITHUB_REPOSITORY"
+
+require_same_draft
+download=$(mktemp -d)
+trap 'rm -rf "$download"' EXIT
+for name in "${assets[@]}"; do
+  asset_id=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .id' <<< "$release")
+  gh api -H 'Accept: application/octet-stream' "$repo/releases/assets/$asset_id" > "$download/$name"
+  cmp "dist/$name" "$download/$name" || fail "Downloaded draft asset differs from the verified artifact: $name"
+done
+
+require_same_draft
+notes=$(jq -r --rawfile components dist/orca-windows-components.md '
+  (.body // "" | sub("(?s)\\n*<!-- orca-components:start -->.*?<!-- orca-components:end -->"; "")) +
+  "\n\n<!-- orca-components:start -->\n" + $components + "<!-- orca-components:end -->"
+' <<< "$release")
 
 read_tag_commit
 if [[ -z "$tag_commit" ]]; then
@@ -105,4 +130,4 @@ read_tag_commit
   fail "Tag $tag points to ${tag_commit:-no commit}, but the installer was built at $commit."
 
 require_same_draft
-gh api --method PATCH "$repo/releases/$release_id" -F draft=false --jq '.html_url'
+gh api --method PATCH "$repo/releases/$release_id" -F draft=false -f body="$notes" --jq '.html_url'

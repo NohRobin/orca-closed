@@ -1,3 +1,4 @@
+import { addReleaseSbomEvidence } from './config/build-plugins/release-sbom-evidence'
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -180,7 +181,7 @@ function createStartupDiagnosticsBanner(chunkName: string): string {
 const MAIN_MINIFY: 'oxc' | false = process.env.ORCA_UNMINIFIED_MAIN === '1' ? false : 'oxc'
 const mainChunkGrouping = createMainChunkGrouping()
 
-export const electronViteConfig: UserConfig = {
+export const electronViteConfig: UserConfig = addReleaseSbomEvidence({
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
     plugins: [createSucraseUnusedTransformersPlugin()],
@@ -319,7 +320,7 @@ export const electronViteConfig: UserConfig = {
       }
     }
   }
-}
+})
 
 export default defineConfig(({ command }) =>
   command === 'serve' ? createDevServeConfig(electronViteConfig) : electronViteConfig

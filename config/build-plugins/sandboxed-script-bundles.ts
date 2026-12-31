@@ -1,3 +1,4 @@
+import { createReleaseSbomEvidencePlugin } from './release-sbom-evidence'
 import { resolve } from 'node:path'
 import { build, type Plugin } from 'vite'
 import { verifySandboxPreloadImports } from '../scripts/desktop-build/output-contracts/sandbox-preload-imports.mjs'
@@ -56,6 +57,7 @@ async function bundleScript(
 ): Promise<BundledScript> {
   const result = await build({
     configFile: false,
+    plugins: [createReleaseSbomEvidencePlugin()],
     logLevel: 'silent',
     build: {
       write: false,
