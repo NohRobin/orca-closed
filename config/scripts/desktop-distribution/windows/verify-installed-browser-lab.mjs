@@ -285,13 +285,25 @@ async function checkAllowedServer(profileId) {
   snapshot = await cli(...steps(fill('한글 값 3'), click('Add item')))
   expect('The screen after two actions', snapshot.snapshot.includes('한글 값 3'), snapshot)
   await refused(
+    'A key after a click',
+    /fill 다음에 두세요/,
+    ...steps(fill('한글 값 5'), click('Add item'), { op: 'press', key: 'Enter' })
+  )
+  expect(
+    'The page after a refused key',
+    (await read(early, 'item.value + done.textContent')) === '한글 값 3added 한글 값 3',
+    await read(early, 'item.value + done.textContent')
+  )
+  snapshot = await cli(...steps(fill('한글 값 6'), { op: 'press', key: 'Tab' }))
+  expect('A key after the field it is for', snapshot.done === 2 && !snapshot.stopped, snapshot)
+  await refused(
     'What follows a click that leaves the page',
     /"notRun": \[\s*\{\s*"step": 2,\s*"op": "fill"/,
     ...steps(click('Redirect'), fill('한글 값 4'), click('Add item'))
   )
   await cli('goto', '--page', early, '--url', at)
   await lab(early, 'snapshot')
-  pass('several actions in one command stop when the page starts to move')
+  pass('several actions in one command stop when the page moves, and a key only follows a fill')
   await openRow(`${at} 지우기`).click()
   await openRow(`${at} 지우기`).waitFor({ state: 'detached' })
   await until('its open connections to end', 5, () => reached.sockets === 0)
