@@ -45,7 +45,7 @@ export abstract class BrowserManagerGuestNavigationPolicy extends BrowserManager
       url: string,
       isMainFrame: boolean
     ): boolean => {
-      if (!allowsBrowserCdpLabNavigation(guest.session, url)) {
+      if (!allowsBrowserCdpLabNavigation(guest.session, url, guest.id)) {
         event.preventDefault()
         return false
       }

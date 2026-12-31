@@ -118,7 +118,13 @@ export function BrowserPageChromeBanners({
         ? formatPermissionNotice(resourceNotice.event, t)
         : resourceNotice.kind === 'popup'
           ? formatPopupNotice(resourceNotice.event, t)
-          : resourceNotice.text
+          : resourceNotice.kind === 'cdp-lab-blocked'
+            ? t(
+                'browser.notices.cdpLabBlocked',
+                'The lab blocked {{addresses}}. If the page needs it, add it in Settings › General › Experimental and reload the page.',
+                { addresses: resourceNotice.blocked.join(', ') }
+              )
+            : resourceNotice.text
   return (
     <>
       <BrowserPagePasskeyBanner

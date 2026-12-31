@@ -1,3 +1,4 @@
+import { navigationFailureText } from './agent-browser-navigation-failure'
 import { redactBrowserMetadata } from '../../../../shared/browser/browser-metadata-redaction'
 import type { BrowserSnapshotOptions } from '../../../../shared/rpc-contract/browser/browser-observation-params'
 import type {
@@ -33,7 +34,6 @@ import {
 } from '../observation/agent-browser-snapshot-scope'
 import { getBrowserPasskeyRequest } from '../../webauthn/browser-passkey-requests'
 import { whenBrowserExtensionsReadyForPage } from '../../extensions/profile-sessions/browser-extension-page-start'
-import { isRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { claimBrowserPageFirstLoad } from '../../guest-lifecycle/browser-page-memory'
 
 export abstract class AgentBrowserBridgeCoreCommands extends AgentBrowserBridgeQueue {
@@ -221,13 +221,10 @@ export abstract class AgentBrowserBridgeCoreCommands extends AgentBrowserBridgeQ
             (navigationState.preventUnloadEvent !== null &&
               !navigationState.preventUnloadEvent.defaultPrevented)
           ) {
-            const failedUrl = isRecord(error) && typeof error.url === 'string' ? error.url : ''
-            const privateFailure = [navigationUrl, failedUrl].some(
-              (url) => redactKagiSessionToken(url) !== url
-            )
+            const reported = this.browserManager.getBrowserPageLoadError(target.browserPageId)
             throw new BrowserError(
               'browser_error',
-              `Failed to navigate browser page ${target.browserPageId}: ${privateFailure ? 'Private navigation failed.' : error instanceof Error ? error.message : String(error)}`
+              `Failed to navigate browser page ${target.browserPageId}: ${navigationFailureText(navigationUrl, error, reported)}`
             )
           }
           navigationAborted = true

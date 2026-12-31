@@ -141,7 +141,7 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
         ),
         description: translate(
           'settings.experimental.browserCdpLab.description',
-          "Agents work a test tab directly, without Orca's checks, which is faster. It only works with development servers on this computer (localhost, 127.0.0.1), and is off again each time Orca starts."
+          "Agents work a test tab directly, without Orca's checks, which is faster. It works with this computer (localhost, 127.0.0.1) and the addresses you allow here, and is off again each time Orca starts."
         ),
         keywords: [
           ...translateSearchKeyword(
@@ -153,6 +153,10 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
           ...translateSearchKeyword(
             'settings.experimental.browserCdpLab.kw.direct',
             'direct connection'
+          ),
+          ...translateSearchKeyword(
+            'settings.experimental.browserCdpLab.kw.address',
+            'allowed address'
           )
         ]
       },

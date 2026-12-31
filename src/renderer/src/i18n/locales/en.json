@@ -880,7 +880,8 @@
         "openedExternalFromSite": "A site opened a new window in your default browser.",
         "blockedFromOrigin": "{{origin}} tried to open a popup Orca does not support here.",
         "blockedFromSite": "A site tried to open a popup Orca does not support here."
-      }
+      },
+      "cdpLabBlocked": "The lab blocked {{addresses}}. If the page needs it, add it in Settings › General › Experimental and reload the page."
     },
     "import": {
       "unavailableInWeb": "Browser data import is unavailable in the web client.",
@@ -3039,14 +3040,27 @@
     "experimental": {
       "browserCdpLab": {
         "title": "Direct browser connection (lab)",
-        "description": "Agents work a test tab directly, without Orca's checks, which is faster. It only works with development servers on this computer (localhost, 127.0.0.1), and is off again each time Orca starts.",
-        "lostProtections": "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and do not sign in with a work account.",
+        "description": "Agents work a test tab directly, without Orca's checks, which is faster. It works with this computer (localhost, 127.0.0.1) and the addresses you allow here, and is off again each time Orca starts.",
+        "lostProtections": "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and sign in only with a test account.",
         "on": "On. Agents can connect to tabs opened with the \"Direct connection lab\" profile. Turning it off disconnects them at once and deletes what those tabs stored.",
         "failed": "The lab could not be changed. Restart Orca and try again.",
         "kw": {
           "browser": "browser",
           "lab": "lab",
-          "direct": "direct connection"
+          "direct": "direct connection",
+          "address": "allowed address"
+        },
+        "addresses": {
+          "title": "Allowed addresses",
+          "help": "Add a development or test server to connect to its tabs too. The scheme, name or IP address, and port must match exactly; without a scheme, http is used. This computer always works. Removing an address empties the tabs that show it. The list is cleared when Orca restarts.",
+          "abilities": "In these tabs agents can read the screen, click, type and run scripts in the page. Where you are signed in, that includes whatever the account can do, such as saving, approving or deleting.",
+          "add": "Add",
+          "remove": "Remove",
+          "thisComputer": "{{address}} is this computer, which always works.",
+          "invalid": "{{address}} cannot be added. Enter one address, such as http://10.0.0.5:8080, without wildcards (*), a user name or a password.",
+          "blockedTitle": "Blocked addresses",
+          "blockedHelp": "Lab tabs asked for these. Add only what the page needs, then reload the tab.",
+          "example": "http://10.0.0.5:8080"
         }
       },
       "bunAotRuntime": {

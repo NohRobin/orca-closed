@@ -1,43 +1,55 @@
 import { useEffect, useState } from 'react'
+import type { BrowserCdpLabStatus } from '../../../../../shared/browser/runtime/browser-cdp-lab'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { BrowserCdpLabAddresses } from './BrowserCdpLabAddresses'
 import { getExperimentalSearchEntry } from './experimental-search'
+
+const OFF: BrowserCdpLabStatus = { profileId: null, addresses: [], blocked: [] }
 
 export function BrowserCdpLabSetting(): React.JSX.Element | null {
   const t = useTranslate()
-  const [enabled, setEnabled] = useState(false)
+  const [status, setStatus] = useState(OFF)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const api = window.api?.browser
 
   useEffect(() => {
     const refresh = (): void => {
-      void api?.cdpLabStatus?.().then(
-        (status) => setEnabled(status !== null),
-        () => setFailed(true)
-      )
+      void api?.cdpLabStatus?.().then(setStatus, () => setFailed(true))
     }
     refresh()
-    return api?.onSessionProfilesChanged(refresh)
+    const stops = [api?.onSessionProfilesChanged(refresh), api?.onCdpLabBlocked?.(refresh)]
+    return () => stops.forEach((stop) => stop?.())
   }, [api])
 
   // Absent in web and remote clients, which must not turn it on.
-  if (!api?.setCdpLabEnabled) {
+  const { setCdpLabEnabled, allowCdpLabAddress, withdrawCdpLabAddress } = api ?? {}
+  if (!setCdpLabEnabled || !allowCdpLabAddress || !withdrawCdpLabAddress) {
     return null
   }
 
-  const toggle = async (): Promise<void> => {
+  const enabled = status.profileId !== null
+  const change = async (run: () => Promise<BrowserCdpLabStatus>): Promise<boolean> => {
     setBusy(true)
-    setFailed(false)
-    try {
-      setEnabled((await api.setCdpLabEnabled?.(!enabled)) != null)
-    } catch {
-      setFailed(true)
+    const next = await run().catch(() => null)
+    if (next) {
+      setStatus(next)
     }
+    setFailed(next === null)
     setBusy(false)
+    return next !== null
   }
+  const allow = (addresses: string[]): Promise<boolean> =>
+    change(async () => {
+      let next = status
+      for (const address of addresses) {
+        next = await allowCdpLabAddress(address)
+      }
+      return next
+    })
 
   const { title, description, keywords } = getExperimentalSearchEntry().browserCdpLab
   return (
@@ -56,7 +68,7 @@ export function BrowserCdpLabSetting(): React.JSX.Element | null {
             <p>
               {t(
                 'settings.experimental.browserCdpLab.lostProtections',
-                "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and do not sign in with a work account."
+                "While it is on, lab tabs go without checking the address before each action, reporting what changed after it, and showing the agent's cursor. Page summaries of the direct connection hide what is in a password box, but other browser commands can read it. Do not type a real password or key, and sign in only with a test account."
               )}
             </p>
             {enabled ? (
@@ -84,11 +96,17 @@ export function BrowserCdpLabSetting(): React.JSX.Element | null {
           onClick={(event) => {
             // Only a person's click counts, never one made by a script.
             if (event.nativeEvent.isTrusted) {
-              void toggle()
+              void change(() => setCdpLabEnabled(!enabled))
             }
           }}
         />
       </div>
+      <BrowserCdpLabAddresses
+        status={status}
+        busy={busy}
+        onAllow={allow}
+        onWithdraw={(address) => void change(() => withdrawCdpLabAddress(address))}
+      />
     </SearchableSetting>
   )
 }

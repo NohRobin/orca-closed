@@ -18,6 +18,7 @@ export type BrowserResourceNotice =
     }
   | { kind: 'permission-denied'; event: BrowserPermissionDeniedEvent }
   | { kind: 'popup'; event: BrowserPopupEvent }
+  | { kind: 'cdp-lab-blocked'; blocked: string[] }
 
 export function useBrowserPageResourceNotices(browserTabId: string): {
   resourceNotice: BrowserResourceNotice | null
@@ -83,6 +84,16 @@ export function useBrowserPageResourceNotices(browserTabId: string): {
       }
     })
   }, [browserTabId])
+
+  useEffect(
+    () =>
+      window.api.browser.onCdpLabBlocked?.(({ browserPageId, blocked }) => {
+        if (browserPageId === browserTabId) {
+          setNotice({ kind: 'cdp-lab-blocked', blocked })
+        }
+      }),
+    [browserTabId]
+  )
 
   return { resourceNotice, setResourceNotice }
 }

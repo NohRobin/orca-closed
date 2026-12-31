@@ -88,7 +88,7 @@ async function runHelper(
 export async function runBrowserCdpLabHelper(
   lease: BrowserCdpLabLease,
   action: BrowserCdpLabPageAction
-): Promise<unknown> {
+): Promise<Record<string, unknown>> {
   const endpoint = await lease.endpoint
   const output = await runHelper(lease.name, helperArgs(action), COMMAND_TIMEOUT_MS, endpoint)
   if (lease.ended) {

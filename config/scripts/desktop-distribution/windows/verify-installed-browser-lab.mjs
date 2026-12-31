@@ -27,7 +27,7 @@ mkdirSync(shots, { recursive: true })
 mkdirSync(project, { recursive: true })
 // Chromium takes it to this computer, so it answers, but it is not an address the lab allows.
 const OUTSIDE = 'outside.localhost'
-const LOCAL_ONLY = /이 컴퓨터의 개발 서버/
+const NOT_ALLOWED = /사람이 허용한 주소에서만/
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Lab check</title>
 <label>Item <input id="item"></label> <button id="add">Add item</button>
@@ -49,11 +49,51 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>Lab check</title>
 let browser
 let page
 const outsideRequests = []
+// The addresses a person allows: this computer's own network address, which is not a loopback one.
+const network = Object.values(networkInterfaces())
+  .flat()
+  .find(({ family, internal }) => family === 'IPv4' && !internal).address
+const reached = { api: 0, sockets: 0, server: [] }
+const API_PAGE = (api) => `<!doctype html><meta charset="utf-8"><title>Server check</title>
+<label>Item <input id="item"></label> <button id="add">Add item</button><p id="done"></p>
+<p id="api">waiting</p><p id="ticks">0</p>
+<button id="popup" onclick="window.open('${api}/popup')">Popup</button>
+<a href="${api}/linked">Link</a> <button id="redirect" onclick="location.href='/redirect'">Redirect</button>
+<iframe src="${api}/frame"></iframe><img src="${api}/image">
+<script>
+  add.onclick = () => { done.textContent = 'added ' + item.value }
+  fetch('${api}/api').then((r) => r.text(), () => 'refused').then((t) => { document.getElementById('api').textContent = 'api ' + t })
+  const feed = new EventSource('/feed')
+  feed.onmessage = () => { ticks.textContent = Number(ticks.textContent) + 1 }
+  setInterval(() => fetch('/poll').catch(() => {}), 200)
+</script>`
 const calls = { udp: 0, tcp: 0 }
 const packets = createSocket('udp4', () => calls.udp++)
 const relay = createTcpServer((socket) => {
   calls.tcp++
   socket.on('error', () => {}).destroy()
+})
+const api = createServer((request, response) => {
+  reached.api++
+  response.writeHead(200, { 'content-type': 'text/html', 'access-control-allow-origin': '*' })
+  response.end('answered')
+})
+const server = createServer((request, response) => {
+  reached.server.push(request.url)
+  if (request.url === '/redirect') {
+    response
+      .writeHead(302, { location: `http://${network}:${api.address().port}/redirected` })
+      .end()
+  } else if (request.url === '/feed') {
+    reached.sockets++
+    response.on('close', () => reached.sockets--)
+    response.writeHead(200, { 'content-type': 'text/event-stream' })
+    const beat = setInterval(() => response.write('data: 1\n\n'), 100)
+    response.on('close', () => clearInterval(beat))
+  } else {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    response.end(API_PAGE(`http://${network}:${api.address().port}`))
+  }
 })
 const site = createServer((request, response) => {
   const outside = `http://${OUTSIDE}:${request.socket.localPort}`
@@ -118,10 +158,7 @@ async function turn(on) {
 }
 /** Video calls send their own packets, which no request check sees; this goes to the network address. */
 async function callOutside(tab) {
-  const address = Object.values(networkInterfaces())
-    .flat()
-    .find(({ family, internal }) => family === 'IPv4' && !internal)
-  const at = (port) => `${address.address}:${port}`
+  const at = (port) => `${network}:${port}`
   const iceServers = [
     { urls: `stun:${at(packets.address().port)}` },
     { urls: `turn:${at(relay.address().port)}?transport=tcp`, username: 'a', credential: 'b' }
@@ -141,6 +178,138 @@ async function callOutside(tab) {
 }
 const guide = () =>
   run(orca.cli, ['skills', 'get', 'orca-cli', '--reference', 'browser-quick'], { env: orca.env })
+
+const openRow = (name) => page.getByRole('button', { name, exact: true })
+async function allow(typed) {
+  await page.getByRole('textbox', { name: '허용한 주소' }).fill(typed)
+  await openRow('추가').click()
+}
+
+/** A server that is not this computer's loopback address, before and after a person allows it. */
+async function checkAllowedServer(profileId) {
+  await new Promise((done) => api.listen(0, network, done))
+  await new Promise((done) => server.listen(0, network, done))
+  const at = `http://${network}:${server.address().port}`
+  const apiAt = `http://${network}:${api.address().port}`
+  const labArgs = (tab, action) => ['tab', 'cdp', '--page', tab, '--action', action]
+
+  const early = await open(at, '--profile', profileId)
+  await refused(
+    'An address nobody allowed',
+    new RegExp(`막은 주소: ${at}`),
+    ...labArgs(early, 'snapshot')
+  )
+  expect('Requests to it', reached.server.length === 0, reached.server)
+
+  await page.evaluate((address) => {
+    const field = [...document.querySelectorAll('input')].find((one) =>
+      one.placeholder.includes('10.0.0.5')
+    )
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, address)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }, at)
+  await openRow('추가').evaluate((element) => element.click())
+  await openRow(`${at} 추가`).evaluate((element) => element.click())
+  const { addresses } = await cli('tab', 'cdp', '--action', 'status')
+  expect('Addresses allowed by a script', addresses.length === 0, addresses)
+  for (const [typed, answer] of [
+    ['http://*', '추가할 수 없습니다'],
+    ['10.0.0.0/8', '추가할 수 없습니다'],
+    ['http://localhost:3000', '추가하지 않아도 됩니다']
+  ]) {
+    await allow(typed)
+    await page.getByText(`${typed}: `).filter({ hasText: answer }).waitFor()
+  }
+  await shot('address-refused')
+  await allow(at)
+  await openRow(`${at} 지우기`).waitFor()
+  pass('an address is refused until a person adds it, exactly, in the settings')
+
+  await cli('goto', '--page', early, '--url', at)
+  let snapshot = await lab(early, 'snapshot')
+  await lab(early, 'fill', '--element', ref(snapshot, 'Item'), '--value', '한글 값 2')
+  await lab(early, 'click', '--element', ref(snapshot, 'Add item'))
+  expect(
+    'The page of the server after the actions',
+    (await read(early, 'done.textContent')) === 'added 한글 값 2',
+    await read(early, 'done.textContent')
+  )
+  await until('its request to another port to fail', 10, async () => {
+    return (await read(early, "document.getElementById('api').textContent")) === 'api refused'
+  })
+  snapshot = await lab(early, 'snapshot')
+  expect('What the agent hears', String(snapshot.blocked).includes(apiAt), snapshot)
+  expect(
+    'What the agent hears without --json',
+    (await run(orca.cli, labArgs(early, 'snapshot'), { env: orca.env, cwd: project })).includes(
+      apiAt
+    ),
+    ''
+  )
+  await openRow(`${apiAt} 추가`).waitFor()
+  await openRow(`${apiAt} 추가`).scrollIntoViewIfNeeded()
+  await shot('address-blocked')
+  for (const name of ['Popup', 'Link', 'Redirect']) {
+    snapshot = await lab(early, 'snapshot')
+    await lab(early, 'click', '--element', ref(snapshot, name)).catch(() => undefined)
+    if (name === 'Redirect') {
+      await cli('goto', '--page', early, '--url', at)
+    }
+  }
+  const { tcp, udp } = await callOutside(early)
+  expect('Video calls of an allowed page', tcp + udp === 0, { tcp, udp })
+  for (const url of [
+    `http://${network}.nip.example:${server.address().port}`,
+    `https://${network}:${server.address().port}`
+  ]) {
+    const similar = await open(url, '--profile', profileId)
+    await refused(`${url}, which only looks alike`, NOT_ALLOWED, ...labArgs(similar, 'snapshot'))
+    await cli('tab', 'close', '--page', similar)
+  }
+  expect('Requests to the other port', reached.api === 0, reached)
+  pass('an allowed server is read, filled and clicked, and nothing else is reached from it')
+
+  await openRow(`${apiAt} 추가`).click()
+  await openRow(`${apiAt} 지우기`).waitFor()
+  await cli('goto', '--page', early, '--url', at)
+  await until('the other address to answer once allowed', 10, async () => {
+    return (await read(early, "document.getElementById('api').textContent")) === 'api answered'
+  })
+  await shot('address-allowed')
+
+  snapshot = await lab(early, 'snapshot')
+  const steps = (...all) => ['tab', 'cdp', '--page', early, '--steps', JSON.stringify(all)]
+  const fill = (value) => ({ op: 'fill', element: ref(snapshot, 'Item'), value })
+  const click = (name) => ({ op: 'click', element: ref(snapshot, name) })
+  snapshot = await cli(...steps(fill('한글 값 3'), click('Add item')))
+  expect('The screen after two actions', snapshot.snapshot.includes('한글 값 3'), snapshot)
+  await refused(
+    'What follows a click that leaves the page',
+    /"notRun": \[\s*\{\s*"op": "fill"/,
+    ...steps(click('Redirect'), fill('한글 값 4'), click('Add item'))
+  )
+  await cli('goto', '--page', early, '--url', at)
+  await lab(early, 'snapshot')
+  pass('several actions in one command stop when the page starts to move')
+  await openRow(`${at} 지우기`).click()
+  await openRow(`${at} 지우기`).waitFor({ state: 'detached' })
+  await until('its open connections to end', 5, () => reached.sockets === 0)
+  const requests = reached.server.length
+  await new Promise((done) => setTimeout(done, 1500))
+  expect(
+    'Requests after the address was removed',
+    reached.server.length === requests,
+    reached.server
+  )
+  await refused('A tab of a removed address', NOT_ALLOWED, ...labArgs(early, 'snapshot'))
+  await cli('back', '--page', early).catch(() => undefined)
+  await refused('Going back to it', NOT_ALLOWED, ...labArgs(early, 'snapshot'))
+  expect('Requests after going back', reached.server.length === requests, reached.server)
+  await openRow(`${apiAt} 지우기`).click()
+  await openRow(`${apiAt} 지우기`).waitFor({ state: 'detached' })
+  await cli('tab', 'close', '--page', early)
+  pass('removing an address empties its open tab, ends its connections and blocks it again')
+}
 
 async function check() {
   const port = await listen(site)
@@ -275,7 +444,7 @@ async function check() {
   const outside = await open(`http://${OUTSIDE}:${port}/typed`, '--profile', profileId)
   await refused(
     'A page outside this computer',
-    LOCAL_ONLY,
+    NOT_ALLOWED,
     'tab',
     'cdp',
     '--page',
@@ -287,15 +456,17 @@ async function check() {
   for (const path of ['redirect', 'framed']) {
     await open(`${url}/${path}`)
   }
-  const reached = await until(
+  const usualReached = await until(
     'a usual tab to reach the same address',
     20,
     () => outsideRequests.includes('/redirected') && outsideRequests.includes('/frame')
   )
-  expect('A usual tab at the same address', reached, outsideRequests)
+  expect('A usual tab at the same address', usualReached, outsideRequests)
   pass(
     'addresses outside this computer are not reached by a link, redirect, new window, frame or typing'
   )
+
+  await checkAllowedServer(profileId)
 
   await cli('tab', 'close', '--page', framed)
   await refused(
@@ -362,6 +533,10 @@ await runPhase(orca, { check }, 'check', async () => {
   await browser?.close().catch(() => undefined)
   site.closeAllConnections()
   site.close()
+  for (const one of [api, server]) {
+    one.closeAllConnections()
+    one.close()
+  }
   packets.close()
   relay.close()
 })
