@@ -97,11 +97,14 @@ export function assertPublicText(value) {
     [/(?:^|["\s])(?:[A-Z]:[/\\]|\/(?:Users|home|private|tmp|var\/folders)\/)/i, value],
     [/\b(?:[\w-]+\.)+(?:internal|corp|local|lan|localhost)(?![\w.-])/i, value],
     [
-      /\b(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/i,
+      /(?:(?<![a-z0-9_-])localhost(?![a-z0-9_-])|\b(?:127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b)/i,
       nonVersionText
     ],
     [/[\w.%+-]+@[\w.-]+\.[a-z]{2,}(?=[\s"']|$)/i, nonVersionText],
-    [/(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-|AKIA)[a-z0-9_-]{12,})/i, value]
+    [
+      /(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?<![a-z0-9_-])(?:gh[pousr]_|github_pat_|sk-|AKIA)[a-z0-9_-]{12,})/i,
+      value
+    ]
   ]
   const pattern = secretChecks.findIndex(([candidate, target]) => candidate.test(target))
   if (pattern !== -1) {

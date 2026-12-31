@@ -37,6 +37,34 @@ describe('sbom-output assertPublicText and writeOutputs', () => {
             ]
           },
           {
+            type: 'file',
+            'bom-ref': 'file:chunk1',
+            name: 'workspace-port-localhost-label-selector-u7jGRZMz.js',
+            hashes: [{ alg: 'SHA-256', content: '1'.repeat(64) }],
+            properties: [
+              {
+                name: 'orca:location',
+                value:
+                  'resources/app.asar/out/renderer/assets/workspace-port-localhost-label-selector-u7jGRZMz.js'
+              },
+              { name: 'orca:evidence', value: 'Packaged executable bytes' }
+            ]
+          },
+          {
+            type: 'file',
+            'bom-ref': 'file:chunk2',
+            name: 'runtime-task-folder-client-B7SMOSXO.js',
+            hashes: [{ alg: 'SHA-256', content: '2'.repeat(64) }],
+            properties: [
+              {
+                name: 'orca:location',
+                value:
+                  'resources/app.asar/out/renderer/assets/runtime-task-folder-client-B7SMOSXO.js'
+              },
+              { name: 'orca:evidence', value: 'Packaged executable bytes' }
+            ]
+          },
+          {
             type: 'application',
             'bom-ref': 'generic:Orca@10.0.226.1',
             name: 'Orca',
@@ -61,7 +89,8 @@ describe('sbom-output assertPublicText and writeOutputs', () => {
     }
   })
 
-  it('still blocks private IPs, localhost, internal hosts, and real email addresses', () => {
+  it('still blocks private IPs, localhost, internal hosts, secrets, and real email addresses', () => {
+    expect(() => assertPublicText('http://localhost:3000')).toThrow('privacy check 3')
     expect(() => assertPublicText('http://10.1.2.3:8080')).toThrow('privacy check 3')
     expect(() => assertPublicText('192.168.1.10')).toThrow('privacy check 3')
     expect(() => assertPublicText('172.16.0.5')).toThrow('privacy check 3')
@@ -72,5 +101,7 @@ describe('sbom-output assertPublicText and writeOutputs', () => {
     )
     expect(() => assertPublicText('user@company.local')).toThrow('privacy check 2')
     expect(() => assertPublicText('user@example.com')).toThrow('privacy check 4')
+    expect(() => assertPublicText('sk-proj-1234567890abcdef')).toThrow('privacy check 5')
+    expect(() => assertPublicText('ghp_1234567890abcdef')).toThrow('privacy check 5')
   })
 })
