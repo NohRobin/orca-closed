@@ -26880,6 +26880,24 @@
     },
     "cloudSignIn": {
       "signedIn": "Signed in to Orca"
+    },
+    "zones": {
+      "attention": "Needs you",
+      "working": "Working",
+      "rest": "Other bots",
+      "none": "None",
+      "justStarted": "Just started",
+      "elapsed": "{{duration}}",
+      "finished": "Finished",
+      "workers": "{{count}} workers",
+      "workers_one": "{{count}} worker",
+      "workersRunning": "{{count}} workers running",
+      "workersRunning_one": "{{count}} worker running",
+      "showAttention": "Show {{count}} that need you",
+      "showAttention_one": "Show {{count}} that needs you",
+      "showAttention_other": "Show {{count}} that need you",
+      "workers_other": "{{count}} workers",
+      "workersRunning_other": "{{count}} workers running"
     }
   },
   "plugins": {

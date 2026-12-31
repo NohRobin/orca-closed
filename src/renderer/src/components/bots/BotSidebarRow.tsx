@@ -12,6 +12,7 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { selectDrawsWorktreeCardV2 } from '@/store/appearance/worktree-card-style'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
+import type { BotSidebarZone } from '../../../../shared/bots/bot-sidebar-zones'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
   BotAvatarStatusBadge,
@@ -58,8 +59,13 @@ export type BotSidebarRowProps = {
   onBeginRenameConsumed?: () => void
   /** How long ago its newest line happened. */
   age: string | null
+  /** The area it is drawn in: its density, and `end` in place of `age`. */
+  zone?: BotSidebarZone
+  end?: React.ReactNode
   /** The second line, under the name. */
   line: React.ReactNode
+  /** A quiet line under it. */
+  footnote?: string | null
   /** A column after both lines at the row's right edge, such as the fold toggle's strip. Given one,
    *  it shows the row's working state; otherwise the row's end shows it. */
   trailing?: React.ReactNode
@@ -87,18 +93,21 @@ export function BotSidebarRowPicture({
   pictureClassName,
   pictureStyle,
   mark,
+  compact = false,
   windowMarker = false
 }: {
   picture: React.ReactNode
   pictureClassName?: string
   pictureStyle?: React.CSSProperties
   mark: React.ReactNode
+  /** A smaller picture, centred where a full one would be. */
+  compact?: boolean
   windowMarker?: boolean
 }): React.JSX.Element {
   return (
     <span
       data-window-marker-avatar={windowMarker ? '' : undefined}
-      className="relative mr-2 shrink-0"
+      className={cn('relative shrink-0', compact ? 'mr-2.75 ml-0.75' : 'mr-2')}
     >
       <span className={cn('flex', pictureClassName)} style={pictureStyle}>
         {picture}
@@ -129,7 +138,10 @@ export function BotSidebarRow({
   beginRename = false,
   onBeginRenameConsumed,
   age,
+  zone,
+  end = null,
   line,
+  footnote = null,
   trailing = null,
   hoverDetails,
   menuHeader = null,
@@ -151,7 +163,9 @@ export function BotSidebarRow({
   const isMultiSelected = selection?.isMultiSelected === true
   const isWindowMarker = Boolean(windowMarkerKey)
   // Working shows once, at the row's end, where every working row shows it.
-  const badgeStatus = status === 'working' ? null : status
+  // The Needs you area says so for its rows.
+  const badgeStatus =
+    status === 'working' || (status === 'permission' && zone === 'attention') ? null : status
   const badge = {
     status: badgeStatus,
     sleeping: useBotAvatarBadgeSleeping(workspaceId, badgeStatus, hostId, windowMarkerKey),
@@ -186,7 +200,8 @@ export function BotSidebarRow({
               isMultiSelected &&
               selection?.isBatchSelection &&
               'ring-1 ring-worktree-sidebar-ring/35',
-            dimmed && !isWindowMarker && 'opacity-60'
+            dimmed && !isWindowMarker && 'opacity-60',
+            zone === 'attention' && 'items-start py-1.75'
           )}
           onClick={(event) => {
             if (!renaming && event.detail <= 1 && selection?.onSelectionGesture(event)) {
@@ -219,6 +234,7 @@ export function BotSidebarRow({
             picture={avatar}
             pictureStyle={botAvatarBadgeCutout(badge)}
             mark={<BotAvatarStatusBadge {...badge} />}
+            compact={zone === 'rest'}
             windowMarker={isWindowMarker}
           />
           {/* Opens on pointer rest like Activity's cards, so sweeping across rows doesn't flash them.
@@ -247,7 +263,10 @@ export function BotSidebarRow({
                       displayName={name}
                       showUnreadEmphasis={!isWindowMarker && isUnread}
                       dimReadTitle={!isWindowMarker}
-                      className="text-[13px] leading-5"
+                      className={cn(
+                        'text-[13px] leading-5',
+                        zone === 'attention' && 'font-semibold text-foreground'
+                      )}
                       editingClassName="flex-1"
                       onEditingChange={(editing) => {
                         setRenaming(editing)
@@ -269,6 +288,8 @@ export function BotSidebarRow({
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
                     {windowBadge ? (
                       <span className="ml-auto flex shrink-0 items-center">{windowBadge}</span>
+                    ) : zone ? (
+                      end
                     ) : age ? (
                       <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
                         {age}
@@ -276,9 +297,19 @@ export function BotSidebarRow({
                     ) : null}
                   </div>
                   {line}
+                  {footnote ? (
+                    <span className="mt-0.5 truncate text-2xs text-muted-foreground">
+                      {footnote}
+                    </span>
+                  ) : null}
                 </div>
                 {trailing ??
-                  (!isWindowMarker && status === 'working' ? <BotRowWorkingMark /> : null)}
+                  (zone ? (
+                    // As wide as a fold strip, so every row's time ends in one column.
+                    <span className="w-4.5 shrink-0" />
+                  ) : !isWindowMarker && status === 'working' ? (
+                    <BotRowWorkingMark />
+                  ) : null)}
               </div>
             }
           >

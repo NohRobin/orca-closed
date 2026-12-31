@@ -46,6 +46,7 @@ it("ranks a down host's bot as quiet while its folded face keeps the last known 
     null,
     null
   ])
+  expect(result.current.map(({ zone }) => zone)).toEqual(['attention', 'attention', 'rest', 'rest'])
   // The folded faces read as they always have: Needs you items only, and a down host's cached state.
   expect(
     result.current.map(({ status, attention, unread }) => ({ status, attention, unread }))

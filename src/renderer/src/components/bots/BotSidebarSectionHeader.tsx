@@ -33,7 +33,8 @@ export function BotSidebarSectionHeader({
   canCreateGroup,
   onNewBot,
   onImport,
-  onNewGroup
+  onNewGroup,
+  attentionPill = null
 }: {
   windowScoped: boolean
   reorderable: boolean
@@ -57,6 +58,7 @@ export function BotSidebarSectionHeader({
   onNewBot: () => void
   onImport: () => void
   onNewGroup: () => void
+  attentionPill?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -82,8 +84,11 @@ export function BotSidebarSectionHeader({
         onToggle: toggleBots
       }}
       titleAccessory={
-        !collapsed && collapseAll && !searchOpen ? (
-          <BotsCollapseAllButton collapseAll={collapseAll} />
+        !collapsed && !searchOpen ? (
+          <>
+            {attentionPill}
+            {collapseAll ? <BotsCollapseAllButton collapseAll={collapseAll} /> : null}
+          </>
         ) : null
       }
       summary={

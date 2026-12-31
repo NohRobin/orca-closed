@@ -28,6 +28,7 @@ import { formatWaitTime } from './bot-wait-copy'
 
 import { selectBotRowLine, type BotRowLine, type BotRowPlace } from './bot-row-activity-line'
 import { botRowLineText, botRowReplyingAt } from '../../../../shared/bots/bot-row-line'
+import { earliestWorkingStart } from '../../../../shared/bots/bot-sidebar-zones'
 import { countLiveBotWorkspaces } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { useBotStatusWorkerWorkspaces, useLiveWorkspaceStatuses } from './use-bot-worker-statuses'
 import { useBotOthersWorkScope, useBotOwnChats } from '@/lib/bot-own-work'
@@ -54,7 +55,14 @@ export function useBotRowLine(
   home: FolderWorkspace,
   needsYou?: number,
   options?: { readonly skipHostReads?: boolean }
-): { line: BotRowLine | null; limit: BotRowLimit | null; now: number; needsYou: boolean } {
+): {
+  line: BotRowLine | null
+  limit: BotRowLimit | null
+  now: number
+  needsYou: boolean
+  /** When the longest-running of its own and its workers' current turns began. */
+  workingSince: number | null
+} {
   const skipHostReads = options?.skipHostReads === true
   const t = useTranslate()
   const links = NO_LINKS
@@ -182,7 +190,19 @@ export function useBotRowLine(
     t
   )
   const limit = botRowLimit(stop, line, busy, bot.chatSessionId, t)
-  return { line, limit, now, needsYou: hasNeedsYou }
+  // Starts already in the live rows; nothing is fetched for them.
+  const workersSince = useAppStore((state) =>
+    earliestWorkingStart(
+      workerIds.flatMap((id) => selectLiveAgentStatusEntriesForWorktree(state, id)),
+      now
+    )
+  )
+  const ownSince = useMemo(() => earliestWorkingStart(entries, now), [entries, now])
+  const workingSince =
+    ownSince === null || workersSince === null
+      ? (ownSince ?? workersSince)
+      : Math.min(ownSince, workersSince)
+  return { line, limit, now, needsYou: hasNeedsYou, workingSince }
 }
 
 /** How long ago the line's activity was, shown on the row's first line. */
@@ -204,7 +224,8 @@ export function BotRowLineView({
   now,
   down = null,
   leading = null,
-  trailing = null
+  trailing = null,
+  asking = false
 }: {
   line: BotRowLine | null
   /** Shown when there is no line: the bot's purpose, so the row has no blank line. */
@@ -217,12 +238,20 @@ export function BotRowLineView({
   /** Before the text: a paired server's host pill, as a remote workspace's second line has. */
   leading?: React.ReactNode
   trailing?: React.ReactNode
+  /** The bot's question: two lines, in the row's own ink. */
+  asking?: boolean
 }): React.JSX.Element {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+    <div className="flex min-h-4 min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
       {leading}
       {/* No title: the row's hover card shows the whole line. */}
-      <span className={cn('min-w-0 flex-1 truncate', unread && 'text-foreground')}>
+      <span
+        className={cn(
+          'min-w-0 flex-1',
+          asking ? 'line-clamp-2 break-keep wrap-anywhere' : 'truncate',
+          (unread || asking) && 'text-foreground'
+        )}
+      >
         <BotRowLineText line={line} fallback={fallback} now={now} down={down} />
       </span>
       {trailing}

@@ -33,6 +33,8 @@ export type UseProjectGroupHeaderDragArgs = RootProjectHeaderDrag & {
   getScrollContainer: () => HTMLElement | null
   /** Drag a floating copy of the row, as workspace rows do, rather than lifting it in place. */
   floatingPreview?: boolean
+  /** Past its bucket's first or last header, a drop lands at that end instead of nowhere. */
+  clampToBucket?: boolean
   onWindowDrop?: (event: globalThis.PointerEvent, groupId: string) => boolean
 }
 

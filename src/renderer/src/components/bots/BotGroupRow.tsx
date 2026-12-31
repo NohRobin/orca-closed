@@ -17,6 +17,10 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 import { BotAvatar } from './BotAvatar'
 import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActivityLine'
 import type { BotRowLine } from './bot-row-activity-line'
+import { botGroupRoomMembers } from '../../../../shared/bots/bot-group'
+import { earliestWorkingStart } from '../../../../shared/bots/bot-sidebar-zones'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
+import { BotRowZoneEnd, type BotRowZone } from './BotZoneRowParts'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
 import { botGroupRowLine } from '../../../../shared/bots/bot-sidebar-entries'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
@@ -30,6 +34,16 @@ import {
   getSidebarWorkspaceMarkerWindowKey,
   useWindowOwnershipIndex
 } from '@/lib/workspace/ownership/window-ownership-index'
+
+const createBotGroupWorkingSinceSelector = () =>
+  createAgentStatusEpochSelector((state: AppState, group: Pick<BotGroup, 'members' | 'threads'>) =>
+    earliestWorkingStart(
+      botGroupRoomMembers(group)
+        .flat()
+        .flatMap(({ sessionId }) => state.agentStatusByPaneKey.get(chatPaneKey(sessionId)) ?? []),
+      Date.now()
+    )
+  )
 
 const createBotGroupStatusSelector = () =>
   createAgentStatusEpochSelector((state: AppState, group: Pick<BotGroup, 'members' | 'threads'>) =>
@@ -48,7 +62,8 @@ export function BotGroupRow({
   dragHandle = false,
   beginRename = false,
   onBeginRenameConsumed,
-  selection
+  selection,
+  zone = null
 }: {
   group: BotGroup
   home: FolderWorkspace
@@ -62,6 +77,7 @@ export function BotGroupRow({
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
   selection?: BotSidebarRowSelection
+  zone?: BotRowZone | null
 }): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
@@ -76,18 +92,21 @@ export function BotGroupRow({
   // Recompute only when agentStatusEpoch or group changes (turn/state updates and freshness ticks).
   const [selectGroupStatus] = useState(createBotGroupStatusSelector)
   const status = useAppStore((state) => selectGroupStatus(state, group))
-  const line: BotRowLine = {
+  const [selectWorkingSince] = useState(createBotGroupWorkingSinceSelector)
+  const workingSince = useAppStore((state) => selectWorkingSince(state, group))
+  const line = {
     kind: 'activity',
     place: null,
     ...botGroupRowLine(group, members, t('bots.groups.you', 'You'))
-  }
+  } satisfies BotRowLine
+  const faceSize = zone?.shown === 'rest' ? 26 : 32
   return (
     <BotSidebarRow
       avatar={
         <BotGroupFaces
           faces={botGroupFaces(members, (bot) => bot.id)}
-          className="size-8"
-          slot={32}
+          className={faceSize === 26 ? 'size-6.5' : 'size-8'}
+          slot={faceSize}
         />
       }
       name={group.name}
@@ -123,9 +142,28 @@ export function BotGroupRow({
           throw new Error(botErrorMessage(error))
         }
       }}
+      zone={zone?.shown}
+      end={
+        zone ? (
+          <BotRowZoneEnd
+            zone={zone}
+            workingSince={workingSince}
+            at={line.at}
+            unread={home.isUnread}
+            now={now}
+          />
+        ) : null
+      }
       age={windowMarkerKey ? null : botRowLineAge(line, now, intlLocale)}
       line={
-        windowMarkerKey ? null : <BotRowLineView line={line} unread={home.isUnread} now={now} />
+        windowMarkerKey ? null : (
+          <BotRowLineView
+            line={line}
+            unread={home.isUnread}
+            now={now}
+            asking={zone?.shown === 'attention'}
+          />
+        )
       }
       hoverDetails={() => (
         <BotGroupHoverDetails

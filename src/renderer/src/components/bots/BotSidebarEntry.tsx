@@ -18,6 +18,7 @@ import {
 } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { BotSidebarDragFrame, type BotSidebarEntryDrag } from './BotSidebarDragFrame'
 import { BotRow } from './BotRow'
+import type { BotRowZone } from './BotZoneRowParts'
 import type { BotSidebarRowSelection } from './BotSidebarRow'
 import { BotSidebarChats } from './BotSidebarChats'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
@@ -63,7 +64,8 @@ export function BotSidebarEntry({
   alwaysExpanded = false,
   ignoreSleepingWorkers = false,
   onShortcutWorkersChange,
-  selection
+  selection,
+  zone = null
 }: {
   bot: Bot
   home: FolderWorkspace
@@ -77,6 +79,7 @@ export function BotSidebarEntry({
   ignoreSleepingWorkers?: boolean
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
   selection?: BotSidebarRowSelection
+  zone?: BotRowZone | null
 }): React.JSX.Element {
   // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
   const offline = useBotHostOffline(bot.hostId)
@@ -143,6 +146,7 @@ export function BotSidebarEntry({
         beginRename={beginRename}
         onBeginRenameConsumed={onBeginRenameConsumed}
         selection={selection}
+        zone={zone}
         // A popped-out bot or down host's bot is its row alone, so it has nothing to fold.
         fold={
           alwaysExpanded || offline || windowMarkerKey

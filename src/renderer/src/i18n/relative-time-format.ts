@@ -99,3 +99,41 @@ export function formatUiNarrowDurationFromSeconds(seconds: number, intlLocale?: 
   }
   return formatUiNarrowDuration(Math.round(seconds / 86400), 'day', intlLocale)
 }
+
+const compactAgeCache = new Map<string, Intl.RelativeTimeFormat>()
+
+/** A list row's age: "now", "5m ago", "yesterday", "1w ago". */
+export function formatUiCompactAge(at: number, now: number, intlLocale: string): string {
+  const format = (value: number, unit: Intl.RelativeTimeFormatUnit): string => {
+    // Only "now" and "yesterday" read better as words; an hour or week would say "last week".
+    const numeric = unit === 'second' || unit === 'day' ? 'auto' : 'always'
+    const key = `${intlLocale}\0${numeric}`
+    let formatter = compactAgeCache.get(key)
+    if (!formatter) {
+      formatter = new Intl.RelativeTimeFormat(intlLocale, { numeric, style: 'narrow' })
+      compactAgeCache.set(key, formatter)
+    }
+    return formatter.format(value === 0 ? 0 : -value, unit)
+  }
+  const minutes = Math.floor((now - at) / 60_000)
+  if (minutes < 1) {
+    return format(0, 'second')
+  }
+  if (minutes < 60) {
+    return format(minutes, 'minute')
+  }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    return format(hours, 'hour')
+  }
+  const days = Math.floor(hours / 24)
+  if (days < 7) {
+    return format(days, 'day')
+  }
+  if (days < 30) {
+    return format(Math.floor(days / 7), 'week')
+  }
+  return days < 365
+    ? format(Math.floor(days / 30), 'month')
+    : format(Math.floor(days / 365), 'year')
+}

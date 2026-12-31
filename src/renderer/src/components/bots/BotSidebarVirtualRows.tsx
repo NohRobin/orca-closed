@@ -42,12 +42,13 @@ const observeListOffset: typeof observeElementOffset = (instance, report) =>
     }
   })
 
-export function BotSidebarVirtualRows<Entry extends { id: string; kind?: 'bot' | 'group' }>({
+export function BotSidebarVirtualRows<Entry extends { id: string }>({
   entries,
   getPendingEntry,
   draggingId,
   revealId,
   previewId,
+  onMissing,
   renderEntry
 }: {
   entries: readonly Entry[]
@@ -55,6 +56,8 @@ export function BotSidebarVirtualRows<Entry extends { id: string; kind?: 'bot' |
   draggingId: string | null
   revealId: string | undefined
   previewId?: string
+  /** A reveal asked for a row not listed here; true when it will be, having unfolded its area. */
+  onMissing?: (id: string) => boolean
   renderEntry: (
     entry: Entry,
     index: number,
@@ -94,6 +97,9 @@ export function BotSidebarVirtualRows<Entry extends { id: string; kind?: 'bot' |
     }
     botSidebarVirtualScrollers.set(list, (id) => {
       const index = indexById.get(id)
+      if (index === undefined && onMissing?.(id)) {
+        return true
+      }
       if (index === undefined || !hasLayoutBox(list) || list.clientHeight === 0) {
         return false
       }
@@ -119,7 +125,7 @@ export function BotSidebarVirtualRows<Entry extends { id: string; kind?: 'bot' |
     return () => {
       botSidebarVirtualScrollers.delete(list)
     }
-  }, [getList, indexById, virtualizer])
+  }, [getList, indexById, onMissing, virtualizer])
   // An equally tall lazy row can mount without a range change. Reveal on mount and on spacer changes.
   const revealPreview = useCallback(
     (node: HTMLDivElement | null) => {

@@ -36,7 +36,8 @@ export function useProjectGroupHeaderDrag({
   onCommitRootProjectOrder,
   getScrollContainer,
   onWindowDrop,
-  floatingPreview = false
+  floatingPreview = false,
+  clampToBucket = false
 }: UseProjectGroupHeaderDragArgs): ProjectGroupHeaderDragController {
   const [state, setState] = useState<ProjectGroupDragState>(INITIAL_PROJECT_GROUP_DRAG_STATE)
   const [sessionArmed, setSessionArmed] = useState(false)
@@ -98,10 +99,11 @@ export function useProjectGroupHeaderDrag({
         scrollTop: container.scrollTop,
         rects: session.headerRects,
         sidebarProjectGroupHeaderIds: session.sidebarProjectGroupHeaderIds,
-        contentBottom: container.scrollHeight
+        contentBottom: container.scrollHeight,
+        clampToRects: clampToBucket
       })
     },
-    []
+    [clampToBucket]
   )
 
   const applyDrop = useCallback(
