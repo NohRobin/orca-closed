@@ -1,0 +1,51 @@
+name: Measure Windows NSIS upgrade
+
+on:
+  push:
+    branches: [test/slow-update-windows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsis-upgrade-timing
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download the published installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $artifacts = @(
+            @{ version = '1.4.214-closed.12'; sha256 = 'b80ced153cd8c6084e64681cc07b755191021a561fbb2fb3b1c5f718a6439be8' }
+            @{ version = '1.4.214-closed.13'; sha256 = '663dcc247db1f8ec3cbe52a62f7973b2799ebfa8742383fd952264adfb8d9425' }
+          )
+          foreach ($artifact in $artifacts) {
+            $destination = Join-Path $env:RUNNER_TEMP ($artifact.version + '.exe')
+            $url = 'https://github.com/NohRobin/orca-closed/releases/download/v' + $artifact.version + '/orca-windows-setup.exe'
+            curl.exe --fail --silent --show-error --location --max-time 180 --output $destination $url
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $destination).Hash -ine $artifact.sha256) {
+              throw 'Published installer failed download or integrity validation.'
+            }
+          }
+      - name: Measure NSIS over-install
+        shell: pwsh
+        run: |
+          & ./docs/bug-reproductions/slow-update/measure-nsis-upgrade.ps1 `
+            -PreviousInstaller (Join-Path $env:RUNNER_TEMP '1.4.214-closed.12.exe') `
+            -NewInstaller (Join-Path $env:RUNNER_TEMP '1.4.214-closed.13.exe') |
+            Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'timings.jsonl')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nsis-upgrade-timing
+          path: ${{ runner.temp }}/timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
